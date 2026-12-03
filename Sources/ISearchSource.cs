@@ -28,6 +28,23 @@ public interface ISearchSource
 }
 
 /// <summary>
+/// Een bron waarop je kan <b>bladeren</b>: zonder zoekwoord kijken wat er nieuw is, zoals je
+/// dat op de site zelf doet. Los van <see cref="ISearchSource"/>, want niet elke bron kan het
+/// (de linkmotor volgt links in plaats van een URL te bouwen), en of een site het kan staat
+/// in haar bestand: <see cref="SiteDefinition.CanBrowse"/>.
+/// </summary>
+public interface IBrowsableSource
+{
+    /// <summary>
+    /// De nieuwste zoekertjes eerst, met dezelfde filters en dezelfde rem op het aantal
+    /// pagina's als bij zoeken. <paramref name="progress"/> werkt zoals bij
+    /// <see cref="ISearchSource.SearchAsync"/>.
+    /// </summary>
+    Task<List<Listing>> BrowseAsync(int maxResults, SearchFilters? filters = null,
+        IProgress<List<Listing>>? progress = null, CancellationToken ct = default);
+}
+
+/// <summary>
 /// Deze site kan met dít zoekwoord niets aanvangen. Geen fout, maar een antwoord.
 ///
 /// <para>AutoScout24 is het geval waar dit voor bestaat: die site heeft <b>geen vrije

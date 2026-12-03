@@ -100,8 +100,8 @@ Controls/
   CountdownBadge.cs         de timer op een veilingkaart, met één gedeelde klok
   CustomFilterControls.cs   de invoer voor sitegebonden filters
 Vensters (root):
-  MainWindow*.cs        zoeken, filters, bewaarde zoekopdrachten (partial: Tabs, Filters,
-                        Tabbladen, Zoekopdrachten, Menu, Zoeken)
+  MainWindow*.cs        zoeken, bladeren, filters, bewaarde zoekopdrachten (partial: Tabs,
+                        Filters, Tabbladen, Zoekopdrachten, Menu, Zoeken, Bladeren)
   AddSiteWindow         nieuwe site toevoegen met AI-analyse en testen
   SettingsWindow        tabs met een bewerkbare kaart per site
   SearchSettingsWindow  alles van één zoekopdracht

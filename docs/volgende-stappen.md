@@ -165,6 +165,27 @@ Hieronder enkel wat aan de app zelf te doen valt.
    Enter, bij het sluiten van een filterpopup, en bij het openen van een zoekopdracht zonder
    bewaarde resultaten.
 
+## Bladeren, 3 december 2026
+
+Erbij gekomen: het tabblad *Bladeren* - zonder zoekwoord de nieuwste zoekertjes van een site,
+voorlopig enkel AlleVeilingen. Hoe het werkt staat in [scherm.md](scherm.md) (punt 5) en
+[sites.md](sites.md) ("Bladeren"). Wat er nog open staat:
+
+1. **Geen NIEUW-label.** Bladeren gebruikt een tijdelijke zoekopdracht zonder Id, en "nieuw"
+   gaat over wat je bij díe zoekopdracht nog niet bekeek. Een **bewaarde bladeropdracht** - met
+   een schema en meldingen, zoals een gewone zoekopdracht - lost dat op, en geeft meteen "wat
+   kwam er sinds gisteren bij op AlleVeilingen" in een melding. `SearchRunner` kan het al
+   (`bladeren: true`); wat ontbreekt is een plaats op schijf (het JSON-blokje `config`) en een
+   manier om er een te maken.
+2. **Meerdere sites tegelijk bladeren**, zoals de eigenaar voorstelde. De runner kan dat al -
+   hij krijgt een lijst sites - maar de balk kiest er nu één.
+3. **Andere sites.** Elke site bladert anders: per site meten welke volgorde "nieuwste eerst"
+   geeft en of die vooraan of achteraan staat. Bij AutoScout24 is "bladeren" eerder een keuze
+   van merk of soort; dat is zoeken zonder zoekterm (`AllowsEmptyQuery`), geen bladeren.
+4. **De weg met de browser is niet nagemeten.** Het sitebestand van AlleVeilingen staat op
+   `NeedsBrowser`, en gemeten bleek dat niet nodig (75 tot 414 ms per pagina zonder). Met de
+   browser zijn het 10 verzoeken van zo'n 5 s en 270 kavels; zonder 20 verzoeken en 570.
+
 ## Het herstel, 3 december 2026
 
 Erbij gekomen: `SiteRepair`, dat zelf selectors zoekt voor een site die blijft mislukken en ze als

@@ -34,4 +34,15 @@ public class SiteChooser : ObservableObject
         get => _isEmpty;
         set => SetProperty(ref _isEmpty, value);
     }
+
+    /// <summary>
+    /// Staat het chipje in beeld? Niet op het tabblad Bladeren: daar kies je de site in de balk
+    /// erboven, en "3 van 8 sites" gaat over het zoeken.
+    /// </summary>
+    private bool _isVisible = true;
+    public bool IsVisible
+    {
+        get => _isVisible;
+        set => SetProperty(ref _isVisible, value);
+    }
 }

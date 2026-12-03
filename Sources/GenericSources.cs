@@ -11,7 +11,7 @@ namespace Vindioo.Sources;
 /// Voert een SiteDefinition uit. Eén klasse die elke site aankan
 /// waarvoor een geldige beschrijving bestaat.
 /// </summary>
-public class GenericSource : ISearchSource
+public class GenericSource : ISearchSource, IBrowsableSource
 {
     private readonly SiteDefinition _def;
 
@@ -134,10 +134,38 @@ public class GenericSource : ISearchSource
     private static HttpClient CreateClient() =>
         Services.HttpFactory.MaakClient(TimeSpan.FromSeconds(30));
 
-    public async Task<List<Listing>> SearchAsync(string query, int maxResults,
+    public Task<List<Listing>> SearchAsync(string query, int maxResults,
         SearchFilters? filters = null, IProgress<List<Listing>>? progress = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default) =>
+        HaalPaginasAsync(query, bladeren: false, maxResults, filters, progress, ct);
+
+    /// <summary>
+    /// Bladeren: zonder zoekwoord, langs <see cref="SiteDefinition.BrowseUrlTemplate"/>. Staan
+    /// de nieuwste achteraan (<see cref="SiteDefinition.BrowseLastPageSelector"/>), dan begint
+    /// het daar en gaat het terug; anders is het dezelfde paginalus als bij zoeken.
+    /// </summary>
+    public Task<List<Listing>> BrowseAsync(int maxResults, SearchFilters? filters = null,
+        IProgress<List<Listing>>? progress = null, CancellationToken ct = default)
     {
+        if (!_def.CanBrowse())
+            throw new InvalidOperationException("heeft geen adres om te bladeren (BrowseUrlTemplate in het sitebestand).");
+
+        return string.IsNullOrWhiteSpace(_def.BrowseLastPageSelector)
+            ? HaalPaginasAsync("", bladeren: true, maxResults, filters, progress, ct)
+            : BladerVanAchterAsync(maxResults, filters, progress, ct);
+    }
+
+    /// <summary>De URL voor één pagina: die van het zoeken, of die van het bladeren.</summary>
+    private string Url(string query, SearchFilters? filters, int page, bool bladeren) =>
+        bladeren ? SearchUrlBuilder.BuildBrowse(_def, filters, page)
+                 : SearchUrlBuilder.Build(_def, query, filters, page);
+
+    /// <summary>De paginalus van zoeken, en van bladeren wanneer dat vooraan begint.</summary>
+    private async Task<List<Listing>> HaalPaginasAsync(string query, bool bladeren, int maxResults,
+        SearchFilters? filters, IProgress<List<Listing>>? progress, CancellationToken ct)
+    {
+        var sjabloon = SearchUrlBuilder.Template(_def, bladeren);
+
         // Eén browser voor alle pagina's én voor alle sites van deze zoekopdracht.
         // Hij komt uit BrowserPool en wordt hier dus NIET afgesloten: de zoekopdracht
         // die hem geleend heeft doet dat.
@@ -158,13 +186,13 @@ public class GenericSource : ISearchSource
 
         for (var page = 1; page <= maxPages; page++)
         {
-            var url = SearchUrlBuilder.Build(_def, query, filters, page);
+            var url = Url(query, filters, page, bladeren);
 
             // De zoek-URL in het logboek: dat is de snelste manier om na te gaan of de
             // filters er wel echt in terechtkomen. Zonder de waarden die een plaats
             // verraden: de app verwijst de gebruiker bij een fout zélf naar dit logboek,
             // en dit is een openbare repo die issues uitnodigt (zie Log.Url).
-            Services.Log.Write($"{_def.Name}: pagina {page} -> {Services.Log.Url(url, _def.SearchUrlTemplate)}");
+            Services.Log.Write($"{_def.Name}: pagina {page} -> {Services.Log.Url(url, sjabloon)}");
 
             var content = await FetchAsync(url, browser, maxResults, progress, vervolgpagina: page > 1, ct);
             var listings = await ParseAsync(content, maxResults, ct);
@@ -203,7 +231,7 @@ public class GenericSource : ISearchSource
             if (fresh.Count > 0) progress?.Report(fresh);
 
             if (all.Count >= maxResults) break;
-            if (!SearchUrlBuilder.SupportsPaging(_def)) break;   // site kent geen paginering
+            if (!SearchUrlBuilder.SupportsPaging(_def, sjabloon)) break;   // site kent geen paginering
 
             // Een eerste pagina met maar een handvol zoekertjes is de enige. Geen enkele site
             // toont er minder dan tien per pagina, en een pagina voorbij het einde kostte
@@ -244,7 +272,7 @@ public class GenericSource : ISearchSource
                 for (var van = 2; van <= laatste; van += GolfGrootte)
                 {
                     var tot = Math.Min(laatste, van + GolfGrootte - 1);
-                    var golf = await HaalPaginasSamenAsync(query, filters, van, tot, ct);
+                    var golf = await HaalPaginasSamenAsync(query, bladeren, filters, van, tot, ct);
 
                     var nieuwInGolf = new List<Listing>();
                     var stoppen = false;
@@ -286,15 +314,16 @@ public class GenericSource : ISearchSource
     /// apart: de aanroeper beslist per pagina of het de laatste was. Een pagina die faalt,
     /// komt terug als lege pagina; de rest is nog altijd bruikbaar.
     /// </summary>
-    private async Task<List<List<Listing>>> HaalPaginasSamenAsync(string query, SearchFilters? filters,
-        int van, int tot, CancellationToken ct)
+    private async Task<List<List<Listing>>> HaalPaginasSamenAsync(string query, bool bladeren,
+        SearchFilters? filters, int van, int tot, CancellationToken ct)
     {
         var taken = new List<Task<List<Listing>>>();
 
         for (var page = van; page <= tot; page++)
         {
-            var url = SearchUrlBuilder.Build(_def, query, filters, page);
-            Services.Log.Write($"{_def.Name}: pagina {page} -> {Services.Log.Url(url, _def.SearchUrlTemplate)}");
+            var url = Url(query, filters, page, bladeren);
+            Services.Log.Write($"{_def.Name}: pagina {page} -> " +
+                               $"{Services.Log.Url(url, SearchUrlBuilder.Template(_def, bladeren))}");
 
             taken.Add(HaalEenPaginaAsync(url, ct));
         }
@@ -318,6 +347,135 @@ public class GenericSource : ISearchSource
         {
             Services.Log.Write($"{_def.Name}: pagina mislukt - {ex.Message}");
             return new List<Listing>();
+        }
+    }
+
+    // ---------- bladeren van achter naar voor ----------
+
+    /// <summary>
+    /// Bladeren op een site waar de nieuwste zoekertjes achteraan staan. Eerst pagina 1, maar
+    /// enkel om te lezen hoeveel pagina's er zijn; dan de laatste pagina, de voorlaatste, en
+    /// zo verder terug. Binnen elke pagina wordt de volgorde omgedraaid, want ook daar staat
+    /// het oudste vooraan. Zo staat het nieuwste zoekertje bovenaan, en het volgende eronder.
+    ///
+    /// <para><b>De rem telt elk verzoek, ook pagina 1.</b> Dezelfde
+    /// <see cref="SiteDefinition.PageLimit"/> als bij zoeken: bij AlleVeilingen met de browser
+    /// 10 verzoeken, dus pagina 1 en daarna 9 pagina's van achteren (zo'n 270 kavels). Die rem
+    /// gaat over het aantal verzoeken na elkaar aan één site, en het eerste is er ook een.</para>
+    ///
+    /// <para><b>Zonder paginaknoppen</b> (één pagina, of de selector vindt niets) blijft het bij
+    /// pagina 1, omgedraaid. Dat staat dan in het logboek: een selector die niets meer vindt,
+    /// is meestal een site die haar opmaak veranderde.</para>
+    ///
+    /// <para>Pagina's na elkaar en niet in golven zoals bij de brug: tot nu toe bladert enkel
+    /// AlleVeilingen zo, en die loopt niet via de brug.</para>
+    /// </summary>
+    private async Task<List<Listing>> BladerVanAchterAsync(int maxResults, SearchFilters? filters,
+        IProgress<List<Listing>>? progress, CancellationToken ct)
+    {
+        var browser = _def.NeedsBrowser && !_def.UseBridge
+            ? Services.BrowserPool.Get()
+            : null;
+
+        var sjabloon = _def.BrowseUrlTemplate;
+
+        var eersteUrl = SearchUrlBuilder.BuildBrowse(_def, filters, 1);
+        Services.Log.Write($"{_def.Name}: bladeren, pagina 1 -> {Services.Log.Url(eersteUrl, sjabloon)}");
+
+        var eerste = await FetchAsync(eersteUrl, browser, maxResults, progress: null, vervolgpagina: false, ct);
+        var eersteLijst = await ParseAsync(eerste, int.MaxValue, ct);
+
+        // Dezelfde controle als bij zoeken: geen zoekertjes én een kleine pagina is geen lege
+        // site maar een controlepagina.
+        if (eersteLijst.Count == 0 && _def.Kind != SiteKind.Json)
+            ControleerLegePagina(eerste);
+
+        var laatste = LaatstePagina(eerste, _def.BrowseLastPageSelector);
+        Services.Log.Write($"{_def.Name}: bladeren, {laatste} pagina('s) volgens de paginaknoppen");
+
+        if (laatste <= 1)
+        {
+            if (laatste == 0)
+                Services.Log.Write($"{_def.Name}: geen paginaknoppen gevonden met " +
+                                   $"'{_def.BrowseLastPageSelector}'; enkel pagina 1");
+
+            eersteLijst.Reverse();
+            var enige = eersteLijst.Take(maxResults).ToList();
+            if (enige.Count > 0) progress?.Report(enige);
+            return enige;
+        }
+
+        var all = new List<Listing>();
+        var known = new HashSet<string>();
+
+        // Pagina 1 telt mee voor de rem; de rest gaat naar de pagina's van achteren.
+        var vervolg = Math.Max(1, _def.PageLimit() - 1);
+        var tot = Math.Max(1, laatste - vervolg + 1);
+
+        for (var page = laatste; page >= tot; page--)
+        {
+            // Pagina 1 is al binnen; die vragen we geen tweede keer.
+            List<Listing> listings;
+
+            if (page == 1)
+            {
+                listings = eersteLijst;
+            }
+            else
+            {
+                var url = SearchUrlBuilder.BuildBrowse(_def, filters, page);
+                Services.Log.Write($"{_def.Name}: bladeren, pagina {page} -> {Services.Log.Url(url, sjabloon)}");
+
+                var content = await FetchAsync(url, browser, maxResults, progress: null, vervolgpagina: true, ct);
+                listings = await ParseAsync(content, int.MaxValue, ct);
+            }
+
+            // Ook binnen de pagina staat het oudste vooraan.
+            listings = Enumerable.Reverse(listings).ToList();
+
+            // Een kavel dat tussen twee pagina's verschuift - er kwam er net een bij - komt
+            // anders twee keer.
+            var fresh = listings.Where(l => known.Add(l.Key)).ToList();
+            Services.Log.Write($"{_def.Name}: bladeren, pagina {page} -> {fresh.Count} nieuwe resultaten");
+
+            if (all.Count + fresh.Count > maxResults)
+                fresh = fresh.Take(maxResults - all.Count).ToList();
+
+            all.AddRange(fresh);
+            if (fresh.Count > 0) progress?.Report(fresh);
+
+            if (all.Count >= maxResults) break;
+        }
+
+        return all;
+    }
+
+    /// <summary>
+    /// Het hoogste paginanummer in de paginaknoppen: alle elementen die
+    /// <paramref name="selector"/> aanwijst, met enkel hun cijfers. Zo telt "1.164" als 1164 en
+    /// valt "..." of een pijltje vanzelf weg. 0 als er niets gevonden is, of als de selector
+    /// zelf ongeldig is - dat laatste mag een bladerbeurt niet laten vallen.
+    /// </summary>
+    internal static int LaatstePagina(string html, string selector)
+    {
+        try
+        {
+            var hoogste = 0;
+
+            foreach (var knop in new HtmlParser().ParseDocument(html).QuerySelectorAll(selector))
+            {
+                var cijfers = new string(knop.TextContent.Where(char.IsAsciiDigit).ToArray());
+
+                if (cijfers.Length is > 0 and < 7 && int.TryParse(cijfers, out var nummer) && nummer > hoogste)
+                    hoogste = nummer;
+            }
+
+            return hoogste;
+        }
+        catch (Exception ex)
+        {
+            Services.Log.Write($"paginaknoppen: '{selector}' is geen bruikbare selector - {ex.Message}");
+            return 0;
         }
     }
 

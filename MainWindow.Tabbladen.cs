@@ -32,7 +32,15 @@ public partial class MainWindow
         // Bij het opbouwen van het venster bestaan de panelen nog niet.
         if (!_ready) return;
 
-        SearchPanel.Visibility = Collapse(ReferenceEquals(sender, TabSearch));
+        // Zoeken en Bladeren delen het resultatenpaneel; Bladeren heeft er een balk boven.
+        // Wisselen tussen die twee zet elk zijn eigen resultaten terug (BladerModus). De andere
+        // tabbladen laten dat met rust: wie van Bladeren naar Favorieten en terug gaat, vindt
+        // zijn kavels terug.
+        if (ReferenceEquals(sender, TabSearch) && !BladerModus(false)) return;
+        if (ReferenceEquals(sender, TabBrowse) && !BladerModus(true)) return;
+
+        SearchPanel.Visibility = Collapse(ReferenceEquals(sender, TabSearch) || ReferenceEquals(sender, TabBrowse));
+        BrowseBar.Visibility = Collapse(ReferenceEquals(sender, TabBrowse));
         FavoritesPanel.Visibility = Collapse(ReferenceEquals(sender, TabFavorites));
         RecentPanel.Visibility = Collapse(ReferenceEquals(sender, TabRecent));
         SavedPanel.Visibility = Collapse(ReferenceEquals(sender, TabSaved));
@@ -75,6 +83,18 @@ public partial class MainWindow
     private string LeegTekst()
     {
         if (_active is null) return "Voeg eerst een site toe via het tandwiel.";
+
+        // Bij Bladeren gaat het niet over zoektermen of aangevinkte sites.
+        if (_bladeren)
+        {
+            if (_bladerTab is null) return "Geen van je sites kan al bladeren.";
+            if (_zoektHandmatig) return $"Bladeren op {_bladerTab.Name}...";
+            if (_active is { IsAll: false, HasError: true }) return $"{_active.Name} mislukte: {_active.ErrorText}";
+
+            return _results.Count == 0
+                ? $"Klik hierboven op {_bladerTab.Name} om de nieuwste te zien."
+                : "Niets dat binnen je filters valt.";
+        }
 
         if (!_tabs.Any(t => !t.IsAll && t.IsEnabled))
             return "Kies eerst op welke sites je wilt zoeken, met 'Sites kiezen' hierboven.";

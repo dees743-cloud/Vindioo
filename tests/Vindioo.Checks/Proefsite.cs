@@ -27,6 +27,13 @@ public sealed class Proefsite : IDisposable
     /// <summary>Hoeveel zoekertjes één stap van <c>offset=N</c> overslaat: offset 30 is pagina 2.</summary>
     public int OffsetPerPagina { get; set; } = 30;
 
+    /// <summary>
+    /// Zet paginaknoppen onder elke pagina, zoals AlleVeilingen: "1 2 3 … N", met een leeg
+    /// pijltje ervoor. Nodig om te bladeren van achter naar voor: de app leest daaruit hoeveel
+    /// pagina's er zijn. Leeg: geen knoppen.
+    /// </summary>
+    public int? Paginaknoppen { get; set; }
+
     /// <summary>Wat er in plaats van de gewone pagina komt, bv. een controlepagina.</summary>
     public string? VasteInhoud { get; set; }
 
@@ -179,6 +186,19 @@ public sealed class Proefsite : IDisposable
         for (var i = 0; i < PerPagina.GetValueOrDefault(pagina); i++)
             html.Append($"<div class='item'><a class='t' href='/x/{pagina}-{i}'>Zoekertje {pagina}-{i}</a>" +
                         $"<span class='p'>€ {i + 1}</span></div>");
+
+        if (Paginaknoppen is { } aantal)
+        {
+            html.Append("<ul class='pagination'><li><a class='page-link'><span></span></a></li>");
+
+            foreach (var p in Enumerable.Range(1, Math.Min(3, aantal)))
+                html.Append($"<li><a class='page-link' href='?page={p}'>{p}</a></li>");
+
+            if (aantal > 3)
+                html.Append($"<li><a class='page-link'>...</a></li><li><a class='page-link' href='?page={aantal}'>{aantal}</a></li>");
+
+            html.Append("</ul>");
+        }
 
         // Een echte resultatenpagina is groot; zonder opvulling lijkt een lege pagina op
         // een controlepagina van een robotbeveiliging.

@@ -71,6 +71,9 @@ public partial class MainWindow
         // waar je ze aanzet.
         SitesChoiceList.ItemsSource = _tabs.Where(t => !t.IsAll).ToList();
 
+        // En de sites waarop je kan bladeren, in de balk van het tabblad Bladeren.
+        VulBladerSites();
+
         _tabsView.Refresh();
         UpdateChooserLabel();
 
@@ -273,7 +276,9 @@ public partial class MainWindow
 
         // Stond de tab open van de site die je net uitvinkte, dan verdwijnt hij
         // onder je handen. Terugvallen op "Alles" in plaats van op een lege pagina.
-        if (_active is { IsAll: false, IsEnabled: false })
+        // Niet bij Bladeren: daar staat de site in de strip omdat je erop bladert, of ze nu
+        // bij Zoeken aangevinkt is of niet.
+        if (_active is { IsAll: false, IsEnabled: false } && !_bladeren)
             SetActiveTab(_tabs.FirstOrDefault(t => t.IsAll));
 
         UpdateTabFrame();

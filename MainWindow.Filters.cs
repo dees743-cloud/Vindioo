@@ -138,6 +138,14 @@ public partial class MainWindow
         if (SiteFilterFingerprint() == _filtersBijOpenen) return;
         _filtersBijOpenen = SiteFilterFingerprint();
 
+        // Bij Bladeren opnieuw bladeren met de nieuwe filters, en niet zoeken: dat zou het
+        // tabblad wisselen en de zoekbalk gebruiken.
+        if (_bladeren)
+        {
+            if (_bladerTab is not null && _stoppen is null) _ = RunBrowseAsync(_bladerTab);
+            return;
+        }
+
         // Enkel opnieuw zoeken wanneer er al iets te zien was.
         if (_results.Count > 0) _ = RunSearchAsync();
     }

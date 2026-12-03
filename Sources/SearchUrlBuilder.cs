@@ -19,10 +19,25 @@ public static class SearchUrlBuilder
 {
     /// <summary>Bouwt de URL voor één pagina; pagina 1 is de eerste.</summary>
     public static string Build(SiteDefinition def, string query, SearchFilters? filters, int page = 1) =>
+        Bouw(def, def.SearchUrlTemplate, query, filters, page);
+
+    /// <summary>
+    /// Bouwt de URL om te bladeren (<see cref="SiteDefinition.BrowseUrlTemplate"/>): zonder
+    /// zoekwoord, maar met dezelfde filters en dezelfde paginering als bij zoeken. Zo werkt
+    /// een gekozen provincie of veilinghuis ook bij het bladeren, zonder tweede regel.
+    /// </summary>
+    public static string BuildBrowse(SiteDefinition def, SearchFilters? filters, int page = 1) =>
+        Bouw(def, def.BrowseUrlTemplate, "", filters, page);
+
+    /// <summary>De URL waar het om gaat: die van het zoeken, of die van het bladeren.</summary>
+    public static string Template(SiteDefinition def, bool browse) =>
+        browse ? def.BrowseUrlTemplate : def.SearchUrlTemplate;
+
+    private static string Bouw(SiteDefinition def, string template, string query, SearchFilters? filters, int page) =>
         def.UrlStyle switch
         {
-            SiteUrlStyle.Base64Json => BuildBase64Json(def, query, filters, page),
-            _ => BuildStandard(def, query, filters, page)
+            SiteUrlStyle.Base64Json => BuildBase64Json(def, template, query, filters, page),
+            _ => BuildStandard(def, template, query, filters, page)
         };
 
     /// <summary>
@@ -30,9 +45,12 @@ public static class SearchUrlBuilder
     /// stukje dat achteraan komt (<see cref="SiteDefinition.PageTemplate"/>), of het
     /// paginanummer rechtstreeks in de zoek-URL met {page} of {offset}.
     /// </summary>
-    public static bool SupportsPaging(SiteDefinition def) =>
-        def.SearchUrlTemplate.Contains(PaginaPlaatshouder, StringComparison.Ordinal) ||
-        (def.SearchUrlTemplate.Contains(OffsetPlaatshouder, StringComparison.Ordinal) && def.PageSize > 0) ||
+    public static bool SupportsPaging(SiteDefinition def) => SupportsPaging(def, def.SearchUrlTemplate);
+
+    /// <summary>Hetzelfde, voor een bepaalde URL: die van het zoeken of die van het bladeren.</summary>
+    public static bool SupportsPaging(SiteDefinition def, string template) =>
+        template.Contains(PaginaPlaatshouder, StringComparison.Ordinal) ||
+        (template.Contains(OffsetPlaatshouder, StringComparison.Ordinal) && def.PageSize > 0) ||
         !string.IsNullOrWhiteSpace(def.PageTemplate);
 
     /// <summary>
@@ -190,15 +208,15 @@ public static class SearchUrlBuilder
         return pad.Length > 9 && pad.EndsWith('/') ? pad[..^1] + rest : url;
     }
 
-    private static string BuildStandard(SiteDefinition def, string query, SearchFilters? filters, int page)
+    private static string BuildStandard(SiteDefinition def, string template, string query, SearchFilters? filters, int page)
     {
         // Staat {query} tussen aanhalingstekens, dan zit hij in een JSON-blok in de URL (de
         // GraphQL-API van Discogs: variables={"query":"{query}",...}). Dan eerst als JSON-tekst
         // ontsnappen, en pas daarna als URL. Anders maakte een aanhalingsteken in de zoekterm -
         // 12" is gewoon op Discogs - de JSON ongeldig, en gaf de site een fout.
-        var term = def.SearchUrlTemplate.Contains("\"{query}\"", StringComparison.Ordinal) ? Json(query) : query;
+        var term = template.Contains("\"{query}\"", StringComparison.Ordinal) ? Json(query) : query;
 
-        var url = def.SearchUrlTemplate.Replace("{query}", EncodeQuery(def.SearchUrlTemplate, term));
+        var url = template.Replace("{query}", EncodeQuery(template, term));
 
         if (string.IsNullOrEmpty(query)) url = TrimLegePadstuk(url);
 
@@ -241,13 +259,12 @@ public static class SearchUrlBuilder
     /// - {filters} staat achter de laatste vaste eigenschap. De komma ervoor hoort
     ///   er enkel bij als er ook echt filters zijn, en die zet de app er zelf bij.
     /// </summary>
-    private static string BuildBase64Json(SiteDefinition def, string query, SearchFilters? filters, int page)
+    private static string BuildBase64Json(SiteDefinition def, string template, string query, SearchFilters? filters, int page)
     {
-        var template = def.SearchUrlTemplate;
         var begin = template.IndexOf("={", StringComparison.Ordinal);
 
         // Geen JSON-blok gevonden: dan valt er niets te versleutelen.
-        if (begin < 0) return BuildStandard(def, query, filters, page);
+        if (begin < 0) return BuildStandard(def, template, query, filters, page);
 
         var adres = template[..(begin + 1)];
 

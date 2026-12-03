@@ -228,6 +228,12 @@ public class SearchRunner
     /// wanneer je zelf op het vergrootglas klikt. Dezelfde code, maar in het logboek wil je kunnen
     /// zien wie er aan het werk was.
     /// </param>
+    /// <param name="bladeren">
+    /// Niet zoeken maar bladeren: zonder zoekwoord, de nieuwste eerst, langs
+    /// <see cref="IBrowsableSource.BrowseAsync"/>. Enkel de sites die het kunnen
+    /// (<see cref="SiteDefinition.CanBrowse"/>) doen mee. Door dezelfde lus als zoeken, zodat de
+    /// filters, het slot, de stopknop en het tonen gewoon meewerken.
+    /// </param>
     public async Task<SearchOutcome> RunAsync(SavedSearch search, bool markSeen = true,
                                               IProgress<string>? status = null,
                                               Action<IReadOnlyList<Listing>>? delivered = null,
@@ -235,6 +241,7 @@ public class SearchRunner
                                               Action<SiteKlaar>? siteKlaar = null,
                                               bool slotGenomen = false,
                                               string logNaam = "planner",
+                                              bool bladeren = false,
                                               CancellationToken ct = default)
     {
         var outcome = new SearchOutcome();
@@ -278,10 +285,25 @@ public class SearchRunner
                 ? $"de aangevinkte site{(verdwenen.Count > 1 ? "s bestaan" : " bestaat")} niet meer: {string.Join(", ", verdwenen)}"
                 : "geen site aangevinkt", logNaam, verdwenen);
 
+        // Bladeren: enkel de sites die een bladerURL hebben. Een andere regel dan zoeken zonder
+        // zoekterm, want dat is iets anders - daar bepalen de filters wat je krijgt, hier de
+        // volgorde van de site.
+        if (bladeren)
+        {
+            var kanNiet = werk.Where(p => !p.Def.CanBrowse()).Select(p => p.Setting.Site).ToList();
+            werk = werk.Where(p => p.Def.CanBrowse()).ToList();
+
+            if (werk.Count == 0)
+                return NietUitgevoerd(search, markSeen, outcome,
+                    "geen van de gekozen sites kan bladeren", logNaam);
+
+            if (kanNiet.Count > 0)
+                Log.Write($"{logNaam}: kan niet bladeren, overgeslagen: {string.Join(", ", kanNiet)}");
+        }
         // Zonder zoekterm blijven enkel de sites over die op filters alleen kunnen
         // zoeken (AutoScout24). Dezelfde regel als in het hoofdscherm, want een
         // zoekopdracht moet hetzelfde doen of je nu kijkt of niet.
-        if (string.IsNullOrWhiteSpace(search.Query))
+        else if (string.IsNullOrWhiteSpace(search.Query))
         {
             var overgeslagen = werk.Where(p => !p.Def.AllowsEmptyQuery).Select(p => p.Setting.Site).ToList();
             werk = werk.Where(p => p.Def.AllowsEmptyQuery).ToList();
@@ -417,8 +439,9 @@ public class SearchRunner
                         ? new Progress<List<Listing>>(Lever)
                         : null;
 
-                    var resultaten = await bron.SearchAsync(
-                        search.Query, def.ResultLimit(), setting.ToFilters(), melder, ct);
+                    var resultaten = bladeren && bron is IBrowsableSource blader
+                        ? await blader.BrowseAsync(def.ResultLimit(), setting.ToFilters(), melder, ct)
+                        : await bron.SearchAsync(search.Query, def.ResultLimit(), setting.ToFilters(), melder, ct);
 
                     lock (outcome) outcome.SiteCounts[setting.Site] = resultaten.Count;
 

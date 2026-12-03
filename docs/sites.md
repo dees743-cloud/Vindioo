@@ -28,6 +28,35 @@ niets en zegt de app wélke site een zoekterm nodig heeft. Dezelfde regel staat 
 `SearchRunner`, want een zoekopdracht moet hetzelfde doen of je nu kijkt of niet.
 Een lege term komt niet in *Recent* terecht: daar zou een leeg regeltje staan.
 
+**Bladeren** is iets anders dan zoeken met een lege balk: je wil zien wat er nieuw is, zoals je
+op de site zelf door de pagina's gaat. Een site kan het als haar bestand twee velden heeft
+(sinds 3 december 2026):
+
+- `BrowseUrlTemplate` - de URL om te bladeren, met dezelfde plaatshouders als de zoek-URL;
+  `{query}` blijft leeg. Een eigen URL en niet de zoek-URL zonder term, omdat de volgorde
+  meestal in dezelfde URL zit: bij AlleVeilingen is zoeken `"o":11` (relevantie) en bladeren
+  `"o":3` (startdatum). De filters van de site werken gewoon mee.
+- `BrowseLastPageSelector` - enkel als de nieuwste **achteraan** staan. Dan leest de motor uit
+  de paginaknoppen het hoogste getal, begint op die laatste pagina en bladert terug, en keert
+  binnen elke pagina de volgorde om (`GenericSource.BladerVanAchterAsync`). Leeg: vooraan
+  beginnen, met de gewone paginalus.
+
+Wat bij AlleVeilingen gemeten werd, op 3 december 2026, zonder zoekwoord:
+
+| | |
+|---|---|
+| aantal pagina's | 1164 om 17u, 1112 om 19u30 (30 kavels per pagina; 's avonds sluiten er veilingen) |
+| volgordes op de site | Einddatum (1, standaard), Startdatum (3), Prijs laag-hoog (7) en hoog-laag (8), Biedingen weinig-veel (9) en veel-weinig (10), Kavelnummer (12) |
+| nieuwste eerst | bestaat niet; Startdatum loopt van oud naar nieuw. Pagina 1 begint bij kavel 12 849 126, de laatste pagina heeft 13 190 587 tot 13 190 614. `"o"` 2, 4, 5, 6 en 13 vallen terug op Einddatum, en Kavelnummer sorteert op het nummer van het veilinghuis ("2026581-001"), niet op het kavel |
+| paginaknoppen | `ul.pagination a.page-link`: "1 2 3 4 … 1164", twee keer op de pagina |
+| paginanummer | met `"src":"pg"` werkt `"pg":N` in het blok, zoals de zoek-URL al deed |
+| zonder browser | 200 in 75 tot 414 ms per pagina, met de kopregels van `HttpFactory`, zonder controlepagina |
+| met de motor, zonder browser | 20 verzoeken (de rem), **568 kavels**: de eerste 13 190 614, elke volgende ouder (567 van 567), allemaal met prijs, foto en plaats. 24,7 s de eerste keer, 2,0 s meteen daarna |
+
+**De rem telt elk verzoek, ook pagina 1** die enkel dient om het aantal pagina's te lezen. Met de
+browser (zoals het sitebestand nu staat) is dat 1 + 9 pagina's, zo'n 270 kavels; zonder browser
+1 + 19, de 568 hierboven. De weg met de browser is niet nagemeten.
+
 **Een veilinghuis dat op een gewone site adverteert, wordt overgeslagen.** Catawiki zet zijn
 kavels als gewone zoekertjes op 2dehands en Marktplaats, met het huidige bod als "vaste prijs".
 Gemeten op 17 september 2026 was dat bij "marantz" **25 van de 100** resultaten op 2dehands en

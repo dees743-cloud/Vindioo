@@ -158,6 +158,7 @@ Het scherm is opgebouwd zoals een app op een telefoon, met vier lagen:
    het chipje.
 4. **Balk onderaan** met vier tabbladen: *Zoeken*, *Favorieten*, *Recent* en
    *Zoekopdrachten*. Die wisselen enkel de zichtbaarheid van vier panelen.
+   Sinds 3 december 2026 staat er een vijfde tussen, *Bladeren*; zie hieronder.
    Op *Zoekopdrachten* staat per regel het schema en wanneer hij laatst liep, met
    een knop om hem nu te laten draaien, een vuilbakje en een knop naar zijn instellingen.
    Het vuilbakje vraagt eerst of het mag, net als de Delete-toets op een geselecteerde regel.
@@ -186,3 +187,33 @@ Het scherm is opgebouwd zoals een app op een telefoon, met vier lagen:
    Beide nagemeten met een testprojectje dat de vensters echt opbouwt (in een lege
    gegevensmap, het hoofdscherm buiten beeld getoond), en met de tegenproef: op de oude
    code faalden de geweigerde *Bewaren*, *Nu uitvoeren* en Enter.
+
+5. **Bladeren** (`MainWindow.Bladeren.cs`, 3 december 2026): zonder zoekwoord kijken wat er
+   nieuw is op een site, zoals je op de site zelf door de pagina's gaat. Welke sites het
+   kunnen en hoe de motor het doet, staat in [sites.md](sites.md) bij "Bladeren".
+
+   - **Het hergebruikt het zoekpaneel.** De kavels zijn gewone zoekertjes: kaartjes of lijst,
+     paginaknoppen, de filters van de site, favorieten, dubbelklikken. Enkel de balk
+     *Bladeren op* erboven is eigen (`BrowseBar`), met een knopje per site die kan bladeren.
+     Die balk staat **boven** het zoekpaneel en niet erin: `UpdateTabFrame` rekent de omtrek
+     vanaf de bovenkant van dat paneel, en een rij erin zou die verschuiven.
+   - **De tabstrip toont dan enkel *Alles* en de site waarop je bladert**, ook als die bij
+     Zoeken niet aangevinkt staat, en het chipje *Sites kiezen* is weg (`SiteChooser.IsVisible`).
+     Zo zijn de filters van die site (provincie, veilinghuis) gewoon bereikbaar; een filter
+     wijzigen bladert opnieuw in plaats van te zoeken.
+   - **Elk tabblad houdt zijn eigen resultaten** (`BladerModus`, `Stand`): wisselen bewaart
+     wat er stond - zoekertjes, tellers, fouten, de statusregel - en zet terug wat bij het andere
+     hoort. Zonder dat verloor je je zoekresultaten door even te bladeren. Loopt er nog iets,
+     dan wordt er niet gewisseld: de laatste resultaten zouden dan in de verkeerde stand vallen.
+   - **Langs dezelfde zoeklus**: `SearchRunner.RunAsync` met `bladeren: true`, met hetzelfde
+     slot, dezelfde stopknop en een tijdelijke zoekopdracht zonder Id. Daardoor is er nog
+     **geen NIEUW-label**: dat hoort bij een bewaarde zoekopdracht (zie volgende-stappen.md).
+   - Opent het tabblad en staat er nog niets, dan bladert het meteen op de gekozen site;
+     nog eens op die site klikken haalt opnieuw op.
+
+   Nagemeten met het hoofdscherm buiten beeld, in een proefmap met een kopie van
+   `alleveilingen.json` plus de twee bladervelden en zonder browser: **544 kavels** in 25,8 s
+   (de tweede keer 2,7 s), de eerste kavel 13 190 614; de strip toonde *Alles, AlleVeilingen*;
+   naar Zoeken gaf een leeg paneel met "Klaar.", en terug naar Bladeren dezelfde 544 zonder
+   nieuwe ophaalbeurt. Bij de eerste poging bleef de statusregel van het bladeren op Zoeken
+   staan; daarom zit ze nu in de `Stand`.

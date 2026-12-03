@@ -140,7 +140,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         // maar dan krijgt elke plek die over "alle tabs behalve Alles" gaat er een
         // uitzondering bij, en dat zijn er een stuk of tien.
         _tabsView = CollectionViewSource.GetDefaultView(_tabs);
-        _tabsView.Filter = o => o is SiteTab t && (t.IsAll || t.IsEnabled);
+        // Bij Bladeren enkel Alles en de site waarop je bladert: de andere tabs zouden leeg zijn,
+        // want er wordt op één site gebladerd (zie MainWindow.Bladeren.cs).
+        _tabsView.Filter = o => o is SiteTab t &&
+                                (t.IsAll || (_bladeren ? ReferenceEquals(t, _bladerTab) : t.IsEnabled));
 
         SiteTabsList.ItemsSource = new CompositeCollection
         {
@@ -467,6 +470,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
                    !_tabs.Any(t => !t.IsAll && t.IsEnabled);
 
         if (!gevraagd && !toontHaarAl && !leeg) return;
+
+        // Het scherm stond op Bladeren: de beurt van de planner hoort bij Zoeken. Zo komen
+        // haar resultaten niet tussen de kavels van het bladeren terecht.
+        if (_bladeren) TabSearch.IsChecked = true;
 
         // Het object uit de lijst nemen: LoadSavedSearches kan de lijst intussen
         // opnieuw ingelezen hebben, en dan is "search" een verouderde kopie.

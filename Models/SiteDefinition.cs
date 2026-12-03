@@ -91,6 +91,40 @@ public class SiteDefinition
     public bool AllowsEmptyQuery { get; set; }
 
     /// <summary>
+    /// De URL om op deze site te <b>bladeren</b>: zonder zoekwoord, in de volgorde waarin je op
+    /// de site zelf kijkt wat er nieuw is. Dezelfde plaatshouders als
+    /// <see cref="SearchUrlTemplate"/> ({page}, {offset}, {filters}); {query} blijft leeg.
+    /// Leeg laten betekent: op deze site kan je niet bladeren.
+    ///
+    /// <para><b>Waarom een eigen URL en niet de zoek-URL met een lege zoekterm.</b> Bij zoeken
+    /// wil je de volgorde van de site (relevantie), bij bladeren de nieuwste eerst - en bij
+    /// AlleVeilingen zit dat in hetzelfde blok als de zoekterm: <c>"o":11</c> tegenover
+    /// <c>"o":3</c>. Eén URL voor allebei kan dus niet.</para>
+    /// </summary>
+    public string BrowseUrlTemplate { get; set; } = "";
+
+    /// <summary>
+    /// Staan de nieuwste zoekertjes bij het bladeren <b>achteraan</b>? Dan wijst dit de
+    /// paginaknoppen aan (een gewone CSS-selector). De app neemt daaruit het hoogste getal -
+    /// het aantal pagina's - begint op die laatste pagina en bladert terug, en zet binnen
+    /// elke pagina de volgorde om. Leeg: gewoon vooraan beginnen.
+    ///
+    /// <para><b>Waarom dat nodig is.</b> AlleVeilingen sorteert op startdatum enkel van oud
+    /// naar nieuw. Gemeten op 3 december 2026, zonder zoekwoord: pagina 1 begint bij kavel
+    /// 12 849 126, de laatste pagina (1164) heeft 13 190 587 tot 13 190 614 - de nieuwste.
+    /// Een omgekeerde volgorde bestaat er niet: <c>"o"</c> 2, 4, 5, 6 en 13 vallen allemaal
+    /// terug op de standaard (einddatum).</para>
+    /// </summary>
+    public string BrowseLastPageSelector { get; set; } = "";
+
+    /// <summary>
+    /// Kan je op deze site bladeren? Enkel met de gewone motor: de linkmotor volgt links in
+    /// plaats van een URL te bouwen. Een methode en geen eigenschap: die zou mee in het
+    /// sitebestand belanden.
+    /// </summary>
+    public bool CanBrowse() => Engine == SiteEngine.Generic && !string.IsNullOrWhiteSpace(BrowseUrlTemplate);
+
+    /// <summary>
     /// Extra kopregels bij het verzoek. De meeste sites hebben er geen nodig,
     /// maar een API kan er een eisen: de GraphQL-API van Discogs weigert elk
     /// verzoek zonder `x-apollo-operation-name` met een CSRF-fout. Zet hier dus
