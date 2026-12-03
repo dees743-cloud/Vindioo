@@ -82,6 +82,24 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Eigen blok en niet bij "op de achtergrond draaien": die schakelaars kosten
+                     niets en deze kost geld. Dat hoort niet weggemoffeld tussen vier vinkjes
+                     die enkel over een venster gaan. -->
+                <Border Style="{StaticResource Section}">
+                    <StackPanel>
+                        <TextBlock Text="Een stukgelopen site zelf herstellen" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Style="{StaticResource Uitleg}"
+                                   Text="Wijzigt een site haar opmaak, dan vindt ze ineens niets meer. De app kan de zoekpagina dan zelf opnieuw laten analyseren en de nieuwe selectors als voorstel klaarleggen — ze neemt niets over, je importeert het zelf via Sites beheren." />
+
+                        <CheckBox x:Name="RepairBox"
+                                  Content="Na drie mislukte beurten zelf nieuwe selectors zoeken" />
+
+                        <TextBlock Margin="28,6,0,0" TextWrapping="Wrap" FontSize="12"
+                                   Foreground="{StaticResource TextSubtleBrush}"
+                                   Text="Kost ongeveer 50 cent per poging aan API-gebruik, en hoogstens één poging per site per dag. Vraagt een Claude API-sleutel. Staat daarom standaard uit." />
+                    </StackPanel>
+                </Border>
+
                 <!-- Een aflopende veiling stond hier tot 4 oktober 2026 als één schakelaar voor
                      alle favorieten samen. Dat staat nu per favoriet: rechtsklik op een favoriet
                      en kies "Meldingen voor deze favoriet". De kanalen hieronder blijven wel

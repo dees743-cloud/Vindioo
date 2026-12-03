@@ -26,6 +26,7 @@ public partial class NotifySettingsWindow : Wpf.Ui.Controls.FluentWindow
         var melden = app.Notify;
 
         MinimizeBox.IsChecked = app.MinimizeToTray;
+        RepairBox.IsChecked = app.RepairSites;
         CloseBox.IsChecked = app.CloseToTray;
         StartMinBox.IsChecked = app.StartMinimized;
 
@@ -136,6 +137,7 @@ public partial class NotifySettingsWindow : Wpf.Ui.Controls.FluentWindow
         var app = AppSettings.Current;
 
         app.MinimizeToTray = MinimizeBox.IsChecked == true;
+        app.RepairSites = RepairBox.IsChecked == true;
         app.CloseToTray = CloseBox.IsChecked == true;
         app.StartMinimized = StartMinBox.IsChecked == true;
         app.Notify = Lees();

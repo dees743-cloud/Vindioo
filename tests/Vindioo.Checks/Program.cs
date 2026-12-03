@@ -51,6 +51,7 @@ await VeilingChecks.RunAsync();
 await PrijswachtChecks.RunAsync();
 await RechtsklikChecks.RunAsync();
 await PrijslezerChecks.RunAsync();
+HerstelChecks.Run();
 DocsChecks.Run();
 ImportChecks.Run();
 BrowserChecks.Run();

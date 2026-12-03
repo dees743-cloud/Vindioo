@@ -88,6 +88,7 @@ Services/
   FavoriteWatch.cs   staat een bewaarde favoriet nog te koop, en tegen welke prijs nu
   Pricewatch.cs      wat kost het nieuw bij Tweakers
   PhotoAnalyzer.cs   laat een AI op deze pc naar een foto kijken
+  SiteRepair.cs      zoekt zelf selectors voor een stukke site en legt ze als voorstel klaar
   DetailFetcher.cs   haalt van de pagina van een zoekertje wat niet op de zoekpagina staat
   DisplayDiagnostics.cs  zet in het logboek hoe er getekend wordt, voor een wit venster
 Converters/Converters.cs   zichtbaarheid van NIEUW-label, prijsopmaak, afgeronde uitsnede
@@ -169,6 +170,7 @@ De uitleg per onderwerp staat in `docs/`. Lees enkel wat je nodig hebt — deze 
 | `docs/prijs.md` | `PriceIndicator`, `Pricewatch`, `LotPriceWindow` |
 | `docs/favorieten.md` | `FavoriteWatch`: staat een favoriet er nog, en wat kost het nu |
 | `docs/ai-foto.md` | `PhotoAnalyzer`, `PhotoInsightWindow`, Ollama |
+| `docs/herstel.md` | `SiteRepair`: zelf selectors zoeken voor een site die blijft mislukken, als voorstel |
 | `docs/zoekertje.md` | `ListingDetailWindow`, `DetailFetcher`, de foto's van een advertentie |
 | `docs/brug.md` | `BridgeServer`, `ChromeLauncher`, `extension/`, Cloudflare, toestemmingsmuren |
 | `docs/sites.md` | `SiteDefinition`, de motoren, `SearchUrlBuilder`, selectors, eigen filters |

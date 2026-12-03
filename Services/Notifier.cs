@@ -145,6 +145,43 @@ public static class Notifier
     }
 
     /// <summary>
+    /// Meldt dat er nieuwe selectors gevonden zijn voor een site die bleef mislukken, en waar
+    /// het voorstel klaarstaat.
+    ///
+    /// <para>De melding zegt met opzet twee getallen: wat de site bij de laatste echte beurten
+    /// gaf (nul, anders was er niets te herstellen) en wat het voorstel op dezelfde pagina
+    /// oplevert. Dat tweede getal is geteld met de echte motor, niet door de AI beweerd - zie
+    /// <see cref="SiteAnalyzer"/>. Zonder die twee getallen is "ik heb iets gevonden" niets
+    /// waard.</para>
+    ///
+    /// <para>En ze zegt wat je nu moet doen, want de app heeft niets overgenomen: dat is één
+    /// handeling in <i>Sites beheren</i>.</para>
+    /// </summary>
+    public static async Task<bool> NotifyRepairAsync(string site, int gevonden, string bestand)
+    {
+        var settings = AppSettings.Current.Notify;
+
+        var titel = $"Vindioo: voorstel om {site} te herstellen";
+
+        var regels = new List<string>
+        {
+            $"{site} vond niets meer, en de app heeft de zoekpagina opnieuw laten analyseren.",
+            $"Het voorstel geeft {gevonden} zoekertjes op dezelfde pagina — nageteld met de echte motor.",
+            "",
+            "Er is niets overgenomen. Open Vindioo, tandwiel, Sites importeren uit map:",
+            bestand
+        };
+
+        return await Verstuur($"{site}: herstelvoorstel met {gevonden} zoekertjes", settings,
+            () => ShowTray(titel, $"Voorstel geeft {gevonden} zoekertjes. Niets overgenomen; " +
+                                  "importeer het via Sites beheren."),
+            () => SendTelegramAsync(settings, titel,
+                string.Join("\n", regels.Where(r => r.Length > 0).Select(Escape))),
+            () => SendEmailAsync(settings, titel,
+                string.Concat(regels.Select(r => r.Length == 0 ? "<br>" : $"<p>{Escape(r)}</p>"))));
+    }
+
+    /// <summary>
     /// Meldt dat een bewaarde veiling bijna afloopt. Welke drempels dat zijn en waarom er maar
     /// één melding per drempel vertrekt, staat in <see cref="AuctionWatch"/>.
     ///

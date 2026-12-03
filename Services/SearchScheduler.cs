@@ -112,6 +112,24 @@ public class SearchScheduler
 
             Completed?.Invoke(search, outcome);
 
+            // Blijft een site mislukken, dan zelf nieuwe selectors gaan zoeken en die als
+            // voorstel klaarleggen. Staat standaard uit en heeft zijn eigen remmen; zie
+            // SiteRepair.
+            //
+            // NA Completed, en met opzet: een analyse duurt een minuut of meer, en de
+            // resultaten van deze beurt horen niet zo lang op het scherm te wachten. De
+            // melding die eruit komt gaat over de volgende beurt, niet over deze.
+            try
+            {
+                await SiteRepair.TickAsync(search, _runner.Sites);
+            }
+            catch (Exception ex)
+            {
+                // Dezelfde regel als bij de veilingwaarschuwing en de prijswacht: wat extra
+                // is, mag de planner niet stilleggen.
+                Log.Write($"planner: het herstel van een site liep vast - {ex.Message}");
+            }
+
             // Niets gezocht: dat zeggen, en niet "niets nieuws (0 resultaten)".
             if (outcome.NotRunReason is not null)
             {

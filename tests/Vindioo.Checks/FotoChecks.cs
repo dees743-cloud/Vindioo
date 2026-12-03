@@ -446,10 +446,18 @@ public static class FotoChecks
 
             // Eén foto blijft klinken als één foto.
             ollama.Wis();
-            await new PhotoAnalyzer().VertelAsync(["PROline"], groot);
+            var eenFoto = await new PhotoAnalyzer().VertelAsync(["PROline"], groot);
 
-            Check.Dat(ollama.Vragen[0].Prompt.Contains("de foto van een tweedehands-zoekertje") &&
-                      !ollama.Vragen[0].Prompt.Contains("foto's samen"),
+            // Eerst nakijken dát er een vraag aankwam. VertelAsync vangt een mislukte verbinding
+            // op en geeft dan een lege PhotoStory terug; zonder deze regel werd dat een
+            // ArgumentOutOfRangeException op Vragen[0] die de hele run stillegde (gezien op
+            // 3 december 2026: één keer op twee runs, 21 s wachten op 127.0.0.1).
+            var eenVraag = ollama.Vragen.Count == 1 ? ollama.Vragen[0].Prompt : "";
+
+            Check.Dat(ollama.Vragen.Count == 1,
+                $"één foto geeft één vraag ({ollama.Vragen.Count}{(eenFoto.Fout is null ? "" : ", fout: " + eenFoto.Fout)})");
+            Check.Dat(eenVraag.Contains("de foto van een tweedehands-zoekertje") &&
+                      !eenVraag.Contains("foto's samen"),
                 "bij één foto staat er niets over meerdere foto's");
 
             // En de gewone weg voor één foto doet nog altijd allebei.

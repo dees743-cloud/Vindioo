@@ -69,6 +69,17 @@ public static class AppPaths
     public static string BridgeCodeFile => Path.Combine(Folder, "brug-code.txt");
     public static string BrowserProfile => Path.Combine(Folder, "browser-profiel");
 
+    /// <summary>
+    /// Waar <see cref="SiteRepair"/> zijn voorstellen neerlegt: een sitebestand zoals de app er
+    /// een zou importeren, plus een klein bestand met wanneer er laatst gekeken is.
+    ///
+    /// <para><b>Met opzet naast <see cref="SitesFolder"/> en niet erin.</b> De app mag nooit
+    /// zelf een sitebestand overschrijven: dan verandert er iets aan het zoeken zonder dat
+    /// iemand het goedkeurde, en bij een slecht voorstel is het origineel weg. Een voorstel is
+    /// een voorstel tot je het zelf importeert met <i>Sites importeren uit map</i>.</para>
+    /// </summary>
+    public static string RepairFolder => Path.Combine(Folder, "herstel");
+
     // Bij deze twee kan het hernoemen in de map mislukt zijn terwijl de map zelf wel
     // verhuisde. Dan de oude naam blijven gebruiken, anders begint de app met een
     // lege databank naast de volle.

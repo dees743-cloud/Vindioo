@@ -616,6 +616,13 @@ loskoppelen voorkomt daarnaast een pictogram in het systeemvak en een planner di
 niet de eerste in de alfabetische lijst. De tekst bij het pictogram ("3 nieuw bij ...") gaat
 weg zodra je het venster opent.
 
+## Het herstel hangt na de beurt
+
+`SiteRepair`, dat zelf selectors gaat zoeken voor een site die blijft mislukken, hangt in
+`SearchScheduler.RunAsync` ná `Completed` — in een eigen `try`, net als de veilingwaarschuwing en de
+prijswacht. Een analyse duurt een minuut of meer, en de resultaten van deze beurt horen daar niet op
+te wachten. Hoe het werkt en welke remmen erop zitten, staat in [herstel.md](herstel.md).
+
 ## Enkel in de titel
 
 Zoek je **matras 140x200**, dan geven de sites ook alles terug waar die woorden érgens staan: in

@@ -163,6 +163,21 @@ public class AppSettings
     /// </summary>
     public string AiUrl { get; set; } = "http://127.0.0.1:11434";
 
+    /// <summary>
+    /// Mag de app zelf nieuwe selectors gaan zoeken voor een site die blijft mislukken?
+    /// Zie <see cref="SiteRepair"/>.
+    ///
+    /// <para><b>Standaard UIT, en dat is een geldkwestie.</b> Een site-analyse kost zo'n 50 cent
+    /// per ronde aan API-gebruik, en dit zou vanzelf afgaan terwijl er niemand kijkt - precies de
+    /// omstandigheid waarin je dat niet stil wil laten gebeuren. Wie het aanzet, kiest ervoor;
+    /// wie er niets van weet, betaalt niets.</para>
+    ///
+    /// <para>De rem erbovenop staat in <see cref="SiteRepair.HerstelNa"/> en
+    /// <see cref="SiteRepair.WachttijdUren"/>: pas na drie mislukte beurten op rij, en hoogstens
+    /// één poging per site per dag.</para>
+    /// </summary>
+    public bool RepairSites { get; set; }
+
     // ---------- meldingen ----------
 
     public NotifySettings Notify { get; set; } = new();

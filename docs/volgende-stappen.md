@@ -165,6 +165,24 @@ Hieronder enkel wat aan de app zelf te doen valt.
    Enter, bij het sluiten van een filterpopup, en bij het openen van een zoekopdracht zonder
    bewaarde resultaten.
 
+## Het herstel, 3 december 2026
+
+Erbij gekomen: `SiteRepair`, dat zelf selectors zoekt voor een site die blijft mislukken en ze als
+voorstel klaarlegt. Alles staat in [herstel.md](herstel.md), ook wat er nog nagemeten moet worden.
+
+1. **Het herstel neemt niets over.** Dat is bewust (zie `herstel.md`), maar een knop *Overnemen* in
+   de melding of in *Sites beheren* zou de laatste handeling wegnemen zonder de goedkeuring weg te
+   nemen. Vraagt een venster dat het voorstel naast het bestaande zet, met de twee tellingen ernaast.
+
+**Bewust niet: een AI-score tegen een vrije wens.** In dezelfde ronde werd ook een beoordeling
+gebouwd: een veld "Wat je zoekt en waarom" bij de zoekopdracht, en een AI (`ListingJudge`) die elk
+nieuw zoekertje daartegen een score en een reden gaf, met het beste bovenaan de melding. Op 3
+december 2026 is dat weer weggehaald voor het ooit gecommit werd: de eigenaar vond het niet nuttig,
+omdat je al zoekt via het zoekwoord en de wens daar enkel een reden aan toevoegt. Wie dit opnieuw
+wil voorstellen, begint bij dat bezwaar. (Wat de eerste en enige echte poging opleverde: de API
+weigerde het antwoordschema, omdat structured outputs geen `minimum`/`maximum` op een geheel getal
+aanvaardt — goed om te weten voor elk ander schema.)
+
 ## Codeanalyse van 30 september 2026
 
 Een collega liet de openbare code (commit `729f603`, versie 0.10.0) nalezen door een AI. Het
