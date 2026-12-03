@@ -287,7 +287,12 @@ public partial class MainWindow
             : $"{count} site(s) zoeken mee.";
     }
 
-    /// <summary>Zet op het chipje hoeveel sites er meezoeken.</summary>
+    /// <summary>
+    /// Zet op het chipje hoeveel sites er meezoeken, en zet het vinkje "Alle sites" in de
+    /// juiste stand. Dat laatste hoort hier omdat dit al telt, en omdat deze methode loopt bij
+    /// élke verandering van <see cref="SiteTab.IsEnabled"/>: een los vinkje, "Alle sites"
+    /// zelf, en een bewaarde zoekopdracht die zijn sites oplegt.
+    /// </summary>
     private void UpdateChooserLabel()
     {
         var aan = _tabs.Count(t => !t.IsAll && t.IsEnabled);
@@ -295,6 +300,36 @@ public partial class MainWindow
 
         _chooser.IsEmpty = aan == 0;
         _chooser.Label = aan == 0 ? "Sites kiezen" : $"{aan} van {totaal} sites";
+
+        // null is het streepje: een deel doet mee. Dat mag ook zonder IsThreeState; die
+        // eigenschap gaat enkel over wat een klik doet, niet over wat de code mag zetten.
+        AlleSitesBox.IsChecked = aan == 0 ? false
+                               : aan == totaal ? true
+                               : null;
+    }
+
+    /// <summary>
+    /// "Alle sites" aangeklikt. Doet nog niet alles mee, dan gaat alles aan; doet alles al
+    /// mee, dan gaat alles uit - zo begin je in één klik opnieuw met kiezen.
+    ///
+    /// <para><b>Waarom Click en niet Checked.</b> Het vinkje verandert ook zonder klik: als je
+    /// een losse site aanvinkt en daarmee de laatste aanzet, zet
+    /// <see cref="UpdateChooserLabel"/> het op "alles". Checked zou dan ook afgaan, en een
+    /// handler daar zou opnieuw alles omzetten. Click komt enkel van een echte klik.</para>
+    ///
+    /// <para>Wat WPF zelf met het vinkje deed bij die klik, maakt niet uit: elke
+    /// <see cref="SiteTab.IsEnabled"/> hieronder loopt via <see cref="SiteTab_PropertyChanged"/>,
+    /// en dat zet de tabstrip, het chipje en dit vinkje in de juiste stand.</para>
+    /// </summary>
+    private void AlleSites_Click(object sender, RoutedEventArgs e)
+    {
+        var sites = _tabs.Where(t => !t.IsAll).ToList();
+        var allesAan = sites.All(t => t.IsEnabled);
+
+        foreach (var tab in sites) tab.IsEnabled = !allesAan;
+
+        // Ook bij nul sites, waar er niets verandert en dus niets het vinkje terugzet.
+        UpdateChooserLabel();
     }
 
     /// <summary>

@@ -66,6 +66,12 @@ Het scherm is opgebouwd zoals een app op een telefoon, met vier lagen:
    is dat het enige wat er nog te doen valt, en zonder die nadruk kijk je bij het
    opstarten naar één tab "Alles" zonder aanwijzing waar de rest gebleven is.
 
+   Bovenaan die lijst staat **"Alle sites"** (sinds 3 december 2026). Doet nog niet
+   alles mee, dan zet een klik alles aan; doet alles al mee, dan alles uit. Het vinkje
+   toont een streepje als maar een deel meedoet. Het luistert naar `Click` en niet naar
+   `Checked`: `UpdateChooserLabel` zet het mee bij elke losse site, en een handler op
+   `Checked` zou dan zelf opnieuw alles omzetten.
+
    Twee dingen die daarbij horen:
 
    - Het chipje zit **in dezelfde `WrapPanel`** als de tabs, via een

@@ -1157,6 +1157,15 @@
                         <StackPanel Width="250">
                             <TextBlock Text="Welke sites zoeken mee" Style="{StaticResource FilterLabel}" />
 
+                            <!-- Alles in één klik. Drie standen: leeg (geen), vinkje (alle) en een
+                                 streepje (een deel). Dat streepje zet UpdateChooserLabel; een klik
+                                 kiest zelf enkel alles aan of alles uit, zie AlleSites_Click. Buiten
+                                 de ScrollViewer, zodat het blijft staan als je door de lijst schuift. -->
+                            <CheckBox x:Name="AlleSitesBox" Content="Alle sites" Margin="0,4"
+                                      Click="AlleSites_Click" />
+                            <Border Height="1" Margin="0,6,0,4"
+                                    Background="{StaticResource SurfaceBorderBrush}" />
+
                             <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl x:Name="SitesChoiceList">
                                     <ItemsControl.ItemTemplate>
