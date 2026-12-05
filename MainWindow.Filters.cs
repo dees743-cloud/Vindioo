@@ -150,7 +150,8 @@ public partial class MainWindow
         // tabblad wisselen en de zoekbalk gebruiken.
         if (_bladeren)
         {
-            if (_bladerTab is not null && _stoppen is null) _ = RunBrowseAsync(_bladerTab);
+            // Loopt er nog een lijst, dan stopt die eerst: de filters zijn nu andere.
+            if (_bladerTab is not null) BladerOpnieuw(_bladerTab);
             return;
         }
 

@@ -229,14 +229,12 @@ public class SearchRunner
     /// zien wie er aan het werk was.
     /// </param>
     /// <param name="bladeren">
-    /// Niet zoeken maar bladeren: zonder zoekwoord, langs
+    /// Niet zoeken maar bladeren, en wat: kavels in een volgorde, de lijst met veilingen of de
+    /// kavels van één veiling (<see cref="BrowseRequest"/>). Zonder zoekwoord, langs
     /// <see cref="IBrowsableSource.BrowseAsync"/>. Enkel de sites die het kunnen
-    /// (<see cref="SiteDefinition.CanBrowse"/>) doen mee. Door dezelfde lus als zoeken, zodat de
-    /// filters, het slot, de stopknop en het tonen gewoon meewerken.
-    /// </param>
-    /// <param name="bladerVolgorde">
-    /// In welke volgorde de site haar zoekertjes geeft bij het bladeren; de site sorteert, niet
-    /// de app (zie <see cref="BrowseOrder"/>). Enkel van belang met <paramref name="bladeren"/>.
+    /// (<see cref="SiteDefinition.CanBrowse"/>, <see cref="SiteDefinition.CanBrowseAuctions"/>)
+    /// doen mee. Door dezelfde lus als zoeken, zodat de filters, het slot, de stopknop en het
+    /// tonen gewoon meewerken. Null: gewoon zoeken.
     /// </param>
     public async Task<SearchOutcome> RunAsync(SavedSearch search, bool markSeen = true,
                                               IProgress<string>? status = null,
@@ -245,8 +243,7 @@ public class SearchRunner
                                               Action<SiteKlaar>? siteKlaar = null,
                                               bool slotGenomen = false,
                                               string logNaam = "planner",
-                                              bool bladeren = false,
-                                              ListingSort bladerVolgorde = ListingSort.Newest,
+                                              BrowseRequest? bladeren = null,
                                               CancellationToken ct = default)
     {
         var outcome = new SearchOutcome();
@@ -293,10 +290,12 @@ public class SearchRunner
         // Bladeren: enkel de sites die een bladerURL hebben. Een andere regel dan zoeken zonder
         // zoekterm, want dat is iets anders - daar bepalen de filters wat je krijgt, hier de
         // volgorde van de site.
-        if (bladeren)
+        if (bladeren is not null)
         {
-            var kanNiet = werk.Where(p => !p.Def.CanBrowse()).Select(p => p.Setting.Site).ToList();
-            werk = werk.Where(p => p.Def.CanBrowse()).ToList();
+            bool Kan(SiteDefinition d) => bladeren.OverVeilingen ? d.CanBrowseAuctions() : d.CanBrowse();
+
+            var kanNiet = werk.Where(p => !Kan(p.Def)).Select(p => p.Setting.Site).ToList();
+            werk = werk.Where(p => Kan(p.Def)).ToList();
 
             if (werk.Count == 0)
                 return NietUitgevoerd(search, markSeen, outcome,
@@ -444,8 +443,8 @@ public class SearchRunner
                         ? new Progress<List<Listing>>(Lever)
                         : null;
 
-                    var resultaten = bladeren && bron is IBrowsableSource blader
-                        ? await blader.BrowseAsync(def.ResultLimit(), setting.ToFilters(), melder, bladerVolgorde, ct)
+                    var resultaten = bladeren is not null && bron is IBrowsableSource blader
+                        ? await blader.BrowseAsync(def.ResultLimit(), setting.ToFilters(), melder, bladeren, ct)
                         : await bron.SearchAsync(search.Query, def.ResultLimit(), setting.ToFilters(), melder, ct);
 
                     lock (outcome) outcome.SiteCounts[setting.Site] = resultaten.Count;

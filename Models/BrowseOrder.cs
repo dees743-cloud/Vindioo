@@ -37,3 +37,23 @@ public class BrowseOrder
     /// </summary>
     public bool FromBack { get; set; }
 }
+
+/// <summary>
+/// Wat er bij het bladeren opgehaald wordt: kavels in een volgorde, de lijst met veilingen, of
+/// de kavels van één veiling. Eén pakje in plaats van drie losse parameters, zodat de zoeklus
+/// (<see cref="Services.SearchRunner.RunAsync"/>) en de motor er niet telkens een bij krijgen.
+/// </summary>
+public sealed record BrowseRequest
+{
+    /// <summary>De volgorde van de kavels; zie <see cref="BrowseOrder"/>.</summary>
+    public ListingSort Sort { get; init; } = ListingSort.Newest;
+
+    /// <summary>De veilingen zelf in plaats van kavels (<see cref="SiteDefinition.AuctionList"/>).</summary>
+    public bool Auctions { get; init; }
+
+    /// <summary>De kavels van één veiling: het adres van haar pagina. Leeg: niet.</summary>
+    public string AuctionUrl { get; init; } = "";
+
+    /// <summary>Gaat het over veilingen - de lijst, of één ervan?</summary>
+    public bool OverVeilingen => Auctions || AuctionUrl.Length > 0;
+}

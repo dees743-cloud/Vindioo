@@ -36,13 +36,15 @@ public interface ISearchSource
 public interface IBrowsableSource
 {
     /// <summary>
-    /// De zoekertjes in de gevraagde volgorde - standaard de nieuwste eerst - met dezelfde
-    /// filters en dezelfde rem op het aantal pagina's als bij zoeken. Kent de site die volgorde
-    /// niet, dan haar eerste (<see cref="SiteDefinition.BrowseOrderFor"/>).
-    /// <paramref name="progress"/> werkt zoals bij <see cref="ISearchSource.SearchAsync"/>.
+    /// Wat <paramref name="request"/> vraagt - standaard de kavels, de nieuwste eerst - met
+    /// dezelfde rem op het aantal pagina's als bij zoeken. Kavels in een volgorde die de site
+    /// niet kent, komen in haar eerste (<see cref="SiteDefinition.BrowseOrderFor"/>); de
+    /// veilingen en de kavels van één veiling gaan zonder de filters van de site, want die horen
+    /// bij haar zoekpagina. <paramref name="progress"/> werkt zoals bij
+    /// <see cref="ISearchSource.SearchAsync"/>.
     /// </summary>
     Task<List<Listing>> BrowseAsync(int maxResults, SearchFilters? filters = null,
-        IProgress<List<Listing>>? progress = null, ListingSort sort = ListingSort.Newest,
+        IProgress<List<Listing>>? progress = null, BrowseRequest? request = null,
         CancellationToken ct = default);
 }
 

@@ -189,7 +189,7 @@ public static class BladerChecks
             def.BrowseOrders.Add(new BrowseOrder { Sort = ListingSort.EndingSoonest, Value = "1" });
 
             // "Eindigt eerst": de site sorteert, dus vooraan beginnen en niets omdraaien.
-            var einde = await new GenericSource(def).BrowseAsync(500, sort: ListingSort.EndingSoonest);
+            var einde = await new GenericSource(def).BrowseAsync(500, request: new BrowseRequest { Sort = ListingSort.EndingSoonest });
 
             Check.Dat(site.Gevraagd.Take(5).SequenceEqual(new[] { 1, 2, 3, 4, 5 }),
                 $"een volgorde van vooraan: pagina 1, 2, 3... ({string.Join(",", site.Gevraagd)})");
@@ -201,7 +201,7 @@ public static class BladerChecks
             // "Nieuwste eerst" blijft van achteren, met haar eigen waarde.
             site.Gevraagd.Clear();
             site.Koppen.Clear();
-            var nieuw = await new GenericSource(def).BrowseAsync(500, sort: ListingSort.Newest);
+            var nieuw = await new GenericSource(def).BrowseAsync(500, request: new BrowseRequest { Sort = ListingSort.Newest });
 
             Check.Dat(string.Join(",", site.Gevraagd) == "1,5,4,3,2" && nieuw.FirstOrDefault()?.Title == "Zoekertje 5-11",
                 $"de nieuwste eerst: van achteren, zoals vroeger ({string.Join(",", site.Gevraagd)})");
@@ -209,16 +209,103 @@ public static class BladerChecks
 
             // Een volgorde die de site niet kent: haar eerste, in plaats van een fout.
             site.Gevraagd.Clear();
-            var onbekend = await new GenericSource(def).BrowseAsync(500, sort: ListingSort.PriceAscending);
+            var onbekend = await new GenericSource(def).BrowseAsync(500, request: new BrowseRequest { Sort = ListingSort.PriceAscending });
             Check.Dat(onbekend.FirstOrDefault()?.Title == "Zoekertje 5-11",
                 "een volgorde die de site niet kent, bladert in haar eerste");
 
             // Van achteren zonder selector voor de paginaknoppen kan niet: dan vooraan.
             site.Gevraagd.Clear();
             def.BrowseLastPageSelector = "";
-            var zonder = await new GenericSource(def).BrowseAsync(500, sort: ListingSort.Newest);
+            var zonder = await new GenericSource(def).BrowseAsync(500, request: new BrowseRequest { Sort = ListingSort.Newest });
             Check.Dat(string.Join(",", site.Gevraagd.Take(2)) == "1,2" && zonder.FirstOrDefault()?.Title == "Zoekertje 1-0",
                 $"van achteren zonder paginaknoppen-selector: vooraan, zonder fout ({string.Join(",", site.Gevraagd)})");
+        }
+
+        Check.Groep("Bladeren: de veilingen zelf");
+        using (var site = new Proefsite())
+        {
+            site.Antwoord = VeilingenOfKavels;
+            var def = VeilingSite(site);
+
+            var lijst = await new GenericSource(def).BrowseAsync(500, request: new BrowseRequest { Auctions = true });
+            var eerste = lijst.FirstOrDefault();
+
+            Check.Dat(lijst.Count == 18 && lijst.All(l => l.IsAuctionGroup),
+                $"achttien veilingen over twee pagina's, allemaal als veiling ({lijst.Count})");
+            Check.Dat(string.Join(",", site.Gevraagd) == "1,2,3" && site.Koppen.All(k => k.Contains("/veilingen")),
+                $"enkel de lijst met veilingen gevraagd, pagina 1 tot de lege ({string.Join(",", site.Gevraagd)})");
+            Check.Dat(eerste is { Title: "Magazijn 11", LotCount: 133, Seller: "Vavato", Location: "Lokeren" },
+                $"titel, aantal kavels, veilinghuis en plaats ({eerste?.Title}, {eerste?.LotCount}, {eerste?.Seller}, {eerste?.Location})");
+            Check.Dat(eerste?.EndsAt == new DateTime(2026, 12, 7, 15, 0, 0),
+                $"het einde staat er meteen op, zonder de pagina van de veiling ({eerste?.EndsAt})");
+            Check.Dat(eerste?.LotCountText == "133 kavels" && eerste.PlaceLine.StartsWith("Lokeren · Vavato"),
+                $"de kaart toont '133 kavels' en het veilinghuis bij de plaats ({eerste?.LotCountText} | {eerste?.PlaceLine})");
+            Check.Dat(eerste?.ExternalId == "veiling-11" && eerste.Url == $"http://127.0.0.1:{site.Poort}/veiling/11/magazijn",
+                $"een eigen id en een volledig adres ({eerste?.ExternalId}, {eerste?.Url})");
+            Check.Dat(lijst.Any(l => l.LotCountText == "1 kavel") && lijst.Any(l => l.LotCount is null && l.LotCountText == "veiling"),
+                "'1 kavel' in het enkelvoud, en zonder aantal gewoon 'veiling'");
+
+            // De kavels van één veiling: haar eigen pagina, met dezelfde kaartjes als de zoekpagina.
+            site.Gevraagd.Clear();
+            site.Koppen.Clear();
+            var kavels = await new GenericSource(def).BrowseAsync(500, request: new BrowseRequest { AuctionUrl = eerste!.Url });
+
+            Check.Dat(kavels.Count == 17 && kavels.All(k => !k.IsAuctionGroup) && kavels[0].Title == "Kavel 11-1-0",
+                $"de kavels van die veiling, als gewone kavels ({kavels.Count}, {kavels.FirstOrDefault()?.Title})");
+            Check.Dat(site.Koppen.Count > 1 && site.Koppen[0].Contains("GET /veiling/11/magazijn ") &&
+                      site.Koppen[1].Contains("GET /veiling/11/magazijn?page=2 "),
+                "pagina 1 is het adres zelf, pagina 2 met ?page=2 erachter");
+
+            // AlleVeilingen antwoordt op de pagina na de laatste met 404. Dat is het einde van de
+            // lijst, geen "onbekend zoekwoord" - en dus geen fout.
+            site.StatusVoor = adres => adres.Contains("page=2") ? 404 : null;
+            var tot404 = await new GenericSource(def).BrowseAsync(500, request: new BrowseRequest { AuctionUrl = eerste.Url });
+            Check.Dat(tot404.Count == 12, $"een 404 op pagina 2 sluit de lijst af, zonder fout ({tot404.Count})");
+
+            site.StatusVoor = adres => adres.StartsWith("/veiling/11/") && !adres.Contains("page=") ? 404 : null;
+            try
+            {
+                await new GenericSource(def).BrowseAsync(500, request: new BrowseRequest { AuctionUrl = eerste.Url });
+                Check.Dat(false, "een 404 op pagina 1 blijft een fout");
+            }
+            catch (UnsupportedQueryException)
+            {
+                Check.Dat(true, "maar een 404 op pagina 1 blijft wat het was: de site kent het niet");
+            }
+            site.StatusVoor = null;
+
+            // Een adres op een andere site wordt niet gevolgd, ook al staat het op de pagina.
+            site.Koppen.Clear();
+            try
+            {
+                await new GenericSource(def).BrowseAsync(10, request: new BrowseRequest { AuctionUrl = "https://elders.example/veiling/1" });
+                Check.Dat(false, "een veiling op een andere site wordt geweigerd");
+            }
+            catch (InvalidOperationException ex)
+            {
+                Check.Dat(ex.Message.Contains("niet op deze site") && site.Koppen.Count == 0,
+                    $"een veiling op een andere site wordt geweigerd, zonder één verzoek ({ex.Message})");
+            }
+
+            // De afgeleide sitebeschrijving is een kopie: het origineel blijft wat het was.
+            var zoekUrl = def.SearchUrlTemplate;
+            def.CustomFilters.Add(new CustomFilter { Key = "r", Fragment = "&r={value}" });
+            _ = def.AuctionListSite();
+            _ = def.AuctionLotsSite(eerste.Url);
+            Check.Dat(def.SearchUrlTemplate == zoekUrl && def.CustomFilters.Count == 1 && def.AuctionListSite().CustomFilters.Count == 0,
+                "de veilingen en een veiling zijn kopieën: de zoek-URL en de filters van de site blijven staan");
+
+            var zonder = site.Site("Zonder");
+            Check.Dat(!zonder.CanBrowseAuctions(), "een site zonder AuctionList heeft geen veilingen");
+            try
+            {
+                await new GenericSource(zonder).BrowseAsync(10, request: new BrowseRequest { Auctions = true });
+                Check.Dat(false, "zonder AuctionList geeft een fout");
+            }
+            catch (InvalidOperationException ex)
+            {
+                Check.Dat(ex.Message.Contains("AuctionList"), "zonder AuctionList zegt de fout welk veld er ontbreekt");
+            }
         }
 
         Check.Groep("Bladeren: een site die het niet kan");
@@ -245,6 +332,74 @@ public static class BladerChecks
         def.BrowseUrlTemplate = $"http://127.0.0.1:{site.Poort}/bladeren?o=3";
         def.BrowseLastPageSelector = "ul.pagination a.page-link";
         return def;
+    }
+
+    /// <summary>Een proefsite met een lijst met veilingen, zoals de startpagina van AlleVeilingen.</summary>
+    private static SiteDefinition VeilingSite(Proefsite site)
+    {
+        var def = site.Site("Veilingen");
+        def.AuctionList = new AuctionListOptions
+        {
+            UrlTemplate = $"http://127.0.0.1:{site.Poort}/veilingen?page={{page}}",
+            ItemSelector = "article.veiling",
+            TitleSelector = "h2 a",
+            UrlSelector = "h2 a@href",
+            LocationSelector = "p.plaats",
+            SellerSelector = "div.huis",
+            ImageSelector = "img.f@data-src",
+            EndDateSelector = "div.einde::match(Einde op\\s+(.+))",
+            LotCountSelector = "div.aantal",
+            IdPattern = "/veiling/(\\d+)",
+            LotsPageTemplate = "?page={page}"
+        };
+        return def;
+    }
+
+    /// <summary>
+    /// Wat de proefsite antwoordt: de lijst met veilingen (drie op pagina 1, twee op pagina 2),
+    /// of de kavels van veiling 11 (twaalf, vijf, en dan niets meer). De rest: de gewone pagina.
+    /// </summary>
+    private static string VeilingenOfKavels(string adres)
+    {
+        var pagina = System.Text.RegularExpressions.Regex.Match(adres, @"[?&]page=(\d+)") is { Success: true } m
+            ? int.Parse(m.Groups[1].Value)
+            : 1;
+        var html = new StringBuilder("<html><body>");
+
+        if (adres.StartsWith("/veilingen"))
+        {
+            // Twaalf op pagina 1 en zes op pagina 2: de motor stopt na een eerste pagina met
+            // minder dan tien, en na een pagina met minder dan de helft van de eerste.
+            var veilingen = pagina switch
+            {
+                1 => new[] { (11, "Magazijn 11", "133 kavels"), (12, "Steigers 12", "1 kavel"), (13, "Horloges 13", "45 kavels") }
+                     .Concat(Enumerable.Range(20, 9).Select(i => (i, $"Veiling {i}", "20 kavels"))).ToArray(),
+                2 => new[] { (14, "Keukens 14", "10 kavels"), (15, "Zonder aantal 15", "") }
+                     .Concat(Enumerable.Range(30, 4).Select(i => (i, $"Veiling {i}", "8 kavels"))).ToArray(),
+                _ => Array.Empty<(int, string, string)>()
+            };
+
+            foreach (var (id, titel, aantal) in veilingen)
+                html.Append($"<article class='veiling'><img class='f' data-src='/f/{id}.webp'>" +
+                            $"<h2><a href='/veiling/{id}/{(id == 11 ? "magazijn" : "x")}'>{titel}</a></h2>" +
+                            "<p class='plaats'>Lokeren</p>" +
+                            (aantal.Length > 0 ? $"<div class='aantal'>{aantal}</div>" : "") +
+                            "<div class='einde'>Einde op 07/12/2026 15:00</div><div class='huis'>Vavato</div></article>");
+        }
+        else if (adres.StartsWith("/veiling/11/"))
+        {
+            var aantal = pagina switch { 1 => 12, 2 => 5, _ => 0 };
+            for (var i = 0; i < aantal; i++)
+                html.Append($"<div class='item'><a class='t' href='/kavel/11-{pagina}-{i}'>Kavel 11-{pagina}-{i}</a>" +
+                            $"<span class='p'>€ {i + 1}</span></div>");
+        }
+        else
+        {
+            return null!;   // de gewone pagina van de proefsite
+        }
+
+        // Groot genoeg om geen controlepagina te lijken, zoals een echte pagina.
+        return html.Append("<footer>").Append('x', 70_000).Append("</footer></body></html>").ToString();
     }
 
     /// <summary>

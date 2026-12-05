@@ -39,6 +39,16 @@ public class GenericSource : ISearchSource, IBrowsableSource
     private readonly Regex? _idPattern;
 
     /// <summary>
+    /// Gezet wanneer deze bron de lijst met <b>veilingen</b> leest
+    /// (<see cref="SiteDefinition.AuctionListSite"/>): dan leest elke kaart ook het einde en het
+    /// aantal kavels, en wordt ze een veiling in plaats van een kavel.
+    /// </summary>
+    private readonly AuctionListOptions? _veilinglijst;
+
+    private GenericSource(SiteDefinition definition, AuctionListOptions veilinglijst) : this(definition) =>
+        _veilinglijst = veilinglijst;
+
+    /// <summary>
     /// Wat een zoekertje uniek maakt: het id uit de link als het sitebestand een
     /// <see cref="SiteDefinition.IdPattern"/> heeft, anders de link, en zonder link de titel.
     /// </summary>
@@ -146,12 +156,17 @@ public class GenericSource : ISearchSource, IBrowsableSource
     /// terug; anders is het dezelfde paginalus als bij zoeken.
     /// </summary>
     public Task<List<Listing>> BrowseAsync(int maxResults, SearchFilters? filters = null,
-        IProgress<List<Listing>>? progress = null, ListingSort sort = ListingSort.Newest,
+        IProgress<List<Listing>>? progress = null, BrowseRequest? request = null,
         CancellationToken ct = default)
     {
+        request ??= new BrowseRequest();
+
+        if (request.OverVeilingen) return BladerVeilingenAsync(request, maxResults, progress, ct);
+
         if (!_def.CanBrowse())
             throw new InvalidOperationException("heeft geen adres om te bladeren (BrowseUrlTemplate in het sitebestand).");
 
+        var sort = request.Sort;
         var volgorde = _def.BrowseOrderFor(sort);
         Services.Log.Write($"{_def.Name}: bladeren in volgorde {volgorde.Sort}" +
                            (volgorde.Sort == sort ? "" : $" (de site kent {sort} niet)"));
@@ -161,6 +176,37 @@ public class GenericSource : ISearchSource, IBrowsableSource
         return volgorde.FromBack && !string.IsNullOrWhiteSpace(_def.BrowseLastPageSelector)
             ? BladerVanAchterAsync(volgorde, maxResults, filters, progress, ct)
             : HaalPaginasAsync("", volgorde, maxResults, filters, progress, ct);
+    }
+
+    /// <summary>
+    /// De lijst met veilingen, of de kavels van één veiling. Allebei met de gewone paginalus,
+    /// op een afgeleide sitebeschrijving (<see cref="SiteDefinition.AuctionListSite"/>,
+    /// <see cref="SiteDefinition.AuctionLotsSite"/>): zo werken de rem, de controle op een
+    /// controlepagina en het tussentijds tonen zoals bij zoeken.
+    /// </summary>
+    private Task<List<Listing>> BladerVeilingenAsync(BrowseRequest request, int maxResults,
+        IProgress<List<Listing>>? progress, CancellationToken ct)
+    {
+        if (!_def.CanBrowseAuctions())
+            throw new InvalidOperationException("heeft geen lijst met veilingen (AuctionList in het sitebestand).");
+
+        if (request.Auctions)
+        {
+            Services.Log.Write($"{_def.Name}: bladeren door de veilingen");
+            return new GenericSource(_def.AuctionListSite(), _def.AuctionList!)
+                .SearchAsync("", maxResults, null, progress, ct);
+        }
+
+        // Het adres komt uit de pagina van de site, niet uit het sitebestand. Enkel volgen als
+        // het bij de site zelf hoort: een kaart met een link naar elders laat de app anders
+        // eender welke pagina ophalen - bij een brugsite in je eigen Chrome.
+        // HoortBijSite eist ook http of https.
+        var adres = request.AuctionUrl;
+        if (!Services.SiteUrlCheck.HoortBijSite(adres, _def))
+            throw new InvalidOperationException("die veiling staat niet op deze site; ze wordt niet geopend.");
+
+        Services.Log.Write($"{_def.Name}: de kavels van één veiling");
+        return new GenericSource(_def.AuctionLotsSite(adres)).SearchAsync("", maxResults, null, progress, ct);
     }
 
     /// <summary>
@@ -620,6 +666,20 @@ public class GenericSource : ISearchSource, IBrowsableSource
         // mislukking. Anders zou een bewaarde zoekopdracht naar "cd speler" met deze site
         // erbij elke beurt opnieuw "mislukken", na twee beurten een melding sturen en daarna
         // voor altijd rood blijven staan. Zie UnsupportedQueryException.
+        // Maar een 404 op pagina 2 of verder is geen onbekend woord: dan was de vorige pagina de
+        // laatste. AlleVeilingen antwoordt zo op de pagina na de laatste van een veiling of van
+        // de lijst met veilingen (gemeten op 5 december 2026: na 438 veilingen en na 202 kavels
+        // van één veiling stond er anders "mislukte: kent dit zoekwoord niet", terwijl alles
+        // binnen was). Een lege pagina laat de paginalus gewoon stoppen.
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound && vervolgpagina)
+        {
+            Services.Log.Write($"{_def.Name}: 404 op een vervolgpagina - de vorige was de laatste");
+
+            // Een lege lijst in de vorm die de site anders geeft: een lege JSON-tekst zou bij
+            // het uitlezen een fout geven, een lege lijst niet.
+            return _def.Kind == SiteKind.Json ? "[]" : "";
+        }
+
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
             // Zonder de sitenaam: de aanroeper zet die er al voor.
@@ -764,12 +824,30 @@ public class GenericSource : ISearchSource, IBrowsableSource
             // De link is uniek genoeg om dubbels te herkennen, of het id eruit (IdPattern).
             listing.ExternalId = Identiteit(listing);
 
+            if (_veilinglijst is { } v) MaakVeiling(listing, node, v);
+
             if (!string.IsNullOrWhiteSpace(listing.Title))
                 results.Add(listing);
         }
 
         MeldOvergeslagen(overgeslagen);
         return results;
+    }
+
+    /// <summary>
+    /// Van een kaart uit de lijst met veilingen een veiling maken: het einde staat er al op (bij
+    /// een kavel moet dat van zijn eigen pagina komen), en het aantal kavels komt waar anders de
+    /// prijs staat. Het id krijgt "veiling-" ervoor, zodat het nooit samenvalt met dat van een
+    /// kavel - die hebben bij AlleVeilingen een eigen nummering, maar dat is toeval.
+    /// </summary>
+    private static void MaakVeiling(Listing listing, AngleSharp.Dom.IElement node, AuctionListOptions v)
+    {
+        listing.IsAuctionGroup = true;
+        listing.ExternalId = "veiling-" + listing.ExternalId;
+        listing.EndsAt = Services.DetailFetcher.LeesDatum(Pick(node, v.EndDateSelector));
+
+        var cijfers = Regex.Match(Pick(node, v.LotCountSelector), @"\d+");
+        if (cijfers.Success && int.TryParse(cijfers.Value, out var aantal)) listing.LotCount = aantal;
     }
 
     /// <summary>

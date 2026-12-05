@@ -281,10 +281,28 @@ public class Listing : ObservableObject
     /// dan blijft de tijd alleen over.
     /// </summary>
     public string PlaceLine => string.Join(" · ",
-        new[] { Location, TimeLeftText }.Where(deel => !string.IsNullOrWhiteSpace(deel)));
+        new[] { Location, IsAuctionGroup ? Seller : "", TimeLeftText }.Where(deel => !string.IsNullOrWhiteSpace(deel)));
 
     /// <summary>Naam van de verkoper, als het sitebestand die kent (SellerSelector). Anders leeg.</summary>
     public string Seller { get; set; } = "";
+
+    /// <summary>
+    /// Is dit geen kavel maar een hele <b>veiling</b>, uit Bladeren → Veilingen? Dan toont de
+    /// kaart het aantal kavels waar anders de prijs staat, het veilinghuis bij de plaats, en
+    /// opent dubbelklikken haar kavels in plaats van het venster van een zoekertje.
+    /// </summary>
+    public bool IsAuctionGroup { get; set; }
+
+    /// <summary>Hoeveel kavels er in deze veiling zitten, als de site het zegt.</summary>
+    public int? LotCount { get; set; }
+
+    /// <summary>"133 kavels", of "veiling" als het aantal er niet bij stond.</summary>
+    public string LotCountText => LotCount switch
+    {
+        null => "veiling",
+        1 => "1 kavel",
+        { } n => $"{n} kavels"
+    };
 
     /// <summary>Wanneer geplaatst, of de sluitingsdatum bij een veiling.</summary>
     public DateTime? Date { get; set; }

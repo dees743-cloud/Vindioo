@@ -91,7 +91,7 @@ public partial class MainWindow
     /// </summary>
     private void VulBladerSites()
     {
-        var kunnen = _tabs.Where(t => !t.IsAll && t.Def is { } d && d.CanBrowse()).ToList();
+        var kunnen = _tabs.Where(t => !t.IsAll && t.Def is { } d && (d.CanBrowse() || d.CanBrowseAuctions())).ToList();
 
         _bladerChips.Clear();
         BrowseSitesList.ItemsSource = kunnen;
@@ -110,8 +110,93 @@ public partial class MainWindow
         _zoekStand = null;
         _bladerStand = null;
 
-        // Het sitebestand kan intussen andere volgordes hebben.
+        // Het sitebestand kan intussen andere volgordes hebben, of geen veilingen meer.
+        _bladerVeiling = null;
+        _veilingenStand = null;
+        ZetBladerBalk();
+    }
+
+    // ---------- kavels of veilingen ----------
+
+    /// <summary>Koos je bij "Toon" voor Veilingen (en niet voor Kavels)?</summary>
+    private bool _bladerVeilingen;
+
+    /// <summary>De veiling waarvan nu de kavels getoond worden; null in de lijst met veilingen.</summary>
+    private Listing? _bladerVeiling;
+
+    /// <summary>
+    /// Wat er in de lijst met veilingen stond toen je er een opende. "Alle veilingen" zet die
+    /// terug zonder opnieuw op te halen - vijftien pagina's voor een stap terug zou traag zijn.
+    /// </summary>
+    private Stand? _veilingenStand;
+
+    /// <summary>Toont het paneel veilingen (of de kavels van één)? Enkel bij een site die het kan.</summary>
+    private bool ToontVeilingen => _bladerVeilingen && _bladerTab?.Def?.CanBrowseAuctions() == true;
+
+    /// <summary>
+    /// De balk boven het paneel bij wat er gekozen is: "Toon" bij een site met veilingen, de
+    /// volgordes enkel bij kavels (de lijst met veilingen staat altijd op sluitingstijd), en in
+    /// een veiling de weg terug met haar naam.
+    /// </summary>
+    private void ZetBladerBalk()
+    {
+        var metVeilingen = _bladerTab?.Def?.CanBrowseAuctions() == true;
+
+        BrowseShowBar.Visibility = metVeilingen ? Visibility.Visible : Visibility.Collapsed;
+        BrowseShowLots.IsChecked = !ToontVeilingen;
+        BrowseShowAuctions.IsChecked = ToontVeilingen;
+
+        var inVeiling = ToontVeilingen && _bladerVeiling is not null;
+        BrowseAuctionBar.Visibility = inVeiling ? Visibility.Visible : Visibility.Collapsed;
+        BrowseAuctionTitle.Text = inVeiling ? $"{_bladerVeiling!.Title} · {_bladerVeiling.LotCountText}" : "";
+
         VulBladerVolgordes();
+    }
+
+    private void BrowseShow_Click(object sender, RoutedEventArgs e)
+    {
+        _bladerVeilingen = ReferenceEquals(sender, BrowseShowAuctions);
+        _bladerVeiling = null;
+        _veilingenStand = null;
+
+        if (_bladerTab is not null) BladerOpnieuw(_bladerTab);
+        else ZetBladerBalk();
+    }
+
+    /// <summary>
+    /// Dubbelklik op een veiling: haar kavels in hetzelfde paneel. De lijst wordt bewaard om er
+    /// zonder ophalen naar terug te gaan - tenzij ze nog aan het laden was: dan is ze half, en
+    /// haalt "Alle veilingen" ze opnieuw op.
+    /// </summary>
+    private void OpenVeiling(Listing veiling)
+    {
+        if (_bladerTab is null || !ToontVeilingen) return;
+
+        _veilingenStand = _stoppen is null ? NeemStand() : null;
+        _bladerVeiling = veiling;
+        BladerOpnieuw(_bladerTab);
+    }
+
+    /// <summary>Terug naar de lijst met veilingen. Loopt de lijst van de veiling nog, dan stopt die eerst.</summary>
+    private async void BrowseBack_Click(object sender, RoutedEventArgs e)
+    {
+        if (_bladerTab is null) return;
+
+        var vraag = ++_bladerVraag;
+        _bladerVeiling = null;
+
+        if (_veilingenStand is not { } stand)
+        {
+            BladerOpnieuw(_bladerTab);
+            return;
+        }
+
+        if (!await StopBladerenAsync() || vraag != _bladerVraag) return;
+
+        _veilingenStand = null;
+        ZetStand(stand);
+        ZetBladerBalk();
+        UpdateEmptyHints();
     }
 
     // ---------- de volgorde ----------
@@ -132,7 +217,8 @@ public partial class MainWindow
     {
         BrowseOrderList.Children.Clear();
 
-        if (_bladerTab?.Def is not { } def)
+        // Bij de veilingen kies je geen volgorde: de site zet ze op sluitingstijd.
+        if (_bladerTab?.Def is not { } def || ToontVeilingen || !def.CanBrowse())
         {
             BrowseOrderBar.Visibility = Visibility.Collapsed;
             return;
@@ -163,24 +249,98 @@ public partial class MainWindow
 
     /// <summary>
     /// Een andere volgorde: opnieuw bladeren, want de site moet ze toepassen. Ook een klik op
-    /// de volgorde die al aanstaat haalt opnieuw op, net als bij de site.
+    /// de volgorde die al aanstaat haalt opnieuw op, net als bij de site. Loopt er nog een
+    /// lijst, dan stopt die eerst (<see cref="BladerOpnieuw"/>).
     /// </summary>
     private void BrowseOrder_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not ListingSort volgorde) return;
 
-        if (_stoppen is not null)
-        {
-            VulBladerVolgordes();   // het knopje terug op wat er echt loopt
-            StatusText.Text = "Er loopt nog een zoekopdracht. Wacht tot ze klaar is, of stop ze met de knop bovenaan.";
-            return;
-        }
-
         _bladerVolgorde = volgorde;
         AppSettings.Current.BrowseSort = (int)volgorde;
         AppSettings.Current.Save();
 
-        if (_bladerTab is not null) _ = RunBrowseAsync(_bladerTab);
+        if (_bladerTab is not null) BladerOpnieuw(_bladerTab);
+    }
+
+    // ---------- opnieuw beginnen ----------
+
+    /// <summary>De bladerbeurt die nu loopt, om ze te kunnen stoppen als je iets anders kiest.</summary>
+    private Task? _bladerTaak;
+
+    /// <summary>
+    /// Telt elke vraag om te bladeren. Klik je snel na elkaar op drie volgordes, dan wachten de
+    /// eerste twee mee op de beurt die stopt - en daarna begint enkel de laatste.
+    /// </summary>
+    private int _bladerVraag;
+
+    /// <summary>
+    /// Telt elke bladerbeurt die begint. Wat een gestopte beurt nog laat binnenkomen, valt weg:
+    /// anders kwamen er kavels van de vorige volgorde tussen die van de nieuwe.
+    /// </summary>
+    private int _bladerBeurt;
+
+    /// <summary>
+    /// Bladeren met wat er nu gekozen is: site, volgorde, filters. Loopt er nog een bladerbeurt,
+    /// dan wordt die eerst gestopt, en begint de nieuwe zodra ze echt stil ligt - je hoeft niet
+    /// meer zelf te stoppen of te wachten (gevraagd op 5 december 2026: "klikken op een andere
+    /// volgorde stopt automatisch de huidige lijst").
+    ///
+    /// <para>Enkel een bladerbeurt wordt zo onderbroken. Loopt er iets anders op het scherm,
+    /// dan blijft dat lopen en zegt de statusregel waarom er niets gebeurt.</para>
+    /// </summary>
+    private async void BladerOpnieuw(SiteTab tab)
+    {
+        var vraag = ++_bladerVraag;
+
+        if (!await StopBladerenAsync()) return;
+
+        // Intussen nog eens geklikt: dan begint die klik, niet deze.
+        if (vraag != _bladerVraag || _stoppen is not null) return;
+
+        _bladerTaak = RunBrowseAsync(tab);
+        await Stil(_bladerTaak);
+    }
+
+    /// <summary>
+    /// Stopt een lopende bladerbeurt en wacht tot ze echt stil ligt. False als er iets anders
+    /// dan bladeren loopt: dat wordt niet onderbroken, en de statusregel zegt waarom er niets
+    /// gebeurt.
+    /// </summary>
+    private async Task<bool> StopBladerenAsync()
+    {
+        if (_stoppen is null) return true;
+
+        if (_bladerTaak is not { IsCompleted: false } lopend)
+        {
+            ZetGekozenChip();
+            ZetBladerBalk();
+            StatusText.Text = "Er loopt nog een zoekopdracht. Wacht tot ze klaar is, of stop ze met de knop bovenaan.";
+            return false;
+        }
+
+        StatusText.Text = "De vorige lijst stoppen...";
+        _stoppen.Cancel();
+
+        await Stil(lopend);
+        return true;
+    }
+
+    /// <summary>
+    /// Wacht op een bladerbeurt zonder dat een fout erin de app laat vallen: dit loopt vanuit
+    /// een klik (async void), en daar heeft niemand meer de fout vast. Het stoppen zelf vangt
+    /// RunBrowseAsync al op; wat hier nog binnenkomt, gaat naar het logboek.
+    /// </summary>
+    private static async Task Stil(Task taak)
+    {
+        try
+        {
+            await taak;
+        }
+        catch (Exception ex)
+        {
+            Log.Write("bladeren: onverwachte fout - " + ex.Message);
+        }
     }
 
     private static string VolgordeLabel(ListingSort volgorde) => volgorde switch
@@ -286,15 +446,15 @@ public partial class MainWindow
     {
         if ((sender as FrameworkElement)?.DataContext is not SiteTab tab) return;
 
-        // Er loopt al iets: één tegelijk, met één stopknop.
-        if (_stoppen is not null)
+        // Een andere site: een veiling van de vorige hoort daar niet bij.
+        if (!ReferenceEquals(tab, _bladerTab))
         {
-            ZetGekozenChip();
-            StatusText.Text = "Er loopt nog een zoekopdracht. Wacht tot ze klaar is, of stop ze met de knop bovenaan.";
-            return;
+            _bladerVeiling = null;
+            _veilingenStand = null;
         }
 
-        _ = RunBrowseAsync(tab);
+        // Loopt er al een lijst, dan stopt die eerst; zie BladerOpnieuw.
+        BladerOpnieuw(tab);
     }
 
     /// <summary>
@@ -308,17 +468,31 @@ public partial class MainWindow
 
         _bladerTab = tab;
         ZetGekozenChip();
-        VulBladerVolgordes();
         _tabsView.Refresh();
         SetActiveTab(tab);
 
         // Wat de site echt doet: kent ze de gekozen volgorde niet, dan haar eerste.
         var volgorde = tab.Def?.BrowseOrderFor(_bladerVolgorde).Sort ?? ListingSort.Newest;
 
+        // Wat een vorige, gestopte beurt nog aflevert, hoort niet in deze lijst.
+        var beurt = ++_bladerBeurt;
+
+        // Kavels, de veilingen, of de kavels van één veiling.
+        var veiling = ToontVeilingen ? _bladerVeiling : null;
+        var vraag = new BrowseRequest
+        {
+            Sort = volgorde,
+            Auctions = ToontVeilingen && veiling is null,
+            AuctionUrl = veiling?.Url ?? ""
+        };
+        ZetBladerBalk();
+
         _heeftGezocht = true;
         _zoektHandmatig = true;
         Spinner.Visibility = Visibility.Visible;
-        StatusText.Text = $"Bladeren op {tab.Name}...";
+        StatusText.Text = vraag.Auctions ? $"De veilingen van {tab.Name} ophalen..."
+                        : veiling is not null ? $"De kavels van '{Kort(veiling.Title)}' ophalen..."
+                        : $"Bladeren op {tab.Name}...";
 
         _stoppen = new CancellationTokenSource();
         var stop = _stoppen.Token;
@@ -368,23 +542,37 @@ public partial class MainWindow
                     opdracht,
                     markSeen: false,
                     status: new DirecteMelder(tekst => StatusText.Text = tekst),
-                    delivered: ToonLading,
+                    delivered: lading =>
+                    {
+                        if (beurt != _bladerBeurt) return;
+
+                        // Op de pagina van een veiling staat bij de kavels geen plaats: die
+                        // hoort bij de veiling. Dan die van de veiling, zoals op haar kaart.
+                        if (veiling is not null)
+                            foreach (var kavel in lading.Where(k => string.IsNullOrWhiteSpace(k.Location)))
+                                kavel.Location = veiling.Location;
+
+                        ToonLading(lading);
+                    },
                     tussentijds: true,
                     siteKlaar: melding =>
                     {
-                        if (melding.Fout is not null) tab.ErrorText = melding.Fout;
+                        if (beurt == _bladerBeurt && melding.Fout is not null) tab.ErrorText = melding.Fout;
                     },
                     slotGenomen: true,
                     logNaam: "bladeren",
-                    bladeren: true,
-                    bladerVolgorde: volgorde,
+                    bladeren: vraag,
                     ct: stop);
 
                 StatusText.Text = outcome.NotRunReason is not null
                     ? $"Er is niet gebladerd: {outcome.NotRunReason}."
                     : outcome.SiteErrors.TryGetValue(tab.Name, out var fout)
                         ? $"Bladeren op {tab.Name} mislukte: {fout}"
-                        : $"{_results.Count} zoekertjes van {tab.Name}, {VolgordeZin(volgorde)}.";
+                        : vraag.Auctions
+                            ? $"{_results.Count} veilingen van {tab.Name}, wat het eerst sluit bovenaan. Dubbelklik op een veiling voor haar kavels."
+                            : veiling is not null
+                                ? $"{_results.Count} kavels van '{Kort(veiling.Title)}'."
+                                : $"{_results.Count} zoekertjes van {tab.Name}, {VolgordeZin(volgorde)}.";
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested)
             {

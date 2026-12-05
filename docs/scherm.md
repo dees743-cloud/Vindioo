@@ -216,6 +216,20 @@ Het scherm is opgebouwd zoals een app op een telefoon, met vier lagen:
      een week. Daarom is het menu *Volgorde* (het pijltjesicoon) bij Bladeren weg, en toont het
      paneel er de volgorde van de site (`WeergaveVolgorde`); bij Zoeken komt het terug zoals je
      het liet. De keuze blijft bewaard (`AppSettings.BrowseSort`).
+   - **Kavels of veilingen** (5 december 2026). Bij een site met een lijst met veilingen
+     (`AuctionList`) staat er *Toon: Kavels | Veilingen*. Bij *Veilingen* zijn de kaarten
+     veilingen (`Listing.IsAuctionGroup`): "133 kavels" waar anders de prijs staat, het
+     veilinghuis bij de plaats, de timer tot het einde, en geen ster. Dubbelklikken (of Enter)
+     toont haar kavels in hetzelfde paneel (`OpenVeiling`), met bovenaan *‹ Alle veilingen* en
+     haar naam; terug zet de lijst terug zonder opnieuw op te halen (`_veilingenStand`), tenzij
+     ze nog aan het laden was toen je er een opende. De volgorde-knopjes staan er dan niet: de
+     site zet haar veilingen op sluitingstijd.
+   - **Een nieuwe keuze stopt de lopende lijst** (`BladerOpnieuw`, 5 december 2026). Een andere
+     volgorde, nog eens op de site klikken of een filter wijzigen terwijl er nog kavels
+     binnenkomen: de vorige beurt stopt en de nieuwe begint, zonder stopknop of wachten. Klik je
+     snel na elkaar, dan begint enkel de laatste (`_bladerVraag`), en wat de gestopte beurt nog
+     aflevert valt weg (`_bladerBeurt`). Nagemeten op AlleVeilingen: gestopt 12 ms na de klik,
+     daarna precies 600 kavels van de nieuwe volgorde, niets van de vorige ertussen.
    - **Er wordt pas opgehaald als je een site kiest.** Het tabblad opent met geen enkele site
      aangeduid en "Kies hierboven op welke site je wilt bladeren."; een klik op een site
      bladert, en nog eens klikken haalt opnieuw op. Tot 5 december 2026 was de eerste site

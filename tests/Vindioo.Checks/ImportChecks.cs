@@ -137,6 +137,37 @@ public static class ImportChecks
                 ItemSelector = "div.item"
             });
 
+            // De lijst met veilingen telt ook mee, en wat er achter het adres van een veiling
+            // komt: op het basisadres zelf zou een @ de host nog kunnen kapen.
+            var veilingRouter = Schrijf("veilingen-router.json", new
+            {
+                Name = "Proefsite veilingen naar de router",
+                BaseUrl = "https://www.voorbeeld.be",
+                SearchUrlTemplate = "https://www.voorbeeld.be/q/{query}/",
+                AuctionList = new { UrlTemplate = "https://10.0.0.5/?page={page}", ItemSelector = "article" },
+                ItemSelector = "div.item"
+            });
+
+            Check.Dat(store.Import(veilingRouter, out var reden4) is null && reden4.Contains("10.0.0.5"),
+                $"een lijst met veilingen op je eigen netwerk wordt geweigerd ({reden4})");
+
+            var veilingStaart = Schrijf("veilingen-apenstaart.json", new
+            {
+                Name = "Proefsite veilingen met een apenstaart",
+                BaseUrl = "https://www.voorbeeld.be",
+                SearchUrlTemplate = "https://www.voorbeeld.be/q/{query}/",
+                AuctionList = new
+                {
+                    UrlTemplate = "https://www.voorbeeld.be/?page={page}",
+                    ItemSelector = "article",
+                    LotsPageTemplate = "@127.0.0.1:8731/?page={page}"
+                },
+                ItemSelector = "div.item"
+            });
+
+            Check.Dat(store.Import(veilingStaart, out var reden5) is null && reden5.Contains("127.0.0.1"),
+                $"een vervolgpagina van een veiling die naar een ander adres buigt, wordt geweigerd ({reden5})");
+
             var site = store.Import(gewoon, out var reden3);
             Check.Dat(site is not null && site.BrowseOrders.Count == 2 &&
                       site.BrowseOrders[1].Sort == ListingSort.EndingSoonest && site.BrowseOrders[0].FromBack,

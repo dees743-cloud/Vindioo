@@ -153,6 +153,76 @@ public class SiteDefinition
     }
 
     /// <summary>
+    /// De lijst met veilingen van deze site, om bij Bladeren de veilingen zelf te tonen en daarna
+    /// hun kavels. Leeg (null): deze site toont enkel kavels. Zie <see cref="AuctionListOptions"/>.
+    /// </summary>
+    public AuctionListOptions? AuctionList { get; set; }
+
+    /// <summary>Kan je op deze site door haar veilingen bladeren?</summary>
+    public bool CanBrowseAuctions() =>
+        Engine == SiteEngine.Generic &&
+        AuctionList is { } v &&
+        !string.IsNullOrWhiteSpace(v.UrlTemplate) &&
+        !string.IsNullOrWhiteSpace(v.ItemSelector);
+
+    /// <summary>
+    /// Deze site, maar dan als lijst met veilingen: het adres en de selectors uit
+    /// <see cref="AuctionList"/>. Zo leest de gewone motor die lijst met zijn gewone paginalus,
+    /// controlepagina's en rem. De filters van de site gaan er niet mee: die horen bij haar
+    /// zoekpagina, en de lijst met veilingen kent ze niet.
+    /// </summary>
+    public SiteDefinition AuctionListSite()
+    {
+        var v = AuctionList ?? new AuctionListOptions();
+        var kopie = ZonderZoekfilters();
+
+        kopie.SearchUrlTemplate = v.UrlTemplate;
+        kopie.ItemSelector = v.ItemSelector;
+        kopie.TitleSelector = v.TitleSelector;
+        kopie.UrlSelector = v.UrlSelector;
+        kopie.ImageSelector = v.ImageSelector;
+        kopie.LargeImageSelector = "";
+        kopie.LocationSelector = v.LocationSelector;
+        kopie.DescriptionSelector = v.DescriptionSelector;
+        kopie.SellerSelector = v.SellerSelector;
+        kopie.PriceSelector = "";
+        kopie.DateSelector = "";
+        kopie.TimeLeftSelector = "";
+        kopie.IdPattern = v.IdPattern;
+        return kopie;
+    }
+
+    /// <summary>
+    /// Deze site, maar dan als de pagina van één veiling: het adres van die veiling, met
+    /// <see cref="AuctionListOptions.LotsPageTemplate"/> vanaf pagina 2. De kavels staan er in
+    /// dezelfde kaartjes als op de zoekpagina, dus de selectors blijven die van de site.
+    /// </summary>
+    public SiteDefinition AuctionLotsSite(string auctionUrl)
+    {
+        var kopie = ZonderZoekfilters();
+        kopie.SearchUrlTemplate = auctionUrl;
+        kopie.PageTemplate = AuctionList?.LotsPageTemplate ?? "";
+        return kopie;
+    }
+
+    /// <summary>
+    /// Een kopie zonder wat enkel bij de zoek-URL hoort: de URL-stijl, de filters, de
+    /// paginering en de bladerURL. Ondiep gekopieerd, en daarom krijgen de lijsten die hier
+    /// wijzigen een eigen, nieuwe lijst - anders zou de kopie het origineel aanpassen.
+    /// </summary>
+    private SiteDefinition ZonderZoekfilters()
+    {
+        var kopie = (SiteDefinition)MemberwiseClone();
+        kopie.UrlStyle = SiteUrlStyle.Standard;
+        kopie.Filters = new Dictionary<string, string>();
+        kopie.CustomFilters = new List<CustomFilter>();
+        kopie.PageTemplate = "";
+        kopie.BrowseUrlTemplate = "";
+        kopie.BrowseOrders = new List<BrowseOrder>();
+        return kopie;
+    }
+
+    /// <summary>
     /// Kan je op deze site bladeren? Enkel met de gewone motor: de linkmotor volgt links in
     /// plaats van een URL te bouwen. Een methode en geen eigenschap: die zou mee in het
     /// sitebestand belanden.

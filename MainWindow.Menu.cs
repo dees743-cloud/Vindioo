@@ -312,6 +312,13 @@ public partial class MainWindow
     {
         if (lijst?.SelectedItem is not Listing listing) return;
 
+        // Een hele veiling (Bladeren → Veilingen): haar kavels in het paneel, geen venster.
+        if (listing.IsAuctionGroup)
+        {
+            OpenVeiling(listing);
+            return;
+        }
+
         new ListingDetailWindow(listing, _store.Sites).Boven(this).Show();
     }
 }

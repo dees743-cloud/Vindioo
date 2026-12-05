@@ -62,7 +62,33 @@ public static class SiteUrlCheck
         // letterlijk in de URL (BrowseOrder.Value), dus daarmee kan hetzelfde @-kunstje.
         foreach (var blader in GebouwdBladeren(def)) Voeg(blader);
 
+        // De lijst met veilingen, en een tweede pagina van één veiling. Het adres van een
+        // veiling komt uit de pagina en moet bij de site horen (HoortBijSite); wat het
+        // sitebestand erachter plakt (LotsPageTemplate), wordt hier nagekeken - op het kortst
+        // mogelijke adres, het basisadres zelf, want daar zou een @ de host nog kunnen kapen.
+        if (def.AuctionList is { } veilingen)
+        {
+            Voeg(veilingen.UrlTemplate);
+            Voeg(Bouw(() => Sources.SearchUrlBuilder.Build(def.AuctionListSite(), "", null, 2)));
+
+            if (!string.IsNullOrWhiteSpace(def.BaseUrl))
+                Voeg(Bouw(() => Sources.SearchUrlBuilder.Build(def.AuctionLotsSite(def.BaseUrl), "", null, 2)));
+        }
+
         return uit;
+    }
+
+    /// <summary>Een adres bouwen, of null als het niet te bouwen valt (zoals bij <see cref="Gebouwd"/>).</summary>
+    private static string? Bouw(Func<string> bouwer)
+    {
+        try
+        {
+            return bouwer();
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>

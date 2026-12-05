@@ -309,9 +309,19 @@
                             <TextBlock Text="NIEUW" FontSize="10" FontWeight="Bold" Foreground="White" />
                         </Border>
 
-                        <Button Style="{StaticResource OverlayButton}" Click="FavoriteButton_Click"
+                        <!-- Een hele veiling is geen kavel om op te volgen: geen ster. -->
+                        <Button Click="FavoriteButton_Click"
                                 HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
                                 ToolTip="Aanduiden als favoriet">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource OverlayButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAuctionGroup}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                             <ui:SymbolIcon x:Name="ListStar" Symbol="Star24" FontSize="17" Foreground="White" />
                         </Button>
                     </Grid>
@@ -327,9 +337,22 @@
                                    TextTrimming="CharacterEllipsis" />
 
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBlock Text="{Binding DisplayPrice, Converter={StaticResource PriceText}}"
-                                       FontWeight="Bold" FontSize="17"
-                                       Foreground="{StaticResource PriceBrush}" />
+                            <!-- Bij een veiling (Bladeren → Veilingen) het aantal kavels waar
+                                 anders de prijs staat. In de stijl en niet als attribuut: een
+                                 waarde op het element zelf wint van de trigger. -->
+                            <TextBlock FontWeight="Bold" FontSize="17"
+                                       Foreground="{StaticResource PriceBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{Binding DisplayPrice, Converter={StaticResource PriceText}}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsAuctionGroup}" Value="True">
+                                                <Setter Property="Text" Value="{Binding LotCountText}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
 
                             <!-- Zonder plaats en zonder veilingtijd verdwijnt ook het
                                  scheidingsteken, anders blijft er een losse punt staan.
@@ -422,9 +445,19 @@
                             <TextBlock Text="NIEUW" FontSize="10" FontWeight="Bold" Foreground="White" />
                         </Border>
 
-                        <Button Style="{StaticResource OverlayButton}" Click="FavoriteButton_Click"
+                        <!-- Geen ster bij een hele veiling; zie de lijstweergave. -->
+                        <Button Click="FavoriteButton_Click"
                                 HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6"
                                 ToolTip="Aanduiden als favoriet">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource OverlayButton}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAuctionGroup}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                             <ui:SymbolIcon x:Name="GridStar" Symbol="Star24" FontSize="16" Foreground="White" />
                         </Button>
                     </Grid>
@@ -453,9 +486,20 @@
                         <controls:CountdownBadge Grid.Column="2" Margin="6,0,0,0" VerticalAlignment="Center"
                                                  EndsAt="{Binding TimerEinde}" SiteText="{Binding TimeLeft}" FontSize="11" />
 
-                        <TextBlock Grid.Column="0" Text="{Binding DisplayPrice, Converter={StaticResource PriceText}}"
-                                   FontWeight="Bold" FontSize="15"
-                                   Foreground="{StaticResource PriceBrush}" />
+                        <!-- Bij een veiling het aantal kavels; zie de lijstweergave. -->
+                        <TextBlock Grid.Column="0" FontWeight="Bold" FontSize="15"
+                                   Foreground="{StaticResource PriceBrush}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="{Binding DisplayPrice, Converter={StaticResource PriceText}}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAuctionGroup}" Value="True">
+                                            <Setter Property="Text" Value="{Binding LotCountText}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
 
                         <DockPanel Grid.Column="1" LastChildFill="True">
                             <DockPanel.Style>
@@ -815,6 +859,36 @@
                 <TextBlock x:Name="BrowseNone" VerticalAlignment="Center" FontSize="13.5"
                            Foreground="{StaticResource TextSubtleBrush}" Visibility="Collapsed"
                            Text="Geen van je sites kan al bladeren. Dat staat per site in haar sitebestand." />
+
+                <!-- Kavels of de veilingen zelf. Enkel bij een site met een lijst met veilingen
+                     (AuctionList in het sitebestand); zie ZetBladerBalk. -->
+                <StackPanel x:Name="BrowseShowBar" Orientation="Horizontal" VerticalAlignment="Center"
+                            Margin="12,0,0,0" Visibility="Collapsed">
+                    <TextBlock Text="Toon" VerticalAlignment="Center" Margin="0,0,12,0"
+                               FontSize="13.5" Foreground="{StaticResource TextSubtleBrush}" />
+                    <RadioButton x:Name="BrowseShowLots" Style="{StaticResource NewOnlyChip}"
+                                 GroupName="Bladertoon" Content="Kavels" FontSize="13.5" Margin="0,0,6,0"
+                                 Click="BrowseShow_Click" ToolTip="Alle kavels van de site, in de volgorde die je kiest." />
+                    <RadioButton x:Name="BrowseShowAuctions" Style="{StaticResource NewOnlyChip}"
+                                 GroupName="Bladertoon" Content="Veilingen" FontSize="13.5" Margin="0,0,6,0"
+                                 Click="BrowseShow_Click"
+                                 ToolTip="De veilingen zelf, wat het eerst sluit bovenaan. Dubbelklik op een veiling voor haar kavels." />
+                </StackPanel>
+
+                <!-- In één veiling: terug naar de lijst, en welke veiling dit is. -->
+                <StackPanel x:Name="BrowseAuctionBar" Orientation="Horizontal" VerticalAlignment="Center"
+                            Margin="12,0,0,0" Visibility="Collapsed">
+                    <Button Style="{StaticResource PillButton}" Click="BrowseBack_Click"
+                            ToolTip="Terug naar de lijst met veilingen, zonder opnieuw op te halen">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="ArrowLeft24" FontSize="16" Margin="0,0,6,0" />
+                            <TextBlock Text="Alle veilingen" FontSize="13.5" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock x:Name="BrowseAuctionTitle" VerticalAlignment="Center" FontSize="13.5"
+                               MaxWidth="560" TextTrimming="CharacterEllipsis"
+                               Foreground="{StaticResource TextSubtleBrush}" />
+                </StackPanel>
 
                 <!-- De volgorde vraagt de app aan de site zelf (zie BrowseOrder): daarom staat ze
                      hier, bij de site, en niet in het menu Volgorde - dat schikt enkel wat er al

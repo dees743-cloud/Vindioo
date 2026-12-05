@@ -50,6 +50,13 @@ public sealed class Proefsite : IDisposable
     /// </summary>
     public Dictionary<string, int> Status { get; } = new();
 
+    /// <summary>
+    /// Een status die afhangt van het volledige adres, met de querystring erbij - voor één pagina
+    /// en niet voor een heel pad. Nodig om na te bootsen dat AlleVeilingen op de pagina na de
+    /// laatste met 404 antwoordt. Null: dan geldt <see cref="Status"/>.
+    /// </summary>
+    public Func<string, int?>? StatusVoor { get; set; }
+
     /// <summary>Welke pagina's er gevraagd zijn, in volgorde.</summary>
     public List<int> Gevraagd { get; } = new();
 
@@ -156,7 +163,7 @@ public sealed class Proefsite : IDisposable
                 var body = isFoto ? foto! : Encoding.UTF8.GetBytes(
                     VasteInhoud ?? Antwoord?.Invoke(adres) ?? Pagina(pagina));
 
-                var code = Status.GetValueOrDefault(adres.Split('?')[0], 200);
+                var code = StatusVoor?.Invoke(adres) ?? Status.GetValueOrDefault(adres.Split('?')[0], 200);
 
                 await stream.WriteAsync(Encoding.ASCII.GetBytes(
                     $"HTTP/1.1 {code} {Reden(code)}\r\n" +
