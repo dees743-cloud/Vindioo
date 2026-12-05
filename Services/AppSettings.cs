@@ -141,6 +141,13 @@ public class AppSettings
     public int Sort { get; set; }
 
     /// <summary>
+    /// De volgorde bij Bladeren, die de site zelf toepast; ook een waarde van
+    /// <c>ListingSort</c>. Apart van <see cref="Sort"/>: die schikt enkel wat er al staat.
+    /// Standaard 3, "nieuwste eerst".
+    /// </summary>
+    public int BrowseSort { get; set; } = 3;
+
+    /// <summary>
     /// Hoeveel zoekertjes er op één pagina staan. Dit verving het oude "maximum
     /// aantal resultaten": dat was een rem op wat er BINNENKWAM, en daardoor zag je
     /// nooit meer dan honderd zoekertjes per site. Nu haalt de app op wat er is en

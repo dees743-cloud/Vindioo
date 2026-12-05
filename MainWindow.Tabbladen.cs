@@ -87,12 +87,17 @@ public partial class MainWindow
         // Bij Bladeren gaat het niet over zoektermen of aangevinkte sites.
         if (_bladeren)
         {
-            if (_bladerTab is null) return "Geen van je sites kan al bladeren.";
+            // Nog geen site gekozen: zeggen wat er van je verwacht wordt. Kan er geen enkele
+            // bladeren, dan staat dat al in de balk erboven (BrowseNone).
+            if (_bladerTab is null)
+                return BrowseSitesList.Items.Count == 0
+                    ? "Geen van je sites kan al bladeren."
+                    : "Kies hierboven op welke site je wilt bladeren.";
             if (_zoektHandmatig) return $"Bladeren op {_bladerTab.Name}...";
             if (_active is { IsAll: false, HasError: true }) return $"{_active.Name} mislukte: {_active.ErrorText}";
 
             return _results.Count == 0
-                ? $"Klik hierboven op {_bladerTab.Name} om de nieuwste te zien."
+                ? $"Klik hierboven op {_bladerTab.Name} om te bladeren."
                 : "Niets dat binnen je filters valt.";
         }
 

@@ -182,9 +182,22 @@ voorlopig enkel AlleVeilingen. Hoe het werkt staat in [scherm.md](scherm.md) (pu
 3. **Andere sites.** Elke site bladert anders: per site meten welke volgorde "nieuwste eerst"
    geeft en of die vooraan of achteraan staat. Bij AutoScout24 is "bladeren" eerder een keuze
    van merk of soort; dat is zoeken zonder zoekterm (`AllowsEmptyQuery`), geen bladeren.
-4. **De weg met de browser is niet nagemeten.** Het sitebestand van AlleVeilingen staat op
-   `NeedsBrowser`, en gemeten bleek dat niet nodig (75 tot 414 ms per pagina zonder). Met de
-   browser zijn het 10 verzoeken van zo'n 5 s en 270 kavels; zonder 20 verzoeken en 570.
+4. **De weg met de browser is niet nagemeten.** Het sitebestand van AlleVeilingen staat sinds
+   3 december niet meer op `NeedsBrowser`: gemeten was het niet nodig (75 tot 414 ms per pagina
+   zonder). Met de browser zijn het 10 verzoeken van zo'n 5 s en 270 kavels; zonder 20 en 570.
+5. **De veilingen zelf tonen** (gevraagd op 5 december 2026): eerst de lijst met veilingen
+   ("Magazijninventaris…, Vavato, 133 kavels, eindigt 7/12 15:00"), en na een klik hun kavels.
+   Gemeten die dag: de startpagina van AlleVeilingen ís die lijst - 30 per pagina, 15 pagina's
+   (de laatste 18), dus zo'n 440, al op sluitingstijd gesorteerd (van die dag 19:00 tot 4
+   januari 2027). Een veilingkaart is een `article.card` met titel, plaats, "133 kavels" in
+   `div[title='Aantal kavels']`, het einde in `div[title='Einddatum']` en het veilinghuis. De
+   pagina van één veiling kwam binnen in 0,35 s, met 30 kavels per pagina in dezelfde kaartjes
+   als de zoekpagina en paginaknoppen `?page=2`. Wat ontbreekt: een weergave voor een veiling
+   (die is geen zoekertje) en een weg terug naar de lijst.
+
+Gedaan op 5 december 2026: het tabblad haalt pas op als je een site kiest, en de **volgorde**
+kies je in de balk (nieuwste, eindigt eerst, laagste en hoogste prijs) en past de site toe - zie
+`BrowseOrders` in [sites.md](sites.md).
 
 ## Het herstel, 3 december 2026
 

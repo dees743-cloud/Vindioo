@@ -206,6 +206,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         SetResultView(AppSettings.Current.ResultView == 1 ? ResultView.Grid : ResultView.List);
 
         _sort = (ListingSort)AppSettings.Current.Sort;
+        _bladerVolgorde = (ListingSort)AppSettings.Current.BrowseSort;
         PasSorteringToe();
 
         (_sort switch

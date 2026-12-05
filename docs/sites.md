@@ -40,6 +40,26 @@ op de site zelf door de pagina's gaat. Een site kan het als haar bestand twee ve
   de paginaknoppen het hoogste getal, begint op die laatste pagina en bladert terug, en keert
   binnen elke pagina de volgorde om (`GenericSource.BladerVanAchterAsync`). Leeg: vooraan
   beginnen, met de gewone paginalus.
+- `BrowseOrders` (sinds 5 december 2026) - de volgordes om uit te kiezen, elk met wat de site
+  ervoor verwacht op de plaats van `{sort}` in de bladerURL, en of die volgorde achteraan begint
+  (`FromBack`). Bij AlleVeilingen:
+
+  ```json
+  "BrowseOrders": [
+    { "Sort": "Newest",          "Value": "3", "FromBack": true },
+    { "Sort": "EndingSoonest",   "Value": "1", "FromBack": false },
+    { "Sort": "PriceAscending",  "Value": "7", "FromBack": false },
+    { "Sort": "PriceDescending", "Value": "8", "FromBack": false }
+  ]
+  ```
+
+  **De site sorteert, niet de app** (`BrowseOrder`). Bladeren haalt de eerste vijfhonderd in
+  een volgorde op; de app kan daarna enkel díe vijfhonderd anders schikken. "Wat het eerst
+  afloopt" binnen de nieuwste kavels gaf dus kavels die over een week sluiten - die van vandaag
+  zaten er niet tussen (gemeld op 5 december 2026). Een volgorde die de site niet kent, wordt
+  haar eerste (`BrowseOrderFor`); zonder `BrowseOrders` is er één, "nieuwste eerst", zoals
+  vóór 5 december. `Value` komt letterlijk in de URL, dus de import kijkt de gebouwde bladerURL
+  van elke volgorde na (`SiteUrlCheck.GebouwdBladeren`).
 
 Wat bij AlleVeilingen gemeten werd, op 3 december 2026, zonder zoekwoord:
 
@@ -52,6 +72,8 @@ Wat bij AlleVeilingen gemeten werd, op 3 december 2026, zonder zoekwoord:
 | paginanummer | met `"src":"pg"` werkt `"pg":N` in het blok, zoals de zoek-URL al deed |
 | zonder browser | 200 in 75 tot 414 ms per pagina, met de kopregels van `HttpFactory`, zonder controlepagina |
 | met de motor, zonder browser | 20 verzoeken (de rem), **568 kavels**: de eerste 13 190 614, elke volgende ouder (567 van 567), allemaal met prijs, foto en plaats. 24,7 s de eerste keer, 2,0 s meteen daarna |
+| eindigt eerst (5 december) | `"o":1`: pagina 1 sloot die dag om 19:00, pagina 20 de dag erna om 19:37 (nagekeken op de pagina van het kavel) |
+| prijs (5 december) | `"o":7` begint met schotels en onderleggers, `"o":8` met een landbouwwoning, een appartement en een jacht |
 
 **De rem telt elk verzoek, ook pagina 1** die enkel dient om het aantal pagina's te lezen. Met de
 browser (zoals het sitebestand nu staat) is dat 1 + 9 pagina's, zo'n 270 kavels; zonder browser

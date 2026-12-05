@@ -57,6 +57,38 @@ public static class BladerChecks
                 "de linkmotor niet: die bouwt geen URL");
         }
 
+        Check.Groep("Bladeren: de volgorde in de URL");
+        {
+            // Zoals AlleVeilingen sinds 5 december 2026: de volgorde op de plaats van {sort}.
+            var def = new SiteDefinition
+            {
+                Name = "Veilingen",
+                UrlStyle = SiteUrlStyle.Base64Json,
+                BrowseUrlTemplate = "https://x.be/kavels?fi={\"s\":\"{query}\",\"o\":{sort},\"pg\":{page},\"Type\":2{filters}}",
+                BrowseLastPageSelector = "ul.pagination a.page-link",
+                BrowseOrders =
+                {
+                    new BrowseOrder { Sort = ListingSort.Newest, Value = "3", FromBack = true },
+                    new BrowseOrder { Sort = ListingSort.EndingSoonest, Value = "1" }
+                }
+            };
+
+            var einde = Blok(SearchUrlBuilder.BuildBrowse(def, null, 1, def.BrowseOrderFor(ListingSort.EndingSoonest)));
+            Check.Dat(einde.Contains("\"o\":1,"), $"de gekozen volgorde komt op de plaats van {{sort}} ({einde})");
+            Check.Dat(Blok(SearchUrlBuilder.BuildBrowse(def, null, 1)).Contains("\"o\":3,"),
+                "zonder keuze de eerste volgorde van de site");
+            Check.Dat(def.BrowseOrderFor(ListingSort.PriceAscending).Sort == ListingSort.Newest,
+                "een volgorde die de site niet kent, wordt haar eerste - het bladeren mislukt er niet door");
+
+            // Een sitebestand van vóór de volgordes werkt zoals toen.
+            var oud = new SiteDefinition { BrowseUrlTemplate = "https://x.be/b?o=3", BrowseLastPageSelector = "a.p" };
+            var keuzes = oud.BrowseOrderChoices();
+            Check.Dat(keuzes.Count == 1 && keuzes[0].Sort == ListingSort.Newest && keuzes[0].FromBack,
+                "zonder BrowseOrders: één volgorde, de nieuwste, van achteren zoals vroeger");
+            oud.BrowseLastPageSelector = "";
+            Check.Dat(!oud.BrowseOrderChoices()[0].FromBack, "en zonder paginaknoppen-selector vooraan");
+        }
+
         Check.Groep("Bladeren: het aantal pagina's uit de paginaknoppen");
         {
             const string Knoppen = "<ul class='pagination'><li><a class='page-link'><span></span></a></li>" +
@@ -145,6 +177,50 @@ public static class BladerChecks
                 $"({string.Join(",", site.Gevraagd)})");
         }
 
+        Check.Groep("Bladeren: in de volgorde die je kiest");
+        using (var site = new Proefsite())
+        {
+            for (var p = 1; p <= 5; p++) site.PerPagina[p] = 12;
+            site.Paginaknoppen = 5;
+
+            var def = BladerSite(site);
+            def.BrowseUrlTemplate = $"http://127.0.0.1:{site.Poort}/bladeren?o={{sort}}";
+            def.BrowseOrders.Add(new BrowseOrder { Sort = ListingSort.Newest, Value = "3", FromBack = true });
+            def.BrowseOrders.Add(new BrowseOrder { Sort = ListingSort.EndingSoonest, Value = "1" });
+
+            // "Eindigt eerst": de site sorteert, dus vooraan beginnen en niets omdraaien.
+            var einde = await new GenericSource(def).BrowseAsync(500, sort: ListingSort.EndingSoonest);
+
+            Check.Dat(site.Gevraagd.Take(5).SequenceEqual(new[] { 1, 2, 3, 4, 5 }),
+                $"een volgorde van vooraan: pagina 1, 2, 3... ({string.Join(",", site.Gevraagd)})");
+            Check.Dat(einde.FirstOrDefault()?.Title == "Zoekertje 1-0" && einde.Count == 60,
+                $"in de volgorde van de site, niet omgedraaid ({einde.FirstOrDefault()?.Title}, {einde.Count})");
+            Check.Dat(site.Koppen.All(k => MetVolgorde(k, "1")),
+                "en elk verzoek met de waarde van die volgorde in de URL");
+
+            // "Nieuwste eerst" blijft van achteren, met haar eigen waarde.
+            site.Gevraagd.Clear();
+            site.Koppen.Clear();
+            var nieuw = await new GenericSource(def).BrowseAsync(500, sort: ListingSort.Newest);
+
+            Check.Dat(string.Join(",", site.Gevraagd) == "1,5,4,3,2" && nieuw.FirstOrDefault()?.Title == "Zoekertje 5-11",
+                $"de nieuwste eerst: van achteren, zoals vroeger ({string.Join(",", site.Gevraagd)})");
+            Check.Dat(site.Koppen.All(k => MetVolgorde(k, "3")), "met o=3");
+
+            // Een volgorde die de site niet kent: haar eerste, in plaats van een fout.
+            site.Gevraagd.Clear();
+            var onbekend = await new GenericSource(def).BrowseAsync(500, sort: ListingSort.PriceAscending);
+            Check.Dat(onbekend.FirstOrDefault()?.Title == "Zoekertje 5-11",
+                "een volgorde die de site niet kent, bladert in haar eerste");
+
+            // Van achteren zonder selector voor de paginaknoppen kan niet: dan vooraan.
+            site.Gevraagd.Clear();
+            def.BrowseLastPageSelector = "";
+            var zonder = await new GenericSource(def).BrowseAsync(500, sort: ListingSort.Newest);
+            Check.Dat(string.Join(",", site.Gevraagd.Take(2)) == "1,2" && zonder.FirstOrDefault()?.Title == "Zoekertje 1-0",
+                $"van achteren zonder paginaknoppen-selector: vooraan, zonder fout ({string.Join(",", site.Gevraagd)})");
+        }
+
         Check.Groep("Bladeren: een site die het niet kan");
         {
             var geen = new SiteDefinition { Name = "Gewoon", SearchUrlTemplate = "http://127.0.0.1:1/s?q={query}" };
@@ -170,6 +246,13 @@ public static class BladerChecks
         def.BrowseLastPageSelector = "ul.pagination a.page-link";
         return def;
     }
+
+    /// <summary>
+    /// Vraagt dit verzoek de bladerURL met deze volgorde? Na pagina 1 komt er "&amp;page=N"
+    /// achter (PageTemplate van de proefsite), daarom een spatie of een &amp; erna.
+    /// </summary>
+    private static bool MetVolgorde(string kop, string waarde) =>
+        kop.Contains($"/bladeren?o={waarde} ") || kop.Contains($"/bladeren?o={waarde}&");
 
     /// <summary>Het JSON-blok uit een base64-URL, leesbaar.</summary>
     private static string Blok(string url)

@@ -229,10 +229,14 @@ public class SearchRunner
     /// zien wie er aan het werk was.
     /// </param>
     /// <param name="bladeren">
-    /// Niet zoeken maar bladeren: zonder zoekwoord, de nieuwste eerst, langs
+    /// Niet zoeken maar bladeren: zonder zoekwoord, langs
     /// <see cref="IBrowsableSource.BrowseAsync"/>. Enkel de sites die het kunnen
     /// (<see cref="SiteDefinition.CanBrowse"/>) doen mee. Door dezelfde lus als zoeken, zodat de
     /// filters, het slot, de stopknop en het tonen gewoon meewerken.
+    /// </param>
+    /// <param name="bladerVolgorde">
+    /// In welke volgorde de site haar zoekertjes geeft bij het bladeren; de site sorteert, niet
+    /// de app (zie <see cref="BrowseOrder"/>). Enkel van belang met <paramref name="bladeren"/>.
     /// </param>
     public async Task<SearchOutcome> RunAsync(SavedSearch search, bool markSeen = true,
                                               IProgress<string>? status = null,
@@ -242,6 +246,7 @@ public class SearchRunner
                                               bool slotGenomen = false,
                                               string logNaam = "planner",
                                               bool bladeren = false,
+                                              ListingSort bladerVolgorde = ListingSort.Newest,
                                               CancellationToken ct = default)
     {
         var outcome = new SearchOutcome();
@@ -440,7 +445,7 @@ public class SearchRunner
                         : null;
 
                     var resultaten = bladeren && bron is IBrowsableSource blader
-                        ? await blader.BrowseAsync(def.ResultLimit(), setting.ToFilters(), melder, ct)
+                        ? await blader.BrowseAsync(def.ResultLimit(), setting.ToFilters(), melder, bladerVolgorde, ct)
                         : await bron.SearchAsync(search.Query, def.ResultLimit(), setting.ToFilters(), melder, ct);
 
                     lock (outcome) outcome.SiteCounts[setting.Site] = resultaten.Count;

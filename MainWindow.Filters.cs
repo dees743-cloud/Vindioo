@@ -117,8 +117,16 @@ public partial class MainWindow
     {
         if (_resultsView is not ListCollectionView weergave) return;
 
-        weergave.CustomSort = _sort == ListingSort.Default ? null : new ListingComparer(_sort);
+        var volgorde = WeergaveVolgorde;
+        weergave.CustomSort = volgorde == ListingSort.Default ? null : new ListingComparer(volgorde);
     }
+
+    /// <summary>
+    /// De volgorde waarin het paneel nu toont. Bij Bladeren altijd die van de site: daar kies je
+    /// de volgorde in de balk erboven, en de site sorteert zelf (zie <see cref="BrowseOrder"/>).
+    /// Er nog eens overheen sorteren zou die keuze ongedaan maken.
+    /// </summary>
+    private ListingSort WeergaveVolgorde => _bladeren ? ListingSort.Default : _sort;
 
     private void PriceFilter_TextChanged(object sender, TextChangedEventArgs e) =>
         ToonGefilterd();

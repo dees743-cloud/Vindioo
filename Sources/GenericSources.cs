@@ -137,34 +137,48 @@ public class GenericSource : ISearchSource, IBrowsableSource
     public Task<List<Listing>> SearchAsync(string query, int maxResults,
         SearchFilters? filters = null, IProgress<List<Listing>>? progress = null,
         CancellationToken ct = default) =>
-        HaalPaginasAsync(query, bladeren: false, maxResults, filters, progress, ct);
+        HaalPaginasAsync(query, blader: null, maxResults, filters, progress, ct);
 
     /// <summary>
-    /// Bladeren: zonder zoekwoord, langs <see cref="SiteDefinition.BrowseUrlTemplate"/>. Staan
-    /// de nieuwste achteraan (<see cref="SiteDefinition.BrowseLastPageSelector"/>), dan begint
-    /// het daar en gaat het terug; anders is het dezelfde paginalus als bij zoeken.
+    /// Bladeren: zonder zoekwoord, langs <see cref="SiteDefinition.BrowseUrlTemplate"/>, in de
+    /// gevraagde volgorde (<see cref="SiteDefinition.BrowseOrderFor"/>). Ligt het begin van die
+    /// volgorde achteraan (<see cref="BrowseOrder.FromBack"/>), dan begint het daar en gaat het
+    /// terug; anders is het dezelfde paginalus als bij zoeken.
     /// </summary>
     public Task<List<Listing>> BrowseAsync(int maxResults, SearchFilters? filters = null,
-        IProgress<List<Listing>>? progress = null, CancellationToken ct = default)
+        IProgress<List<Listing>>? progress = null, ListingSort sort = ListingSort.Newest,
+        CancellationToken ct = default)
     {
         if (!_def.CanBrowse())
             throw new InvalidOperationException("heeft geen adres om te bladeren (BrowseUrlTemplate in het sitebestand).");
 
-        return string.IsNullOrWhiteSpace(_def.BrowseLastPageSelector)
-            ? HaalPaginasAsync("", bladeren: true, maxResults, filters, progress, ct)
-            : BladerVanAchterAsync(maxResults, filters, progress, ct);
+        var volgorde = _def.BrowseOrderFor(sort);
+        Services.Log.Write($"{_def.Name}: bladeren in volgorde {volgorde.Sort}" +
+                           (volgorde.Sort == sort ? "" : $" (de site kent {sort} niet)"));
+
+        // Van achteren kan enkel met een selector voor de paginaknoppen; zonder valt het terug
+        // op vooraan beginnen, zoals een site zonder paginaknoppen.
+        return volgorde.FromBack && !string.IsNullOrWhiteSpace(_def.BrowseLastPageSelector)
+            ? BladerVanAchterAsync(volgorde, maxResults, filters, progress, ct)
+            : HaalPaginasAsync("", volgorde, maxResults, filters, progress, ct);
     }
 
-    /// <summary>De URL voor één pagina: die van het zoeken, of die van het bladeren.</summary>
-    private string Url(string query, SearchFilters? filters, int page, bool bladeren) =>
-        bladeren ? SearchUrlBuilder.BuildBrowse(_def, filters, page)
-                 : SearchUrlBuilder.Build(_def, query, filters, page);
+    /// <summary>
+    /// De URL voor één pagina: die van het zoeken, of - met een volgorde - die van het
+    /// bladeren.
+    /// </summary>
+    private string Url(string query, SearchFilters? filters, int page, BrowseOrder? blader) =>
+        blader is not null ? SearchUrlBuilder.BuildBrowse(_def, filters, page, blader)
+                           : SearchUrlBuilder.Build(_def, query, filters, page);
 
-    /// <summary>De paginalus van zoeken, en van bladeren wanneer dat vooraan begint.</summary>
-    private async Task<List<Listing>> HaalPaginasAsync(string query, bool bladeren, int maxResults,
+    /// <summary>
+    /// De paginalus van zoeken, en van bladeren wanneer dat vooraan begint. Met
+    /// <paramref name="blader"/> null is het zoeken; anders bladeren in die volgorde.
+    /// </summary>
+    private async Task<List<Listing>> HaalPaginasAsync(string query, BrowseOrder? blader, int maxResults,
         SearchFilters? filters, IProgress<List<Listing>>? progress, CancellationToken ct)
     {
-        var sjabloon = SearchUrlBuilder.Template(_def, bladeren);
+        var sjabloon = SearchUrlBuilder.Template(_def, blader is not null);
 
         // Eén browser voor alle pagina's én voor alle sites van deze zoekopdracht.
         // Hij komt uit BrowserPool en wordt hier dus NIET afgesloten: de zoekopdracht
@@ -186,7 +200,7 @@ public class GenericSource : ISearchSource, IBrowsableSource
 
         for (var page = 1; page <= maxPages; page++)
         {
-            var url = Url(query, filters, page, bladeren);
+            var url = Url(query, filters, page, blader);
 
             // De zoek-URL in het logboek: dat is de snelste manier om na te gaan of de
             // filters er wel echt in terechtkomen. Zonder de waarden die een plaats
@@ -272,7 +286,7 @@ public class GenericSource : ISearchSource, IBrowsableSource
                 for (var van = 2; van <= laatste; van += GolfGrootte)
                 {
                     var tot = Math.Min(laatste, van + GolfGrootte - 1);
-                    var golf = await HaalPaginasSamenAsync(query, bladeren, filters, van, tot, ct);
+                    var golf = await HaalPaginasSamenAsync(query, blader, filters, van, tot, ct);
 
                     var nieuwInGolf = new List<Listing>();
                     var stoppen = false;
@@ -314,16 +328,16 @@ public class GenericSource : ISearchSource, IBrowsableSource
     /// apart: de aanroeper beslist per pagina of het de laatste was. Een pagina die faalt,
     /// komt terug als lege pagina; de rest is nog altijd bruikbaar.
     /// </summary>
-    private async Task<List<List<Listing>>> HaalPaginasSamenAsync(string query, bool bladeren,
+    private async Task<List<List<Listing>>> HaalPaginasSamenAsync(string query, BrowseOrder? blader,
         SearchFilters? filters, int van, int tot, CancellationToken ct)
     {
         var taken = new List<Task<List<Listing>>>();
 
         for (var page = van; page <= tot; page++)
         {
-            var url = Url(query, filters, page, bladeren);
+            var url = Url(query, filters, page, blader);
             Services.Log.Write($"{_def.Name}: pagina {page} -> " +
-                               $"{Services.Log.Url(url, SearchUrlBuilder.Template(_def, bladeren))}");
+                               $"{Services.Log.Url(url, SearchUrlBuilder.Template(_def, blader is not null))}");
 
             taken.Add(HaalEenPaginaAsync(url, ct));
         }
@@ -370,8 +384,8 @@ public class GenericSource : ISearchSource, IBrowsableSource
     /// <para>Pagina's na elkaar en niet in golven zoals bij de brug: tot nu toe bladert enkel
     /// AlleVeilingen zo, en die loopt niet via de brug.</para>
     /// </summary>
-    private async Task<List<Listing>> BladerVanAchterAsync(int maxResults, SearchFilters? filters,
-        IProgress<List<Listing>>? progress, CancellationToken ct)
+    private async Task<List<Listing>> BladerVanAchterAsync(BrowseOrder volgorde, int maxResults,
+        SearchFilters? filters, IProgress<List<Listing>>? progress, CancellationToken ct)
     {
         var browser = _def.NeedsBrowser && !_def.UseBridge
             ? Services.BrowserPool.Get()
@@ -379,7 +393,7 @@ public class GenericSource : ISearchSource, IBrowsableSource
 
         var sjabloon = _def.BrowseUrlTemplate;
 
-        var eersteUrl = SearchUrlBuilder.BuildBrowse(_def, filters, 1);
+        var eersteUrl = SearchUrlBuilder.BuildBrowse(_def, filters, 1, volgorde);
         Services.Log.Write($"{_def.Name}: bladeren, pagina 1 -> {Services.Log.Url(eersteUrl, sjabloon)}");
 
         var eerste = await FetchAsync(eersteUrl, browser, maxResults, progress: null, vervolgpagina: false, ct);
@@ -423,7 +437,7 @@ public class GenericSource : ISearchSource, IBrowsableSource
             }
             else
             {
-                var url = SearchUrlBuilder.BuildBrowse(_def, filters, page);
+                var url = SearchUrlBuilder.BuildBrowse(_def, filters, page, volgorde);
                 Services.Log.Write($"{_def.Name}: bladeren, pagina {page} -> {Services.Log.Url(url, sjabloon)}");
 
                 var content = await FetchAsync(url, browser, maxResults, progress: null, vervolgpagina: true, ct);

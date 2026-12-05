@@ -36,12 +36,14 @@ public interface ISearchSource
 public interface IBrowsableSource
 {
     /// <summary>
-    /// De nieuwste zoekertjes eerst, met dezelfde filters en dezelfde rem op het aantal
-    /// pagina's als bij zoeken. <paramref name="progress"/> werkt zoals bij
-    /// <see cref="ISearchSource.SearchAsync"/>.
+    /// De zoekertjes in de gevraagde volgorde - standaard de nieuwste eerst - met dezelfde
+    /// filters en dezelfde rem op het aantal pagina's als bij zoeken. Kent de site die volgorde
+    /// niet, dan haar eerste (<see cref="SiteDefinition.BrowseOrderFor"/>).
+    /// <paramref name="progress"/> werkt zoals bij <see cref="ISearchSource.SearchAsync"/>.
     /// </summary>
     Task<List<Listing>> BrowseAsync(int maxResults, SearchFilters? filters = null,
-        IProgress<List<Listing>>? progress = null, CancellationToken ct = default);
+        IProgress<List<Listing>>? progress = null, ListingSort sort = ListingSort.Newest,
+        CancellationToken ct = default);
 }
 
 /// <summary>

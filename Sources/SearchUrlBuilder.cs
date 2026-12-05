@@ -26,12 +26,26 @@ public static class SearchUrlBuilder
     /// zoekwoord, maar met dezelfde filters en dezelfde paginering als bij zoeken. Zo werkt
     /// een gekozen provincie of veilinghuis ook bij het bladeren, zonder tweede regel.
     /// </summary>
-    public static string BuildBrowse(SiteDefinition def, SearchFilters? filters, int page = 1) =>
-        Bouw(def, def.BrowseUrlTemplate, "", filters, page);
+    /// <param name="order">
+    /// De volgorde; haar <see cref="BrowseOrder.Value"/> komt op de plaats van {sort}. Zonder
+    /// volgorde de eerste van de site.
+    /// </param>
+    public static string BuildBrowse(SiteDefinition def, SearchFilters? filters, int page = 1, BrowseOrder? order = null) =>
+        Bouw(def, BrowseTemplate(def, order), "", filters, page);
 
     /// <summary>De URL waar het om gaat: die van het zoeken, of die van het bladeren.</summary>
     public static string Template(SiteDefinition def, bool browse) =>
         browse ? def.BrowseUrlTemplate : def.SearchUrlTemplate;
+
+    /// <summary>
+    /// De volgorde in de bladerURL. Vóór het bouwen ingevuld, als vaste tekst: daarna gaat de
+    /// URL door dezelfde bouwer als bij zoeken, en weet die niet dat er een volgorde in stond.
+    /// </summary>
+    private const string VolgordePlaatshouder = "{sort}";
+
+    private static string BrowseTemplate(SiteDefinition def, BrowseOrder? order) =>
+        def.BrowseUrlTemplate.Replace(VolgordePlaatshouder,
+            (order ?? def.BrowseOrderChoices()[0]).Value, StringComparison.Ordinal);
 
     private static string Bouw(SiteDefinition def, string template, string query, SearchFilters? filters, int page) =>
         def.UrlStyle switch

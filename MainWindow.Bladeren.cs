@@ -97,16 +97,110 @@ public partial class MainWindow
         BrowseSitesList.ItemsSource = kunnen;
 
         BrowseNone.Visibility = kunnen.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        BrowseOrder.Visibility = kunnen.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         // Na het herbouwen zijn het nieuwe tabs: dezelfde site terugvinden op haar Id. De
         // bewaarde standen wijzen nog naar de oude tabs, en die tellers zouden nergens meer
         // terechtkomen - dus die gaan weg.
+        //
+        // Geen site vooraf kiezen: wie Bladeren opent, kiest eerst zelf waar. Vroeger was dat
+        // de eerste site die kon bladeren, en die begon dan meteen op te halen - ook als je
+        // enkel even keek wat er onder het tabblad zat (gemeld op 5 december 2026).
         var id = _bladerTab?.Def?.Id;
-        _bladerTab = kunnen.FirstOrDefault(t => t.Def!.Id == id) ?? kunnen.FirstOrDefault();
+        _bladerTab = kunnen.FirstOrDefault(t => t.Def!.Id == id);
         _zoekStand = null;
         _bladerStand = null;
+
+        // Het sitebestand kan intussen andere volgordes hebben.
+        VulBladerVolgordes();
     }
+
+    // ---------- de volgorde ----------
+
+    /// <summary>
+    /// De volgorde die je bij Bladeren koos. De site past ze toe, niet de app: zie
+    /// <see cref="BrowseOrder"/>. Bewaard in <see cref="AppSettings.BrowseSort"/>.
+    /// </summary>
+    private ListingSort _bladerVolgorde = ListingSort.Newest;
+
+    /// <summary>
+    /// De knopjes met de volgordes van de gekozen site, met de gekozen aangeduid. Kent de site
+    /// de gekozen volgorde niet, dan staat haar eerste aan - dezelfde keuze als de motor maakt
+    /// (<see cref="SiteDefinition.BrowseOrderFor"/>). Zonder gekozen site geen knopjes: welke
+    /// er zijn, hangt van de site af.
+    /// </summary>
+    private void VulBladerVolgordes()
+    {
+        BrowseOrderList.Children.Clear();
+
+        if (_bladerTab?.Def is not { } def)
+        {
+            BrowseOrderBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var aan = def.BrowseOrderFor(_bladerVolgorde).Sort;
+
+        foreach (var keuze in def.BrowseOrderChoices())
+        {
+            var knop = new RadioButton
+            {
+                Style = (Style)FindResource("NewOnlyChip"),
+                GroupName = "Bladervolgorde",
+                Content = VolgordeLabel(keuze.Sort),
+                FontSize = 13.5,
+                Margin = new Thickness(0, 0, 6, 0),
+                Tag = keuze.Sort,
+                IsChecked = keuze.Sort == aan,
+                ToolTip = $"{_bladerTab.Name} sorteert zelf: zo krijg je {VolgordeZin(keuze.Sort)}, van de hele site."
+            };
+
+            knop.Click += BrowseOrder_Click;
+            BrowseOrderList.Children.Add(knop);
+        }
+
+        BrowseOrderBar.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>
+    /// Een andere volgorde: opnieuw bladeren, want de site moet ze toepassen. Ook een klik op
+    /// de volgorde die al aanstaat haalt opnieuw op, net als bij de site.
+    /// </summary>
+    private void BrowseOrder_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not ListingSort volgorde) return;
+
+        if (_stoppen is not null)
+        {
+            VulBladerVolgordes();   // het knopje terug op wat er echt loopt
+            StatusText.Text = "Er loopt nog een zoekopdracht. Wacht tot ze klaar is, of stop ze met de knop bovenaan.";
+            return;
+        }
+
+        _bladerVolgorde = volgorde;
+        AppSettings.Current.BrowseSort = (int)volgorde;
+        AppSettings.Current.Save();
+
+        if (_bladerTab is not null) _ = RunBrowseAsync(_bladerTab);
+    }
+
+    private static string VolgordeLabel(ListingSort volgorde) => volgorde switch
+    {
+        ListingSort.Newest => "Nieuwste eerst",
+        ListingSort.EndingSoonest => "Eindigt eerst",
+        ListingSort.PriceAscending => "Laagste prijs",
+        ListingSort.PriceDescending => "Hoogste prijs",
+        _ => "Zoals de site ze geeft"
+    };
+
+    /// <summary>Hoe de volgorde in een zin klinkt, voor de statusregel en de uitleg bij een knopje.</summary>
+    private static string VolgordeZin(ListingSort volgorde) => volgorde switch
+    {
+        ListingSort.Newest => "de nieuwste eerst",
+        ListingSort.EndingSoonest => "wat het eerst afloopt bovenaan",
+        ListingSort.PriceAscending => "de laagste prijs eerst",
+        ListingSort.PriceDescending => "de hoogste prijs eerst",
+        _ => "de volgorde van de site"
+    };
 
     /// <summary>
     /// Van Zoeken naar Bladeren of terug. Bewaart wat er in het paneel stond en zet terug wat bij
@@ -132,30 +226,34 @@ public partial class MainWindow
         // gaan niet verloren: ze worden bewaard, en dubbelklikken bij Zoekopdrachten toont ze.
         _plannerOpScherm = null;
 
+        // De volgorde wisselt mee vóór het terugzetten: bij Bladeren die van de site, bij Zoeken
+        // die uit het menu Volgorde (WeergaveVolgorde). Dat menu is bij Bladeren weg; de
+        // volgorde kies je daar in de balk erboven.
         if (aan)
         {
             _zoekStand = NeemStand();
             _bladeren = true;
+            PasSorteringToe();
             ZetStand(_bladerStand);
         }
         else
         {
             _bladerStand = NeemStand();
             _bladeren = false;
+            PasSorteringToe();
             ZetStand(_zoekStand);
         }
 
+        SortButton.Visibility = aan ? Visibility.Collapsed : Visibility.Visible;
         _chooser.IsVisible = !aan;
         _tabsView.Refresh();
 
         if (aan)
         {
+            // Er wordt niets vanzelf opgehaald: het paneel toont wat er de vorige keer stond,
+            // of vraagt een site te kiezen. Pas een klik op een site bladert.
             ZetGekozenChip();
             SetActiveTab(_bladerTab ?? _tabs.FirstOrDefault(t => t.IsAll));
-
-            // Meteen de nieuwste tonen als er nog niets staat: daarvoor kwam je hier.
-            if (_bladerTab is not null && _results.Count == 0 && _stoppen is null)
-                _ = RunBrowseAsync(_bladerTab);
         }
         else
         {
@@ -210,8 +308,12 @@ public partial class MainWindow
 
         _bladerTab = tab;
         ZetGekozenChip();
+        VulBladerVolgordes();
         _tabsView.Refresh();
         SetActiveTab(tab);
+
+        // Wat de site echt doet: kent ze de gekozen volgorde niet, dan haar eerste.
+        var volgorde = tab.Def?.BrowseOrderFor(_bladerVolgorde).Sort ?? ListingSort.Newest;
 
         _heeftGezocht = true;
         _zoektHandmatig = true;
@@ -275,13 +377,14 @@ public partial class MainWindow
                     slotGenomen: true,
                     logNaam: "bladeren",
                     bladeren: true,
+                    bladerVolgorde: volgorde,
                     ct: stop);
 
                 StatusText.Text = outcome.NotRunReason is not null
                     ? $"Er is niet gebladerd: {outcome.NotRunReason}."
                     : outcome.SiteErrors.TryGetValue(tab.Name, out var fout)
                         ? $"Bladeren op {tab.Name} mislukte: {fout}"
-                        : $"{_results.Count} zoekertjes van {tab.Name}, de nieuwste eerst.";
+                        : $"{_results.Count} zoekertjes van {tab.Name}, {VolgordeZin(volgorde)}.";
             }
             catch (OperationCanceledException) when (stop.IsCancellationRequested)
             {

@@ -90,6 +90,60 @@ public static class ImportChecks
         }
 
         // ---------------------------------------------------------------------------
+        Check.Groep("Importeren: ook de bladerURL en haar volgordes");
+        {
+            // Van 3 tot 5 december 2026 keek de import de bladerURL niet na: een gedeeld bestand
+            // met een gewone zoek-URL kon via Bladeren je router laten opvragen.
+            var router = Schrijf("blader-router.json", new
+            {
+                Name = "Proefsite bladeren naar de router",
+                BaseUrl = "https://www.voorbeeld.be",
+                SearchUrlTemplate = "https://www.voorbeeld.be/q/{query}/",
+                BrowseUrlTemplate = "https://192.168.1.1/b?o={sort}&p={page}",
+                ItemSelector = "div.item"
+            });
+
+            Check.Dat(store.Import(router, out var reden1) is null && reden1.Contains("eigen netwerk"),
+                $"een bladerURL naar je eigen netwerk wordt geweigerd ({reden1})");
+
+            // De waarde van een volgorde komt letterlijk in de URL. Met een @ ervoor wordt alles
+            // ervoor een gebruikersnaam, en de host erna de echte bestemming - hier de brug.
+            var apenstaart = Schrijf("blader-apenstaart.json", new
+            {
+                Name = "Proefsite bladeren met een apenstaart",
+                BaseUrl = "https://www.voorbeeld.be",
+                SearchUrlTemplate = "https://www.voorbeeld.be/q/{query}/",
+                BrowseUrlTemplate = "https://www.voorbeeld.be{sort}/kavels?p={page}",
+                BrowseOrders = new[] { new { Sort = "EndingSoonest", Value = "@127.0.0.1:8731" } },
+                ItemSelector = "div.item"
+            });
+
+            Check.Dat(store.Import(apenstaart, out var reden2) is null && reden2.Contains("127.0.0.1"),
+                $"een volgorde die de URL naar een ander adres buigt, wordt geweigerd ({reden2})");
+
+            // En een gewoon bestand met volgordes komt binnen, met de volgorde als tekst gelezen -
+            // zo staat ze in het sitebestand.
+            var gewoon = Schrijf("blader-gewoon.json", new
+            {
+                Name = "Proefsite bladeren gewoon",
+                BaseUrl = "https://www.voorbeeld.be",
+                SearchUrlTemplate = "https://www.voorbeeld.be/q/{query}/",
+                BrowseUrlTemplate = "https://www.voorbeeld.be/kavels?o={sort}&p={page}",
+                BrowseOrders = new[]
+                {
+                    new { Sort = "Newest", Value = "3", FromBack = true },
+                    new { Sort = "EndingSoonest", Value = "1", FromBack = false }
+                },
+                ItemSelector = "div.item"
+            });
+
+            var site = store.Import(gewoon, out var reden3);
+            Check.Dat(site is not null && site.BrowseOrders.Count == 2 &&
+                      site.BrowseOrders[1].Sort == ListingSort.EndingSoonest && site.BrowseOrders[0].FromBack,
+                $"een gewoon bestand met volgordes komt binnen, en de volgordes worden gelezen ({reden3})");
+        }
+
+        // ---------------------------------------------------------------------------
         Check.Groep("Importeren: de Id bepaalt niet waar er geschreven wordt");
         {
             var map = Path.Combine(Path.GetTempPath(), "vindioo-import-proef");

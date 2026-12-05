@@ -93,7 +93,8 @@ public class SiteDefinition
     /// <summary>
     /// De URL om op deze site te <b>bladeren</b>: zonder zoekwoord, in de volgorde waarin je op
     /// de site zelf kijkt wat er nieuw is. Dezelfde plaatshouders als
-    /// <see cref="SearchUrlTemplate"/> ({page}, {offset}, {filters}); {query} blijft leeg.
+    /// <see cref="SearchUrlTemplate"/> ({page}, {offset}, {filters}); {query} blijft leeg. Daarbij
+    /// <c>{sort}</c>: de volgorde die je bovenaan kiest, uit <see cref="BrowseOrders"/>.
     /// Leeg laten betekent: op deze site kan je niet bladeren.
     ///
     /// <para><b>Waarom een eigen URL en niet de zoek-URL met een lege zoekterm.</b> Bij zoeken
@@ -116,6 +117,40 @@ public class SiteDefinition
     /// terug op de standaard (einddatum).</para>
     /// </summary>
     public string BrowseLastPageSelector { get; set; } = "";
+
+    /// <summary>
+    /// De volgordes waarin je op deze site kan bladeren, elk met wat de site ervoor in haar URL
+    /// verwacht (op de plaats van <c>{sort}</c> in <see cref="BrowseUrlTemplate"/>). De eerste
+    /// is de standaard. Leeg: één volgorde, "nieuwste eerst", met de bladerURL zoals ze is.
+    ///
+    /// <para>Gemeten bij AlleVeilingen op 5 december 2026, zonder zoekwoord: <c>"o":1</c> gaf
+    /// op pagina 1 kavels die die dag om 19:00 sloten en op pagina 20 de dag erna om 19:37;
+    /// <c>"o":7</c> begon met schotels en onderleggers, <c>"o":8</c> met een landbouwwoning en
+    /// een jacht. Zie <see cref="BrowseOrder"/> voor waarom de site sorteert en niet de app.</para>
+    /// </summary>
+    public List<BrowseOrder> BrowseOrders { get; set; } = new();
+
+    /// <summary>
+    /// De volgordes om uit te kiezen: die uit het sitebestand, of anders die ene van vroeger.
+    /// Zo blijft een sitebestand van vóór <see cref="BrowseOrders"/> werken zoals toen: de
+    /// nieuwste eerst, en van achteren als er paginaknoppen te lezen zijn.
+    /// </summary>
+    public List<BrowseOrder> BrowseOrderChoices() => BrowseOrders.Count > 0
+        ? BrowseOrders
+        : new List<BrowseOrder>
+        {
+            new() { Sort = ListingSort.Newest, FromBack = !string.IsNullOrWhiteSpace(BrowseLastPageSelector) }
+        };
+
+    /// <summary>
+    /// De gevraagde volgorde, of de eerste als de site die niet kent. Een volgorde die je bij
+    /// een andere site koos, laat het bladeren dus niet mislukken.
+    /// </summary>
+    public BrowseOrder BrowseOrderFor(ListingSort sort)
+    {
+        var keuzes = BrowseOrderChoices();
+        return keuzes.FirstOrDefault(k => k.Sort == sort) ?? keuzes[0];
+    }
 
     /// <summary>
     /// Kan je op deze site bladeren? Enkel met de gewone motor: de linkmotor volgt links in

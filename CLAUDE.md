@@ -53,6 +53,7 @@ Models/
   CustomFilter.cs    een filter dat maar op één site bestaat, uit het sitebestand
   LinkTextOptions.cs de instellingen van de linkmotor, uit het sitebestand
   ListingSort.cs     de volgorde van de resultaten, met een eigen vergelijking
+  BrowseOrder.cs     een volgorde om te bladeren, die de site zelf toepast
   PriceIndication.cs wat een prijsindicatie opleverde
   EndTimeApiOptions.cs  een API met het sluitingstijdstip van veel veilingen tegelijk
   RecentSearch.cs    een eerder gebruikte zoekterm, met wanneer

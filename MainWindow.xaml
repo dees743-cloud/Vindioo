@@ -807,7 +807,7 @@
                             <RadioButton Style="{StaticResource NewOnlyChip}" GroupName="Bladersite"
                                          Content="{Binding Name}" FontSize="13.5"
                                          Click="BrowseSite_Click" Loaded="BrowseChip_Loaded"
-                                         ToolTip="De nieuwste eerst. Nog eens klikken haalt opnieuw op." />
+                                         ToolTip="Bladeren op deze site. Nog eens klikken haalt opnieuw op." />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -816,9 +816,17 @@
                            Foreground="{StaticResource TextSubtleBrush}" Visibility="Collapsed"
                            Text="Geen van je sites kan al bladeren. Dat staat per site in haar sitebestand." />
 
-                <TextBlock x:Name="BrowseOrder" Text="nieuwste eerst" VerticalAlignment="Center"
-                           FontSize="12" Margin="2,0,0,0"
-                           Foreground="{StaticResource TextSubtleBrush}" />
+                <!-- De volgorde vraagt de app aan de site zelf (zie BrowseOrder): daarom staat ze
+                     hier, bij de site, en niet in het menu Volgorde - dat schikt enkel wat er al
+                     staat, en is bij Bladeren verborgen. Pas zichtbaar als er een site gekozen
+                     is: welke volgordes er zijn, hangt van de site af. De knopjes zelf komen uit
+                     VulBladerVolgordes. -->
+                <StackPanel x:Name="BrowseOrderBar" Orientation="Horizontal" VerticalAlignment="Center"
+                            Margin="12,0,0,0" Visibility="Collapsed">
+                    <TextBlock Text="Volgorde" VerticalAlignment="Center" Margin="0,0,12,0"
+                               FontSize="13.5" Foreground="{StaticResource TextSubtleBrush}" />
+                    <StackPanel x:Name="BrowseOrderList" Orientation="Horizontal" />
+                </StackPanel>
             </StackPanel>
 
             <!-- === tabblad: zoeken === -->

@@ -208,8 +208,19 @@ Het scherm is opgebouwd zoals een app op een telefoon, met vier lagen:
    - **Langs dezelfde zoeklus**: `SearchRunner.RunAsync` met `bladeren: true`, met hetzelfde
      slot, dezelfde stopknop en een tijdelijke zoekopdracht zonder Id. Daardoor is er nog
      **geen NIEUW-label**: dat hoort bij een bewaarde zoekopdracht (zie volgende-stappen.md).
-   - Opent het tabblad en staat er nog niets, dan bladert het meteen op de gekozen site;
-     nog eens op die site klikken haalt opnieuw op.
+   - **De volgorde kies je in de balk, en de site past ze toe** (5 december 2026). Naast de
+     gekozen site staan knopjes met haar volgordes (`VulBladerVolgordes`, uit `BrowseOrders` in
+     het sitebestand): bij AlleVeilingen *Nieuwste eerst*, *Eindigt eerst*, *Laagste prijs* en
+     *Hoogste prijs*. Een klik bladert opnieuw, want de site moet sorteren - de app kan enkel
+     schikken wat ze al heeft, en "eindigt eerst" binnen de nieuwste kavels gaf kavels van over
+     een week. Daarom is het menu *Volgorde* (het pijltjesicoon) bij Bladeren weg, en toont het
+     paneel er de volgorde van de site (`WeergaveVolgorde`); bij Zoeken komt het terug zoals je
+     het liet. De keuze blijft bewaard (`AppSettings.BrowseSort`).
+   - **Er wordt pas opgehaald als je een site kiest.** Het tabblad opent met geen enkele site
+     aangeduid en "Kies hierboven op welke site je wilt bladeren."; een klik op een site
+     bladert, en nog eens klikken haalt opnieuw op. Tot 5 december 2026 was de eerste site
+     vooraf gekozen en begon die meteen op te halen, ook als je enkel even keek wat er onder
+     het tabblad zat.
 
    Nagemeten met het hoofdscherm buiten beeld, in een proefmap met een kopie van
    `alleveilingen.json` plus de twee bladervelden en zonder browser: **544 kavels** in 25,8 s

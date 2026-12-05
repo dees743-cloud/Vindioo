@@ -338,7 +338,9 @@ public partial class MainWindow
         // Bij "Veiling die het eerst afloopt" heeft de volgorde het einde van élk kavel in
         // de lijst nodig, niet enkel van wat nu in beeld staat. Anders komen de kavels zonder
         // datum achteraan, raken ze nooit in beeld, en krijgen ze dus nooit een datum.
-        var opEinde = _sort == ListingSort.EndingSoonest;
+        // Bij Bladeren sorteert de site zelf (WeergaveVolgorde), dus daar volstaat wat in beeld
+        // staat - ook bij "Eindigt eerst". Anders 560 kavelpagina's voor niets.
+        var opEinde = WeergaveVolgorde == ListingSort.EndingSoonest;
         var alles = _resultsView.Cast<Listing>().ToList();
         var kavels = opEinde ? alles : _zichtbaar.ToList();
 
@@ -364,7 +366,7 @@ public partial class MainWindow
                 {
                     await Dispatcher.InvokeAsync(() =>
                     {
-                        if (_sort != ListingSort.EndingSoonest) return;
+                        if (WeergaveVolgorde != ListingSort.EndingSoonest) return;
 
                         PasSorteringToe();   // een nieuwe vergelijking, met het uur van nu
                         ToonPagina();

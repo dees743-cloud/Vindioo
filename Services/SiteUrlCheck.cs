@@ -28,8 +28,9 @@ namespace Vindioo.Services;
 public static class SiteUrlCheck
 {
     /// <summary>
-    /// Elk adres dat een sitebestand gebruikt: de zoek-URL, het basisadres en een eventuele
-    /// API voor einddatums. Daarmee kan een scherm tonen waar een gedeeld bestand heen gaat.
+    /// Elk adres dat een sitebestand gebruikt: de zoek-URL, het basisadres, een eventuele
+    /// API voor einddatums en de bladerURL. Daarmee kan een scherm tonen waar een gedeeld
+    /// bestand heen gaat.
     /// </summary>
     public static List<string> Adressen(SiteDefinition def)
     {
@@ -44,6 +45,11 @@ public static class SiteUrlCheck
         Voeg(def.BaseUrl);
         Voeg(def.EndTimeApi?.UrlTemplate);
 
+        // De bladerURL ook: die wordt net zo goed opgehaald. Ontbrak hier van 3 tot 5 december
+        // 2026 - een gedeeld bestand kon zo via Bladeren een adres op je eigen netwerk laten
+        // opvragen, langs de controle op de zoek-URL heen.
+        Voeg(def.BrowseUrlTemplate);
+
         // En de GEBOUWDE url, niet alleen het sjabloon. Een vast fragment of een PageTemplate
         // dat met een @ begint, maakt alles ervoor tot gebruikersnaam en de host erna de echte
         // bestemming. Nagemeten op 18 oktober 2026: sjabloon "https://www.2dehands.be" komt
@@ -51,6 +57,38 @@ public static class SiteUrlCheck
         // gebouwde url "https://www.2dehands.be@127.0.0.1:8731/geheim" - echte host 127.0.0.1,
         // en dat is de poort van de brug zelf.
         Voeg(Gebouwd(def));
+
+        // En elke gebouwde bladerURL, één per volgorde: de waarde van een volgorde komt
+        // letterlijk in de URL (BrowseOrder.Value), dus daarmee kan hetzelfde @-kunstje.
+        foreach (var blader in GebouwdBladeren(def)) Voeg(blader);
+
+        return uit;
+    }
+
+    /// <summary>
+    /// De bladerURL zoals ze er bij elke volgorde uitziet, met dezelfde filters als
+    /// <see cref="Gebouwd"/>. Leeg als de site niet kan bladeren of niet te bouwen valt.
+    /// </summary>
+    private static List<string> GebouwdBladeren(SiteDefinition def)
+    {
+        var uit = new List<string>();
+        if (string.IsNullOrWhiteSpace(def.BrowseUrlTemplate)) return uit;
+
+        var filters = new SearchFilters();
+        foreach (var filter in def.CustomFilters)
+            filters.Custom[filter.Key] = filter.Options.Count > 0 ? filter.Options[0].Value : "1";
+
+        foreach (var volgorde in def.BrowseOrderChoices())
+        {
+            try
+            {
+                uit.Add(Sources.SearchUrlBuilder.BuildBrowse(def, filters, 2, volgorde));
+            }
+            catch
+            {
+                // Zoals bij Gebouwd: het sjabloon zelf is al nagekeken.
+            }
+        }
 
         return uit;
     }
@@ -270,7 +308,8 @@ public static class SiteUrlCheck
              .Replace("{offset}", "0")
              .Replace("{filters}", "")
              .Replace("{value}", "x")
-             .Replace("{id}", "1");
+             .Replace("{id}", "1")
+             .Replace("{sort}", "1");
 
     private static string Kort(string tekst) => tekst.Length <= 60 ? tekst : tekst[..57] + "...";
 }
