@@ -419,6 +419,37 @@ public partial class MainWindow
             : $"{_active.Name} heeft geen eigen filters.";
 
         BuildSpecialFilters();
+
+        // Bladeren door veilingen: dan hangt het af van wat er staat. Gemeten op 5 december
+        // 2026 deden provincie en veilinghuis bij de veilingen niets (438 van 438, alle huizen),
+        // en stond de prijs aan bij kaarten zonder prijs. Een knop die niets doet, staat nu uit
+        // en zegt waarom - zoals de andere knoppen hierboven.
+        if (_bladeren && ToontVeilingen)
+        {
+            static void Uit(Button knop, string waarom)
+            {
+                knop.IsEnabled = false;
+                knop.ToolTip = waarom;
+            }
+
+            if (_bladerVeiling is not null)
+            {
+                const string binnen = "Binnen één veiling gelden de filters van de site niet: dit zijn al haar kavels.";
+                Uit(LocationButton, binnen);
+                Uit(SpecialButton, binnen);
+            }
+            else
+            {
+                if (def.AuctionList?.UseSiteFilters != true)
+                {
+                    var nee = $"{_active.Name} kan haar veilingen niet filteren; dat kan enkel bij de kavels.";
+                    Uit(LocationButton, nee);
+                    Uit(SpecialButton, nee);
+                }
+
+                Uit(PriceButton, "Een veiling heeft geen prijs. Open een veiling om haar kavels op prijs te filteren.");
+            }
+        }
     }
 
     // ==================== filters die maar op één site bestaan ====================

@@ -60,7 +60,8 @@
                     </Style>
                 </Border.Style>
 
-                <Image Source="{Binding Url}" Stretch="Uniform" Margin="2"
+                <!-- Beeld en niet Url: de foto komt via FotoLader, zie FotoView.Beeld. -->
+                <Image Source="{Binding Beeld}" Stretch="Uniform" Margin="2"
                        RenderOptions.BitmapScalingMode="HighQuality" />
             </Border>
         </DataTemplate>

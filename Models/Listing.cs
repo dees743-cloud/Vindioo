@@ -296,6 +296,21 @@ public class Listing : ObservableObject
     /// <summary>Hoeveel kavels er in deze veiling zitten, als de site het zegt.</summary>
     public int? LotCount { get; set; }
 
+    /// <summary>
+    /// Een andere foto vooraan, wanneer de eerste niet laadde: bij een veiling die van een van
+    /// haar kavels (<see cref="Services.DetailFetcher.VeilingFotoAsync"/>). De grote versie
+    /// hoorde bij de oude foto en valt dus weg.
+    /// </summary>
+    public void VervangFoto(string url)
+    {
+        if (ImageUrls.Count == 0) ImageUrls.Add(url);
+        else ImageUrls[0] = url;
+
+        LargeImageUrl = "";
+        OnPropertyChanged(nameof(Thumbnail));
+        OnPropertyChanged(nameof(LargeImage));
+    }
+
     /// <summary>"133 kavels", of "veiling" als het aantal er niet bij stond.</summary>
     public string LotCountText => LotCount switch
     {

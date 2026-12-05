@@ -17,8 +17,27 @@ namespace Vindioo.Models;
 /// </summary>
 public class AuctionListOptions
 {
-    /// <summary>De lijst met veilingen, met {page} voor het paginanummer.</summary>
+    /// <summary>
+    /// De lijst met veilingen, met {page} voor het paginanummer - en {filters} als de filters
+    /// van de site er ook gelden (<see cref="UseSiteFilters"/>).
+    /// </summary>
     public string UrlTemplate { get; set; } = "";
+
+    /// <summary>
+    /// Hoe dat adres gebouwd wordt, zoals <see cref="SiteDefinition.UrlStyle"/>. Bij
+    /// AlleVeilingen <c>Base64Json</c>: de lijst met veilingen neemt haar filters in de
+    /// parameter <c>fa</c>, met hetzelfde JSON-blok als <c>fi</c> bij de kavels, enkel met
+    /// <c>"Type":1</c> in plaats van 2.
+    /// </summary>
+    public SiteUrlStyle UrlStyle { get; set; } = SiteUrlStyle.Standard;
+
+    /// <summary>
+    /// Gelden de filters van de site (provincie, veilinghuis…) ook voor de lijst met veilingen?
+    /// Gemeten bij AlleVeilingen op 5 december 2026: met <c>"a":["6"]</c> gaf de lijst enkel
+    /// Vavato (3 pagina's), met <c>"r":["BEWV"]</c> 4 pagina's West-Vlaanderen. Zonder dit
+    /// vinkje bleven het 438 veilingen van alle huizen, wat je ook aanvinkte.
+    /// </summary>
+    public bool UseSiteFilters { get; set; }
 
     /// <summary>Eén veiling in die lijst.</summary>
     public string ItemSelector { get; set; } = "";

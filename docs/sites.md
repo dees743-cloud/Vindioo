@@ -67,10 +67,11 @@ op de site zelf door de pagina's gaat. Een site kan het als haar bestand twee ve
   adres van een veiling komt, bij AlleVeilingen `?page={page}`). De motor leest die lijst met
   zijn gewone paginalus op een afgeleide sitebeschrijving (`SiteDefinition.AuctionListSite`), en
   de kavels van één veiling net zo (`AuctionLotsSite`): die staan in dezelfde kaartjes als de
-  zoekpagina, dus de gewone selectors volstaan. De filters van de site gaan niet mee; die horen
-  bij haar zoekpagina. Het adres van een veiling komt uit de pagina en wordt enkel gevolgd als
-  het bij de site hoort (`SiteUrlCheck.HoortBijSite`); de import kijkt de lijst en een tweede
-  pagina van een veiling na.
+  zoekpagina, dus de gewone selectors volstaan. Met `UseSiteFilters` gelden de filters van de
+  site ook voor de lijst (met `UrlStyle` voor hoe het adres gebouwd wordt); binnen één veiling
+  nooit. Het adres van een veiling komt uit de pagina en wordt enkel gevolgd als het bij de site
+  hoort (`SiteUrlCheck.HoortBijSite`); de import kijkt de lijst en een tweede pagina van een
+  veiling na.
 
 Wat bij AlleVeilingen gemeten werd, op 3 december 2026, zonder zoekwoord:
 
@@ -86,7 +87,8 @@ Wat bij AlleVeilingen gemeten werd, op 3 december 2026, zonder zoekwoord:
 | eindigt eerst (5 december) | `"o":1`: pagina 1 sloot die dag om 19:00, pagina 20 de dag erna om 19:37 (nagekeken op de pagina van het kavel) |
 | prijs (5 december) | `"o":7` begint met schotels en onderleggers, `"o":8` met een landbouwwoning, een appartement en een jacht |
 | veilingen (5 december) | de startpagina ís de lijst: 30 per pagina, 15 pagina's, op sluitingstijd. Elke kaart een `article.card` met `div[title='Aantal kavels']`, `div[title='Einddatum']` en `div[title='Veilinghuis']`. De pagina van één veiling: 0,35 s, 30 kavels per pagina, `?page=2` |
-| foto's (5 december) | veel kavels hebben **op de site zelf** geen foto: in een gewone browser laadden er bij nieuwste 50 van 50, bij eindigt eerst 15 van 60, laagste prijs 10 van 60, hoogste prijs 33 van 60. Ook de grote foto's op de kavelpagina gaven daar 404. Geen fout van de app: WPF leest hun webp gewoon (Microsoft Webp Decoder), en wat de site heeft, toont Vindioo |
+| filters bij de veilingen (5 december) | de lijst filtert met `fa`, hetzelfde blok als `fi` maar `"Type":1`. `"a":["6"]` gaf enkel Vavato (3 pagina's), `"r":["BEWV"]` 4 pagina's; zonder filter 15, pagina 16 geeft 404. Daarom `UrlStyle` Base64Json en `UseSiteFilters`. Vóór die regel bleven het 438 veilingen van alle huizen, wat je ook aanvinkte |
+| foto's (5 december) | veel kavels hebben **op de site zelf** geen foto: in een gewone browser laadden er bij nieuwste 50 van 50, bij eindigt eerst 15 van 60, laagste prijs 10 van 60, hoogste prijs 33 van 60; 2 van de 30 veilingen op de startpagina geven ook in het groot 404. **Maar een deel komt enkel met `br` in `Accept-Encoding`**: bij laagste prijs 3 van 30 zonder, 10 met. WPF vraagt daar niet om, dus de miniaturen komen nu via `FotoLader` (de client van de app) |
 
 **De rem telt elk verzoek, ook pagina 1** die enkel dient om het aantal pagina's te lezen. Met de
 browser (zoals het sitebestand nu staat) is dat 1 + 9 pagina's, zo'n 270 kavels; zonder browser

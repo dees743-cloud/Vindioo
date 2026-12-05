@@ -161,7 +161,7 @@ public class GenericSource : ISearchSource, IBrowsableSource
     {
         request ??= new BrowseRequest();
 
-        if (request.OverVeilingen) return BladerVeilingenAsync(request, maxResults, progress, ct);
+        if (request.OverVeilingen) return BladerVeilingenAsync(request, maxResults, filters, progress, ct);
 
         if (!_def.CanBrowse())
             throw new InvalidOperationException("heeft geen adres om te bladeren (BrowseUrlTemplate in het sitebestand).");
@@ -185,16 +185,18 @@ public class GenericSource : ISearchSource, IBrowsableSource
     /// controlepagina en het tussentijds tonen zoals bij zoeken.
     /// </summary>
     private Task<List<Listing>> BladerVeilingenAsync(BrowseRequest request, int maxResults,
-        IProgress<List<Listing>>? progress, CancellationToken ct)
+        SearchFilters? filters, IProgress<List<Listing>>? progress, CancellationToken ct)
     {
         if (!_def.CanBrowseAuctions())
             throw new InvalidOperationException("heeft geen lijst met veilingen (AuctionList in het sitebestand).");
 
         if (request.Auctions)
         {
+            // De filters gaan mee; of ze in het adres terechtkomen, beslist AuctionListSite
+            // (UseSiteFilters). Zonder dat vinkje heeft de kopie geen filters om in te vullen.
             Services.Log.Write($"{_def.Name}: bladeren door de veilingen");
             return new GenericSource(_def.AuctionListSite(), _def.AuctionList!)
-                .SearchAsync("", maxResults, null, progress, ct);
+                .SearchAsync("", maxResults, filters, progress, ct);
         }
 
         // Het adres komt uit de pagina van de site, niet uit het sitebestand. Enkel volgen als

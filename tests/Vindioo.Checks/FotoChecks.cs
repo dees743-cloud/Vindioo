@@ -600,7 +600,7 @@ public static class FotoChecks
     /// Een foto met ruis erin. Ruis en geen effen vlak, want twee effen stukken zijn byte voor
     /// byte gelijk, en dan is niet te zien of er werkelijk geknipt is.
     /// </summary>
-    private static byte[] Foto(int breedte, int hoogte)
+    internal static byte[] Foto(int breedte, int hoogte)
     {
         var stride = breedte * 3;
         var punten = new byte[stride * hoogte];

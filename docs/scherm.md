@@ -224,6 +224,21 @@ Het scherm is opgebouwd zoals een app op een telefoon, met vier lagen:
      haar naam; terug zet de lijst terug zonder opnieuw op te halen (`_veilingenStand`), tenzij
      ze nog aan het laden was toen je er een opende. De volgorde-knopjes staan er dan niet: de
      site zet haar veilingen op sluitingstijd.
+   - **Welke filters er iets doen, hangt af van wat er staat** (`UpdateFilterAvailability`, 5
+     december 2026). Bij de kavels werken provincie, veilinghuis en prijs (nagemeten: Vindioo
+     toont dezelfde eerste kavels als de site met dat filter). Bij de veilingen werken provincie
+     en veilinghuis (West-Vlaanderen gaf 99 van 438, Vavato 79, allemaal Vavato), maar de prijs
+     niet: een veiling heeft er geen, dus die knop staat uit met uitleg. Binnen één veiling staan
+     provincie en veilinghuis uit; de prijs werkt daar wel. Vroeger stonden die knoppen overal
+     aan, en deden ze bij de veilingen niets.
+   - **Foto's** (5 december 2026). De miniaturen komen via `FotoLader` en niet meer uit een
+     binding op het adres: WPF haalde ze zelf op zonder `Accept-Encoding`, en de beeldserver van
+     AlleVeilingen geeft dan op een deel 404 (zie sites.md). Een vak zonder foto toont "Geen foto
+     op de site" in plaats van leeg te blijven. Een veiling waarvan de foto niet bestaat, krijgt
+     die van het eerste van haar kavels waarvan de foto wél binnenkomt
+     (`DetailFetcher.VeilingFotoAsync`); "Planten, hagen & bomen" had er zo een, "Feestdagen
+     veiling" niet - die toont het merkteken. Het venster van een zoekertje haalt zijn foto's
+     ook via `FotoLader`.
    - **Een nieuwe keuze stopt de lopende lijst** (`BladerOpnieuw`, 5 december 2026). Een andere
      volgorde, nog eens op de site klikken of een filter wijzigen terwijl er nog kavels
      binnenkomen: de vorige beurt stopt en de nieuwe begint, zonder stopknop of wachten. Klik je

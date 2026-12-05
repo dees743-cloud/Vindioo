@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="Vindioo.Controls.PhotoThumbnail"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              x:Name="Root">
 
     <!-- Vast vak, iets vierkanter dan 4:3 zodat er minder wordt weggesneden:
@@ -32,9 +33,23 @@
                      van te zien. Daarom kon dit in het gedeelde vak: de resultatenlijst en de
                      favorieten gebruiken dezelfde miniatuur, en dat blijft zo. -->
                 <Grid>
-                    <!-- UniformToFill vult het vak en snijdt gecentreerd bij. -->
-                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"
-                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <!-- Geen foto: de site gaf er geen, of haar adres gaf een fout. Zonder dit
+                         bleef het vak gewoon leeg, en leek het alsof Vindioo nog laadde of stuk
+                         was (gemeld op 5 december 2026). Bij AlleVeilingen ontbreekt de foto
+                         vaak op de site zelf: bij "eindigt eerst" laadden er in een gewone
+                         browser 15 van 60. Zie Laad. -->
+                    <StackPanel x:Name="GeenFoto" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                Visibility="Collapsed">
+                        <ui:SymbolIcon Symbol="ImageOff24" FontSize="30" Foreground="#9A98A6"
+                                       HorizontalAlignment="Center" />
+                        <TextBlock Text="Geen foto op de site" FontSize="12" Margin="0,6,0,0"
+                                   Foreground="#8A8896" HorizontalAlignment="Center" />
+                    </StackPanel>
+
+                    <!-- UniformToFill vult het vak en snijdt gecentreerd bij. De foto zelf zet
+                         de code erin (Laad), via FotoLader: zie daar waarom niet met een binding
+                         op het adres. -->
+                    <Image x:Name="Foto" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
 
                     <!-- WEG: de foto dooft en er gaat een kruis over. Het dempen hoort erbij -
                          een kruis alleen op een felle foto leest als een versiering, met de foto

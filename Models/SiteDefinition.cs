@@ -168,13 +168,22 @@ public class SiteDefinition
     /// <summary>
     /// Deze site, maar dan als lijst met veilingen: het adres en de selectors uit
     /// <see cref="AuctionList"/>. Zo leest de gewone motor die lijst met zijn gewone paginalus,
-    /// controlepagina's en rem. De filters van de site gaan er niet mee: die horen bij haar
-    /// zoekpagina, en de lijst met veilingen kent ze niet.
+    /// controlepagina's en rem. De filters van de site gaan enkel mee als het sitebestand zegt
+    /// dat de lijst ze kent (<see cref="AuctionListOptions.UseSiteFilters"/>).
     /// </summary>
     public SiteDefinition AuctionListSite()
     {
         var v = AuctionList ?? new AuctionListOptions();
         var kopie = ZonderZoekfilters();
+
+        kopie.UrlStyle = v.UrlStyle;
+
+        // Dezelfde lijsten als het origineel, niet gekopieerd: de kopie leest ze enkel.
+        if (v.UseSiteFilters)
+        {
+            kopie.Filters = Filters;
+            kopie.CustomFilters = CustomFilters;
+        }
 
         kopie.SearchUrlTemplate = v.UrlTemplate;
         kopie.ItemSelector = v.ItemSelector;

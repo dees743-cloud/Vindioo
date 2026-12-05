@@ -132,6 +132,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         InitializeComponent();
 
+        // Een veiling waarvan de foto niet laadt, krijgt die van een van haar kavels.
+        Controls.PhotoThumbnail.FotoMislukt += VeilingFotoMislukt;
+
         // De tabstrip bevat twee soorten dingen: de tabs zelf (gefilterd, zie
         // _tabsView) en achteraan het chipje om sites te kiezen. Een
         // CompositeCollection zet die in EEN rij, zodat het chipje gewoon meeloopt

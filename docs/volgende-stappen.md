@@ -186,9 +186,12 @@ voorlopig enkel AlleVeilingen. Hoe het werkt staat in [scherm.md](scherm.md) (pu
    3 december niet meer op `NeedsBrowser`: gemeten was het niet nodig (75 tot 414 ms per pagina
    zonder). Met de browser zijn het 10 verzoeken van zo'n 5 s en 270 kavels; zonder 20 en 570.
 5. **De veilingen zelf tonen** - gebouwd op 5 december 2026 (*Toon: Veilingen*, zie
-   [scherm.md](scherm.md) en `AuctionList` in [sites.md](sites.md)). Nog open: de filters van de
-   site (provincie, veilinghuis) werken niet op de lijst met veilingen, en een veiling kan je
-   niet bewaren of opvolgen. Wat er die dag gevraagd en gemeten werd: eerst de lijst met veilingen
+   [scherm.md](scherm.md) en `AuctionList` in [sites.md](sites.md)); de filters van de site
+   werken er sinds diezelfde dag ook op (`UseSiteFilters`). Nog open: een veiling kan je niet
+   bewaren of opvolgen, en de veilingen kennen geen eigen volgorde (de site kan op einddatum,
+   startdatum en aantal kavels: `"o"` 1, 3, 7 en 8 in `fa`). Ook nog open: de prijsindicatie, de
+   partijprijs en de AI-controle tonen hun foto nog via WPF (`new BitmapImage(new Uri(...))`) en
+   missen dus dezelfde foto's als de kaarten vóór `FotoLader`. Wat er die dag gevraagd en gemeten werd: eerst de lijst met veilingen
    ("Magazijninventaris…, Vavato, 133 kavels, eindigt 7/12 15:00"), en na een klik hun kavels.
    Gemeten die dag: de startpagina van AlleVeilingen ís die lijst - 30 per pagina, 15 pagina's
    (de laatste 18), dus zo'n 440, al op sluitingstijd gesorteerd (van die dag 19:00 tot 4

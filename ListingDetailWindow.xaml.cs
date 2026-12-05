@@ -14,6 +14,26 @@ public class FotoView : ObservableObject
 {
     public string Url { get; init; } = "";
 
+    private BitmapSource? _beeld;
+
+    /// <summary>
+    /// De foto zelf, op volle grootte, via <see cref="FotoLader"/>: niet het adres aan WPF
+    /// geven, want dan mist hij bij AlleVeilingen een deel van de foto's (zie daar). Null zolang
+    /// hij laadt, en ook als er geen foto is.
+    /// </summary>
+    public BitmapSource? Beeld
+    {
+        get => _beeld;
+        private set => SetProperty(ref _beeld, value);
+    }
+
+    private Task? _laden;
+
+    /// <summary>De foto ophalen, één keer; wie later vraagt, wacht op dezelfde beurt.</summary>
+    public Task LaadAsync() => _laden ??= LaadIntern();
+
+    private async Task LaadIntern() => Beeld = await FotoLader.LaadAsync(Url);
+
     private bool _isActief;
     public bool IsActief
     {
@@ -116,7 +136,9 @@ public partial class ListingDetailWindow : Wpf.Ui.Controls.FluentWindow
 
         if (!string.IsNullOrWhiteSpace(_listing.LargeImage))
         {
-            _fotos.Add(new FotoView { Url = _listing.LargeImage });
+            var eerste = new FotoView { Url = _listing.LargeImage };
+            _ = eerste.LaadAsync();
+            _fotos.Add(eerste);
             ZetGroot(_fotos[0]);
         }
     }
@@ -217,7 +239,12 @@ public partial class ListingDetailWindow : Wpf.Ui.Controls.FluentWindow
         _fotos.Clear();
         foreach (var url in vanDePagina)
             if (!_fotos.Any(f => string.Equals(f.Url, url, StringComparison.OrdinalIgnoreCase)))
-                _fotos.Add(new FotoView { Url = url });
+            {
+                // Meteen ophalen: de rij miniaturen toont ze zodra ze er zijn.
+                var foto = new FotoView { Url = url };
+                _ = foto.LaadAsync();
+                _fotos.Add(foto);
+            }
 
         if (_fotos.Count == 0) return;
 
@@ -302,16 +329,34 @@ public partial class ListingDetailWindow : Wpf.Ui.Controls.FluentWindow
     {
         foreach (var f in _fotos) f.IsActief = ReferenceEquals(f, foto);
 
+        BigPhoto.Source = foto.Beeld;
+        if (foto.Beeld is null && !string.IsNullOrWhiteSpace(foto.Url)) _ = ToonZodraBinnen(foto);
+    }
+
+    /// <summary>
+    /// Een foto die nog laadt: groot zetten zodra ze er is, als ze dan nog de gekozen is - en ook
+    /// in de vergroting, als die op deze foto staat.
+    /// </summary>
+    private async Task ToonZodraBinnen(FotoView foto)
+    {
         try
         {
-            BigPhoto.Source = string.IsNullOrWhiteSpace(foto.Url)
-                ? null
-                : new BitmapImage(new Uri(foto.Url));
+            await foto.LaadAsync();
         }
         catch (Exception ex)
         {
-            BigPhoto.Source = null;
             Log.Write($"detailvenster: foto niet te tonen - {ex.Message}");
+            return;
+        }
+
+        if (!foto.IsActief || foto.Beeld is null) return;
+
+        BigPhoto.Source = foto.Beeld;
+
+        if (_zoomPlaats >= 0 && _zoomPlaats < _fotos.Count && ReferenceEquals(_fotos[_zoomPlaats], foto))
+        {
+            ZoomPhoto.Source = foto.Beeld;
+            ZetZoomTekst(foto.Beeld);
         }
     }
 
@@ -351,30 +396,21 @@ public partial class ListingDetailWindow : Wpf.Ui.Controls.FluentWindow
         ZoomVorige.Visibility = _zoomPlaats > 0 ? Visibility.Visible : Visibility.Hidden;
         ZoomVolgende.Visibility = _zoomPlaats < _fotos.Count - 1 ? Visibility.Visible : Visibility.Hidden;
 
-        ZetZoomTekst(BigPhoto.Source as BitmapImage);
+        ZetZoomTekst(BigPhoto.Source as BitmapSource);
     }
 
     /// <summary>
     /// Hoeveel beeldpunten de foto werkelijk heeft: dan weet je meteen of de site meer te bieden
     /// had.
     ///
-    /// Bij het bladeren is die foto nog niet binnen - een <see cref="BitmapImage"/> van een
-    /// webadres haalt zichzelf op de achtergrond op, en dan staat het formaat nog op nul. Daarom
-    /// wordt de tekst ook nog eens gezet zodra ze er is; zonder dat stond er bij elke volgende
-    /// foto enkel "Klik of Esc om te sluiten".
+    /// Bij het bladeren kan die foto nog niet binnen zijn; dan zet <see cref="ToonZodraBinnen"/>
+    /// de tekst nog eens zodra ze er is. Zonder dat stond er bij elke volgende foto enkel "Klik
+    /// of Esc om te sluiten".
     /// </summary>
-    private void ZetZoomTekst(BitmapImage? beeld)
-    {
-        Zet();
-
-        if (beeld is { IsDownloading: true })
-            beeld.DownloadCompleted += (_, _) => Zet();
-
-        void Zet() =>
-            ZoomHint.Text = beeld is { PixelWidth: > 0 }
-                ? $"{beeld.PixelWidth} × {beeld.PixelHeight} beeldpunten — klik of Esc om te sluiten"
-                : "Klik of Esc om te sluiten";
-    }
+    private void ZetZoomTekst(BitmapSource? beeld) =>
+        ZoomHint.Text = beeld is { PixelWidth: > 0 }
+            ? $"{beeld.PixelWidth} × {beeld.PixelHeight} beeldpunten — klik of Esc om te sluiten"
+            : "Klik of Esc om te sluiten";
 
     private void ZoomVorige_Click(object sender, RoutedEventArgs e) => ToonZoom(_zoomPlaats - 1);
 

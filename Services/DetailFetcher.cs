@@ -63,6 +63,70 @@ public static class DetailFetcher
     /// </summary>
     private static HttpClient MaakClient() => HttpFactory.MaakClient(TimeSpan.FromSeconds(10));
 
+    // ---------- een foto voor een veiling zonder foto ----------
+
+    /// <summary>Twee tegelijk: dit is een extraatje voor wat er in beeld staat.</summary>
+    private static readonly SemaphoreSlim FotoPoort = new(2);
+
+    /// <summary>
+    /// Een foto voor een veiling waarvan de foto niet laadt: die van het eerste kavel van die
+    /// veiling waarvan de foto wél binnenkomt. Null als er geen is, of als de site niet
+    /// rechtstreeks antwoordt (via de browser of de brug is dat te duur voor een foto).
+    ///
+    /// <para><b>Waarom.</b> AlleVeilingen geeft bij een veiling de foto van een van haar
+    /// kavels, en die bestaat soms niet: gemeten op 5 december 2026 gaven 2 van de 30
+    /// veilingen op de startpagina een 404, ook in een gewone browser en ook in het groot.
+    /// Bij "Planten, hagen &amp; bomen" laadden op haar eigen pagina wel 13 van de 30
+    /// kavelfoto's - en een van die foto's zegt meer dan een leeg vak.</para>
+    ///
+    /// <para>Eén pagina kavels (één verzoek), en daarvan hoogstens twaalf foto's nagekeken met
+    /// enkel hun kopregels, tot er een is die bestaat.</para>
+    /// </summary>
+    public static async Task<string?> VeilingFotoAsync(Listing veiling, SiteDefinition def, CancellationToken ct = default)
+    {
+        if (!veiling.IsAuctionGroup || !def.CanBrowseAuctions() || !def.AnswersDirectly()) return null;
+        if (!SiteUrlCheck.HoortBijSite(veiling.Url, def)) return null;
+
+        await FotoPoort.WaitAsync(ct);
+        try
+        {
+            var kavels = await new GenericSource(def.AuctionLotsSite(veiling.Url)).SearchAsync("", 30, null, null, ct);
+
+            foreach (var foto in kavels.Select(k => k.Thumbnail)
+                                       .Where(f => f.Length > 0 && f != veiling.Thumbnail && IsWebadres(f))
+                                       .Distinct().Take(12))
+            {
+                if (await BestaatAsync(foto, ct)) return foto;
+            }
+
+            return null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Write($"veilingfoto voor '{veiling.Title}' mislukt - {ex.Message}");
+            return null;
+        }
+        finally
+        {
+            FotoPoort.Release();
+        }
+    }
+
+    /// <summary>Komt er op dit adres een afbeelding binnen? Enkel de kopregels, niet de foto zelf.</summary>
+    private static async Task<bool> BestaatAsync(string url, CancellationToken ct)
+    {
+        try
+        {
+            using var antwoord = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+            return antwoord.IsSuccessStatusCode &&
+                   antwoord.Content.Headers.ContentType?.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
+        }
+        catch (HttpRequestException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// Vult de sluitingsdatum aan van de zoekertjes die meegegeven worden, voor zover hun
     /// site er een selector voor heeft en ze die datum nog niet hebben. Werkt door tot alles

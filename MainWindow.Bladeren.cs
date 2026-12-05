@@ -151,6 +151,9 @@ public partial class MainWindow
         BrowseAuctionTitle.Text = inVeiling ? $"{_bladerVeiling!.Title} · {_bladerVeiling.LotCountText}" : "";
 
         VulBladerVolgordes();
+
+        // Welke filters er iets doen, hangt af van kavels, veilingen of één veiling.
+        UpdateFilterAvailability();
     }
 
     private void BrowseShow_Click(object sender, RoutedEventArgs e)
@@ -175,6 +178,42 @@ public partial class MainWindow
         _veilingenStand = _stoppen is null ? NeemStand() : null;
         _bladerVeiling = veiling;
         BladerOpnieuw(_bladerTab);
+    }
+
+    /// <summary>Veilingen waarvoor al een andere foto gezocht is: één keer per veiling, ook als het niets gaf.</summary>
+    private readonly HashSet<string> _veilingFotoGezocht = new();
+
+    /// <summary>
+    /// De foto van een veiling laadde niet (<see cref="Controls.PhotoThumbnail.FotoMislukt"/>).
+    /// Dan die van een van haar kavels, als er een is die wel laadt; anders blijft het
+    /// merkteken "Geen foto op de site" staan. Enkel voor veilingen: bij een kavel is er
+    /// geen andere foto om te nemen.
+    /// </summary>
+    private async void VeilingFotoMislukt(Listing veiling)
+    {
+        if (!veiling.IsAuctionGroup || !_veilingFotoGezocht.Add(veiling.Key)) return;
+
+        var def = _store.Sites.FirstOrDefault(s => string.Equals(s.Name, veiling.Source, StringComparison.OrdinalIgnoreCase));
+        if (def is null) return;
+
+        try
+        {
+            var foto = await DetailFetcher.VeilingFotoAsync(veiling, def);
+
+            if (foto is null)
+            {
+                Log.Write($"veilingfoto: '{veiling.Title}' heeft geen foto, ook niet bij haar kavels");
+                return;
+            }
+
+            veiling.VervangFoto(foto);
+            Log.Write($"veilingfoto: '{veiling.Title}' kreeg de foto van een van haar kavels");
+        }
+        catch (Exception ex)
+        {
+            // Vanuit een gebeurtenis (async void): een fout hier mag het scherm niet laten vallen.
+            Log.Write($"veilingfoto: '{veiling.Title}' - {ex.Message}");
+        }
     }
 
     /// <summary>Terug naar de lijst met veilingen. Loopt de lijst van de veiling nog, dan stopt die eerst.</summary>
@@ -425,6 +464,9 @@ public partial class MainWindow
         UpdateChooserLabel();
         UpdateTabFrame();
         UpdateEmptyHints();
+
+        // Bij Zoeken gelden de filterknoppen weer gewoon; bij Bladeren hangt het af van wat er staat.
+        UpdateFilterAvailability();
         return true;
     }
 

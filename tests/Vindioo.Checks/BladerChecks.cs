@@ -308,6 +308,90 @@ public static class BladerChecks
             }
         }
 
+        Check.Groep("Bladeren: de filters van de site bij de veilingen");
+        using (var site = new Proefsite())
+        {
+            site.Antwoord = VeilingenOfKavels;
+            var def = VeilingSite(site);
+            def.CustomFilters.Add(new CustomFilter { Key = "r", Label = "Provincie", Kind = CustomFilterKind.Choice, Fragment = "&r={value}" });
+            def.AuctionList!.UrlTemplate = $"http://127.0.0.1:{site.Poort}/veilingen?page={{page}}{{filters}}";
+
+            var filters = new SearchFilters();
+            filters.Custom["r"] = "BEWV";
+
+            // Zonder UseSiteFilters: de lijst kent de filters niet, ze gaan er niet in.
+            await new GenericSource(def).BrowseAsync(500, filters, request: new BrowseRequest { Auctions = true });
+            Check.Dat(site.Koppen.Count > 0 && site.Koppen.All(k => !k.Contains("r=BEWV")),
+                "zonder UseSiteFilters gaat een provincie niet mee naar de lijst met veilingen");
+
+            // Met: elk verzoek met de provincie, zoals AlleVeilingen met "fa" (5 december 2026).
+            site.Koppen.Clear();
+            def.AuctionList.UseSiteFilters = true;
+            await new GenericSource(def).BrowseAsync(500, filters, request: new BrowseRequest { Auctions = true });
+            Check.Dat(site.Koppen.Count > 0 && site.Koppen.All(k => k.Contains("/veilingen?page=") && k.Contains("&r=BEWV")),
+                $"met UseSiteFilters gaat de provincie mee, op elke pagina ({site.Koppen.Count} verzoeken)");
+
+            // De kavels van één veiling: daar gelden de filters van de site niet.
+            site.Koppen.Clear();
+            await new GenericSource(def).BrowseAsync(500, filters,
+                request: new BrowseRequest { AuctionUrl = $"http://127.0.0.1:{site.Poort}/veiling/11/magazijn" });
+            Check.Dat(site.Koppen.Count > 0 && site.Koppen.All(k => !k.Contains("r=BEWV")),
+                "binnen één veiling gaat de provincie niet mee");
+        }
+
+        Check.Groep("Foto's: een veiling zonder foto krijgt die van een kavel");
+        using (var site = new Proefsite())
+        {
+            site.Antwoord = VeilingenOfKavels;
+            var def = VeilingSite(site);
+
+            // Enkel de derde kavelfoto bestaat; de rest geeft een HTML-pagina, zoals een 404 van een CDN.
+            site.Fotos["/f/k1-2.jpg"] = FotoChecks.Foto(60, 40);
+
+            var veiling = (await new GenericSource(def).BrowseAsync(500, request: new BrowseRequest { Auctions = true })).First();
+            var foto = await Vindioo.Services.DetailFetcher.VeilingFotoAsync(veiling, def);
+            Check.Dat(foto == $"http://127.0.0.1:{site.Poort}/f/k1-2.jpg",
+                $"de eerste kavelfoto die echt een foto is, niet de eerste in de lijst ({foto})");
+
+            var kavel = new Listing { Source = def.Name, Title = "Een kavel", Url = veiling.Url };
+            Check.Dat(await Vindioo.Services.DetailFetcher.VeilingFotoAsync(kavel, def) is null,
+                "een gewone kavel krijgt geen andere foto: er is geen andere om te nemen");
+
+            var elders = new Listing { Source = def.Name, Title = "Elders", IsAuctionGroup = true, Url = "https://elders.example/veiling/1" };
+            Check.Dat(await Vindioo.Services.DetailFetcher.VeilingFotoAsync(elders, def) is null,
+                "een veiling op een andere site wordt niet opgevraagd");
+
+            veiling.VervangFoto(foto!);
+            Check.Dat(veiling.Thumbnail == foto && veiling.LargeImage == foto,
+                "VervangFoto zet ze vooraan, en de grote versie van de oude foto valt weg");
+        }
+
+        Check.Groep("Foto's: de fotolader");
+        {
+            var groot = Vindioo.Services.FotoLader.Pak(FotoChecks.Foto(1000, 800), 480);
+            var klein = Vindioo.Services.FotoLader.Pak(FotoChecks.Foto(200, 150), 480);
+            Check.Dat(groot?.PixelWidth == 480 && klein?.PixelWidth == 200,
+                $"verkleind tot de gevraagde breedte, maar nooit vergroot ({groot?.PixelWidth}, {klein?.PixelWidth})");
+            Check.Dat(Vindioo.Services.FotoLader.Pak(Encoding.UTF8.GetBytes("<html>404</html>"), 480) is null,
+                "een HTML-pagina in plaats van een foto geeft geen foto, geen fout");
+
+            using var site = new Proefsite();
+            site.Fotos["/f/x.jpg"] = FotoChecks.Foto(60, 40);
+            Check.Dat(await Vindioo.Services.FotoLader.LaadAsync($"http://127.0.0.1:{site.Poort}/f/x.jpg") is null && site.Koppen.Count == 0,
+                "een foto op een adres van je eigen netwerk wordt niet opgevraagd");
+            Check.Dat(await Vindioo.Services.FotoLader.LaadAsync("ftp://voorbeeld.be/x.jpg") is null &&
+                      await Vindioo.Services.FotoLader.LaadAsync("geen adres") is null,
+                "enkel http en https");
+
+            // De client vraagt om br: zonder gaf de beeldserver van AlleVeilingen 404 op een deel
+            // van zijn foto's (3 van 30 tegenover 10 van 30, 5 december 2026).
+            using var client = Vindioo.Services.HttpFactory.MaakClient(TimeSpan.FromSeconds(10));
+            using (await client.GetAsync($"http://127.0.0.1:{site.Poort}/f/x.jpg")) { }
+            var kop = site.Koppen.LastOrDefault() ?? "";
+            var codering = kop.Split("\r\n").FirstOrDefault(r => r.StartsWith("Accept-Encoding:", StringComparison.OrdinalIgnoreCase)) ?? "";
+            Check.Dat(codering.Contains("br"), $"de client van de app vraagt om br, zoals een browser ({codering})");
+        }
+
         Check.Groep("Bladeren: een site die het niet kan");
         {
             var geen = new SiteDefinition { Name = "Gewoon", SearchUrlTemplate = "http://127.0.0.1:1/s?q={query}" };
@@ -338,6 +422,7 @@ public static class BladerChecks
     private static SiteDefinition VeilingSite(Proefsite site)
     {
         var def = site.Site("Veilingen");
+        def.ImageSelector = "img.i@src";
         def.AuctionList = new AuctionListOptions
         {
             UrlTemplate = $"http://127.0.0.1:{site.Poort}/veilingen?page={{page}}",
@@ -390,7 +475,8 @@ public static class BladerChecks
         {
             var aantal = pagina switch { 1 => 12, 2 => 5, _ => 0 };
             for (var i = 0; i < aantal; i++)
-                html.Append($"<div class='item'><a class='t' href='/kavel/11-{pagina}-{i}'>Kavel 11-{pagina}-{i}</a>" +
+                html.Append($"<div class='item'><img class='i' src='/f/k{pagina}-{i}.jpg'>" +
+                            $"<a class='t' href='/kavel/11-{pagina}-{i}'>Kavel 11-{pagina}-{i}</a>" +
                             $"<span class='p'>€ {i + 1}</span></div>");
         }
         else
