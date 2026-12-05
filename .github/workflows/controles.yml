@@ -1,6 +1,6 @@
 # De controles draaien bij elke push, in plaats van enkel wanneer iemand eraan denkt.
 #
-# Dat laatste was het punt: er zijn er hier intussen 831 (lokaal 836 - deze runner staat op UTC
+# Dat laatste was het punt: er zijn er hier intussen 901 (lokaal 906 - deze runner staat op UTC
 # en kent de overgang naar de wintertijd niet, dus vijf tijdzonecontroles slaan over), ze
 # draaien in ongeveer een minuut, en ze
 # vinden precies het soort fout dat je zelf niet ziet - een site die stil niets meer teruggeeft,
