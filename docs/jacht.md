@@ -6,7 +6,7 @@ retro-pc's. Alles staat in `Services/RetroPc.cs`; de knop is `HuntButton_Click`.
 
 ## Twee helften
 
-1. **Breed zoeken** (`Terms`). Dertien tot vijftien zoekwoorden, in de taal van de site (`.fr`, `.de`, anders
+1. **Breed zoeken** (`Terms`). Vijftien tot zeventien zoekwoorden, in de taal van de site (`.fr`, `.de`, anders
    Nederlands). Ook vage, want wie een doos oude kaarten verkoopt, weet niet wat erin zit.
 2. **Streng oordelen** (`Judge`). Vaste regels op titel en beschrijving, geen AI. De volgorde telt:
    eerst wat het zeker niet is, dan wat het zeker wel is, dan de vage titels.
@@ -76,6 +76,20 @@ ook bij een kaart horen: koeler, kabel, driver-cd. Die telt als het verkochte wa
 stuk staat, bij "voor"/"für"/"pour", of wanneer niets op de kaart zelf wijst (`Card`: het geheugen,
 of het woord kaart). Wat na "met" of "+" komt, telt niet. Op 3102 echte titels haalde dat dertien valse
 koopjes weg en geen enkele kaart. Een oude valse treffer verliest zijn label bij de volgende beurt.
+
+**De foto lezen als titel en beschrijving zwijgen** (`RetroPhoto`, 27 december 2026). Het model op je
+eigen pc (Ollama, zie [ai-foto.md](ai-foto.md)) leest de namen van hoogstens vier foto's, en de
+gewone regels zoeken daar een gewild stuk in. Het model oordeelt niet zelf. Gemeten op 56 bekende
+kaarten: "MODEL: CT4390" las het foutloos, maar elke keer noemde het de kaart "van later", en een
+Voodoo 1 heette twee keer een netwerkkaart. Enkel een vage titel zonder typenummer komt in aanmerking
+(`WorthPhoto`), acht per beurt en elk één keer; 2 seconden per foto, en zo'n 50 seconden per beurt
+tot de achterstand weg is. Oogst op 3280 zoekertjes: 73 keken het waard, 34 daarvan met een prijs
+tot € 60, en één koopje - een "Soundkarte Sound Blaster" van € 20 die een Audigy 2 ZS is. Staat
+Ollama uit, dan wacht het zoekertje; bij een spel op volledig scherm slaat de beurt dit over.
+
+**"Creative" als zoekwoord** kwam van de eigenaar. Los gaf het op kleinanzeigen nul bruikbare van de
+25 en op Vinted twee van de 100: luidsprekers, stempels en naaimachines. "Creative ct" (hun
+modelnummers) gaf er op kleinanzeigen 19 van de 25, "creative isa" op Vinted 24 van de 100.
 
 **eBay geeft geen beschrijving**: het sitebestand heeft geen `DetailDescriptionSelector`, dus daar
 beslist de titel alleen.

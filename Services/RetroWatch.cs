@@ -50,6 +50,9 @@ public static class RetroWatch
     /// <summary>Zo staat in <c>readpages</c> dat de beschrijving de titel tegensprak.</summary>
     private const string Denied = "-";
 
+    /// <summary>En zo dat ook de foto's bekeken zijn en niets opleverden.</summary>
+    private const string PhotoRead = "foto";
+
     /// <summary>Boven dit bedrag is een kaart met een vage titel geen pagina waard.</summary>
     public const decimal VagueMaximum = 60;
 
@@ -87,7 +90,7 @@ public static class RetroWatch
                 // Een strengere regel haalt ook weg wat er vroeger doorglipte.
                 var blijft = RetroValue.Recognise(listing.Title) is not null || RetroValue.IsComputerSet(listing.Title) ||
                              RetroGames.Recognise(listing.Title, listing.Description) is not null ||
-                             eerder.Contains(": winkel ±") || gelezen.GetValueOrDefault(listing.Key, "") is not ("" or Denied);
+                             eerder.Contains(": winkel ±") || RetroValue.Products.Any(p => p.Name == gelezen.GetValueOrDefault(listing.Key));
 
                 listing.BargainText = blijft ? eerder : "";
                 if (!blijft) history.RemoveBargain(listing.Key);
@@ -97,6 +100,11 @@ public static class RetroWatch
             if (RetroValue.Recognise(listing.Title) is { } product)
             {
                 stukken.Add((listing, product));
+            }
+            // Een vorige beurt al van de foto of uit de beschrijving gelezen.
+            else if (RetroValue.Products.FirstOrDefault(p => p.Name == gelezen.GetValueOrDefault(listing.Key)) is { } bewaardStuk)
+            {
+                stukken.Add((listing, bewaardStuk));
             }
             else if (RetroPc.EveryTurn.Contains(listing.HuntTerm) && RetroValue.IsVague(listing.Title) &&
                      RetroValue.HasPrice(listing, Site(listing)) && listing.Price <= VagueMaximum)
@@ -151,6 +159,34 @@ public static class RetroWatch
 
                 listing.BargainText = $"set computers voor {PriceRange.Euro(listing.Price!.Value)}";
                 gevonden.Add(listing);
+            }
+        }
+
+        // Zegt ook de beschrijving niet welke kaart het is, dan staat het misschien op de foto. Als
+        // laatste, want dit duurt het langst. Niet terwijl er een spel op volledig scherm draait.
+        var vanFoto = new HashSet<string>();
+        if (!RetroPhoto.ScreenIsBusy())
+        {
+            var kijken = outcome.All
+                .Where(l => !bekend.ContainsKey(l.Key) && !l.IsBargain && RetroValue.WorthPhoto(l.Title) &&
+                            gelezen.GetValueOrDefault(l.Key, "") == "" && RetroValue.RecogniseDescription(l.Description) is null &&
+                            stukken.All(s => s.Listing.Key != l.Key) &&
+                            (RetroValue.HasPrice(l, Site(l)) ? l.Price <= VagueMaximum
+                                                             : nieuw.Contains(l.Key) && !RetroValue.IsAuction(l, Site(l))))
+                .OrderBy(l => l.Price ?? decimal.MaxValue).Take(RetroPhoto.ListingsPerTurn).ToList();
+
+            foreach (var listing in kijken)
+            {
+                // Ollama staat uit: dan de rest ook niet proberen.
+                if (await RetroPhoto.ReadAsync(listing, sites, ct) is not { } namen) break;
+
+                var stuk = RetroValue.RecognisePhoto(namen);
+                history.AddReadPage(listing.Key, stuk?.Name ?? PhotoRead);
+                if (stuk is null) continue;
+
+                Log.Write($"retro-koopjes: '{listing.Title.Trim()}' is volgens de foto een {stuk.Name}");
+                stukken.Add((listing, stuk));
+                vanFoto.Add(listing.Key);
             }
         }
 
@@ -217,6 +253,7 @@ public static class RetroWatch
                     continue;
                 }
 
+                if (vanFoto.Contains(listing.Key)) listing.BargainText += " (gelezen op de foto)";
                 gevonden.Add(listing);
             }
         }

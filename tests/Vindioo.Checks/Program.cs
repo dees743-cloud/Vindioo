@@ -27,6 +27,8 @@ using Vindioo.Services;
 var data = Path.Combine(Path.GetTempPath(), "vindioo-checks", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
 Directory.CreateDirectory(data);
 Environment.SetEnvironmentVariable("VINDIOO_DATA", data);
+// En ook niet aan de grafische kaart: een proef zegt zelf wat er op de foto staat.
+Vindioo.Services.RetroPhoto.VoorControles = _ => Task.FromResult<IReadOnlyList<string>?>(null);
 
 if (!string.Equals(AppPaths.Folder, data, StringComparison.OrdinalIgnoreCase))
 {

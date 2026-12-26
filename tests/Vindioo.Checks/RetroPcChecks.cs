@@ -182,6 +182,7 @@ public static class RetroPcChecks
     {
         // ---------------------------------------------------------------------------
         Check.Groep("Retro-pc: een trage site, waar een beurt maar enkele zoekwoorden krijgt");
+        RetroPhoto.VoorControles = _ => Task.FromResult<IReadOnlyList<string>?>(null);
 
         using var site = new Proefsite();
         var paginas = 0;
@@ -292,6 +293,16 @@ public static class RetroPcChecks
         Check.Dat(gemist.Count == 0, $"en {weleenkaart.Length} kaarten mét zo'n extra blijven kaarten ({string.Join(" / ", gemist)})");
         Check.Dat(RetroPc.WithoutScreenReaderTail("Creative AWE64 Value ISANieuw venster of tabblad") == "Creative AWE64 Value ISA",
             "de tekst voor schermlezers van eBay staat niet meer achter de titel");
+
+        Check.Dat(RetroValue.WorthPhoto("Soundkarte Sound Blaster") && RetroValue.WorthPhoto("Partij 15 retro PC kaarten: Videokaarten, Sound Blaster, PCI") &&
+                  !RetroValue.WorthPhoto("Creative Labs Sound Blaster Live! (CT4670)") && !RetroValue.WorthPhoto("Oude laptop"), "enkel een vage titel is een blik op de foto waard");
+        Check.Dat(RetroValue.RecognisePhoto(new[] { "Sound Blaster", "Audigy 2 ZS" })?.Name == "Sound Blaster Audigy 2 ZS" &&
+                  RetroValue.RecognisePhoto(new[] { "Audigy 2 ZS Notebook", "Sound Blaster Audigy 2 ZS" }) is null && RetroValue.RecognisePhoto(new[] { "OPTi" }) is null,
+            "van de foto telt enkel wat erop staat, en een kaart voor een laptop niet");
+        string[] creative = { "Creative Labs CT 4750 - Retro Soundkarte", "Creative Wave Blaster CT1910 MIDI Wave-Table Board", "Creative 3D Blaster VLB", "Creative Sound Blaster 32 PnP CT3670" };
+        string[] modern = { "Creative Pebble V3", "Creative Labs Stage Air V2 Zwart", "Creative stamping 83", "Wacom Intuos Creative Pen Tablet", "Webcam Creative Live! Cam Sync V3", "Creative Inspire T10 luidsprekers" };
+        Check.Dat(creative.All(t => RetroPc.Judge(t) is not null) && modern.All(t => RetroPc.Judge(t) is null) && RetroPc.Terms(new SiteDefinition()).Contains("creative ct"),
+            $"oude kaarten van Creative blijven, moderne spullen niet ({string.Join(" / ", creative.Where(t => RetroPc.Judge(t) is null).Concat(modern.Where(t => RetroPc.Judge(t) is not null)))})");
 
         string[] geenLot = { "Lot ordinateurs et imprimantes pour pièces", "Lot chargeurs ordinateurs", "Lot ordinateurs, tablettes et liseuse pour pièces",
             "LOT 40 BATTERIES POUR PC ET ORDINATEURS PORTABLES", "Vintage affiche limited edition 50 pcs" };
@@ -451,6 +462,24 @@ public static class RetroPcChecks
         await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
         Check.Dat(houder.BargainText == "" && !history.GetBargains().ContainsKey(houder.Key) && history.GetBargains().ContainsKey(goedkoop.Key),
             "een oude valse treffer verliest zijn label, een echte houdt het");
+
+        // De titel en de beschrijving zeggen niets, de foto wel.
+        var foto = L("21", "Oude geluidskaart", 10);
+        var leeg = L("22", "Vintage geluidskaart", 11);
+        var gekeken = 0;
+        uitkomst.All.AddRange(new[] { foto, leeg });
+        RetroPhoto.VoorControles = _ => Task.FromResult<IReadOnlyList<string>?>(null);
+        await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
+        Check.Dat(foto.BargainText == "" && !history.GetReadPages().ContainsKey(foto.Key), "staat Ollama uit, dan komt de foto een volgende beurt opnieuw aan bod");
+        if (!RetroPhoto.ScreenIsBusy())
+        {
+            RetroPhoto.VoorControles = l => { gekeken++; return Task.FromResult<IReadOnlyList<string>?>(l == foto ? new[] { "CREATIVE", "MODEL: CT4390" } : new[] { "OPTi" }); };
+            await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
+            await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
+            Check.Dat(foto.BargainText.StartsWith("Sound Blaster AWE64 Gold") && foto.BargainText.EndsWith("(gelezen op de foto)") && leeg.BargainText == "",
+                $"een AWE64 Gold herkend aan het typenummer op de foto ({foto.BargainText})");
+            Check.Dat(gekeken == 2, $"elk zoekertje wordt maar één keer bekeken ({gekeken})");
+        }
 
         var z2 = new SavedSearch { Query = "x" };
         z2.Id = history.Add(z2);

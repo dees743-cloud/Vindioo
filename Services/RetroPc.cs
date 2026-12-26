@@ -42,8 +42,11 @@ public static class RetroPc
     /// <summary>Zo lang blijft staan wat een trage site met een ander zoekwoord vond: ruim een hele ronde.</summary>
     public static readonly TimeSpan KeepFor = TimeSpan.FromHours(24);
 
+    // Creative is het merk achter de Sound Blasters, maar los geeft dat woord bijna enkel moderne
+    // luidsprekers en knutselspullen. Hun oude kaarten heten CT en een nummer: "creative ct" gaf op
+    // 27 december 2026 negentien keer raak op 25 bij kleinanzeigen, "creative" nul keer.
     private static readonly string[] Everywhere =
-        { "awe64", "sound blaster", "3dfx", "486", "pentium", "ms-dos", "windows 98", RetroGames.SearchTerm };
+        { "awe64", "sound blaster", "3dfx", "creative ct", "creative isa", "486", "pentium", "ms-dos", "windows 98", RetroGames.SearchTerm };
 
     private static readonly string[] Dutch =
         { "isa kaart", "agp", "retro pc", "oude computer", "vintage computer", "partij computers", "lot computers" };
@@ -204,9 +207,9 @@ public static class RetroPc
         ("geluidskaart uit de ISA-tijd", R(
             @"\b(awe ?-?(32|64)\w*|aw64|sound ?blaster ?(1\.\d|2(\.0)?|16|32|pro|vibra|awe\w*|live|audigy\w*(?! (labs )?fx)|pci|isa)\b(?! studio)|vibra ?16\w*|" +
             @"gravis ultra\w*|ultrasound (max|pnp|ace)|ad-?lib (gold|\w*kaart|card|isa|music)|pro ?audio ?spectrum|opl ?[23]|" +
-            @"ess ?(audiodrive|18[68]\d)|mt-?32|sc-?55\w*|lapc-?i?|wave ?blaster|aureal|monster sound)\b")),
+            @"ess ?(audiodrive|18[68]\d)|mt-?32|sc-?55\w*|lapc-?i?|wave ?blaster|creative (labs )?ct-?\d{4}|aureal|monster sound)\b")),
         ("3D-kaart uit de jaren 90", R(
-            @"\b(3dfx|vo+doo ?[1-5]|voodoo (banshee|rush|graphics)|riva ?(128|tnt)\w*|tnt ?2|geforce ?(256|2|3|4)\b( ?(mx|ti)\w*)?|" +
+            @"\b(3dfx|(3d|video) ?blaster|vo+doo ?[1-5]|voodoo (banshee|rush|graphics)|riva ?(128|tnt)\w*|tnt ?2|geforce ?(256|2|3|4)\b( ?(mx|ti)\w*)?|" +
             @"matrox (mystique|millennium|g\d+)|s3 (trio|virge|savage|vision)\w*|trio ?64\w*|tseng|et ?[46]000\w*|cirrus logic|ati (rage|mach|wonder)\w*)\b")),
         ("ISA-, VLB- of AGP-hardware", R(
             @"\b((8|16)[- ]?bits? isa|isa[- ]?(bus|kaart|card|karte|slot\w*|vga)|vlb|vesa local bus|agp)\b")),

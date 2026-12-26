@@ -34,10 +34,12 @@ public static class RetroValue
         new("3dfx Voodoo Rush", "voodoo rush", R(@"\bvoodoo rush\b"), Top: true),
         new("Gravis Ultrasound", "gravis ultrasound", R(@"\bgravis ultra ?sound\b"), Top: true),
         new("Sound Blaster AWE64", "awe64", R(@"\bawe[ -]?64\b(?!.*\bgold\b)|\bct-?(4380|4500|4520)\b")),
-        new("Sound Blaster AWE32", "awe32", R(@"\bawe[ -]?32\b|\bct-?(2760|39[089]0)\b")),
+        new("Sound Blaster AWE32", "awe32", R(@"\bawe[ -]?32\b|\b32 awe\b|\bct-?(2760|39[089]0)\b")),
+        new("Sound Blaster 32", "sound blaster 32", R(@"\bsound ?blaster ?-?32\b|\bct-?36[0-7]0\b")),
         new("Sound Blaster 1.x of 2.0", "sound blaster 2.0", R(@"\bsound ?blaster ?(1\.[05]|2\.0)\b|\bct-?13[25]0b?\b")),
         new("Sound Blaster Pro", "sound blaster pro isa", R(@"\bsound ?blaster ?pro\b(?!.*\b(gaming|extern\w*|usb|sb\d{4}|ae-?\d|h\d)\b)")),
         new("Sound Blaster 16", "sound blaster 16 isa", R(@"\bsound ?blaster ?-?16\b(?!.*\bpci\b)")),
+        new("Creative Wave Blaster", "wave blaster", R(@"\bwave ?blaster\b(?! ?(header|connector|aansluiting|anschlu\w*|port))|\bct-?19[01]0\b")),
         new("Sound Blaster Audigy 2 ZS", "audigy 2 zs", R(@"\baudigy ?2 ?zs\b(?!.*\b(extern\w*|hub|notebook|pcmcia)\b)")),
         new("GeForce 256", "geforce 256", R(@"\bgeforce ?256\b(?! ?mb)")),
         new("GeForce 3", "geforce 3 ti", R(@"\bgeforce ?3\b")),
@@ -167,6 +169,26 @@ public static class RetroValue
         var stukken = Products.Where(p => p.Pattern.IsMatch(tekst)).ToList();
         return stukken.Count is 1 or 2 && !Denies(stukken[0], tekst) ? stukken[0] : null;
     }
+
+    /// <summary>Een hoop losse spullen: "Partij 15 retro pc-kaarten", "Alte Computer Teile".</summary>
+    private static readonly Regex Heap = R(
+        @"\b(onderdelen|teile|pi[eè]ces|parts|hardware|konvolut|spullen|\w*kaarten|\w*karten|cartes|\w* cards)\b");
+
+    /// <summary>
+    /// Is de foto van dit zoekertje het bekijken waard? Enkel als de titel niet zegt welke kaart het
+    /// is; van een hele pc of een laptop zie je op de foto toch niet wat erin zit.
+    /// </summary>
+    public static bool WorthPhoto(string title) =>
+        !ModelNumber.IsMatch(title) && (IsVague(title) || Heap.IsMatch(title) && RetroPc.Judge(title) is not null) && !Accessory.IsMatch(title) && !Wanted.IsMatch(title) && !IsAccessory(title) && !Products.Any(p => p.Pattern.IsMatch(title));
+
+    /// <summary>Een getal van drie cijfers of meer is een typenummer: dan zegt de titel het al.</summary>
+    private static readonly Regex ModelNumber = R(@"\d{3}(?! ?(mb|mhz)\b)");
+
+    /// <summary>Welk stuk er op de foto ligt, uit de namen die het model op de kaarten las.</summary>
+    public static RetroProduct? RecognisePhoto(IEnumerable<string> names) =>
+        string.Join(" | ", names) is var tekst && !NotInternal.IsMatch(tekst) ? Products.FirstOrDefault(p => p.Pattern.IsMatch(tekst)) : null;
+
+    private static readonly Regex NotInternal = R(@"\b(notebook|pcmcia|external|usb)\b");
 
     /// <summary>Strenger dan <see cref="Broken"/>: in een beschrijving is "een mooi stuk" geen defect.</summary>
     private static readonly Regex SaysBroken = R(

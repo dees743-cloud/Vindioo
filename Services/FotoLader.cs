@@ -52,6 +52,9 @@ public static class FotoLader
         return await Task.Run(() => Pak(bytes, breedte), ct);
     }
 
+    /// <summary>De foto zoals hij van de site komt, niet onthouden. Null als het niet lukt.</summary>
+    public static Task<byte[]?> BytesAsync(string url) => MagOphalen(url) ? HaalAsync(url) : Task.FromResult<byte[]?>(null);
+
     /// <summary>
     /// Enkel http(s), en niet op je eigen netwerk. Een foto mag op elke CDN staan, maar een
     /// "foto" op 10.0.0.5 is een verzoek aan iets bij jou thuis - het adres komt uit een pagina
