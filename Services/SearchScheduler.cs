@@ -103,7 +103,9 @@ public class SearchScheduler
 
             // ToReport en niet New: bij de eerste beurt op een site is alles nieuw, en dan kreeg
             // je een bericht over honderden zoekertjes die er al maanden staan.
-            if (outcome.ToReport.Count > 0 && search.Schedule.NotifyOnNew)
+            //
+            // Een jacht meldt niet wat nieuw is maar wat goedkoop is; zie RetroWatch hieronder.
+            if (outcome.ToReport.Count > 0 && search.Schedule.NotifyOnNew && !search.IsHunt)
                 meldingOk &= await Notifier.NotifyNewAsync(search, outcome.ToReport);
 
             // Mislukt een site voor de tweede keer op rij, dan ook dat melden - via
@@ -124,6 +126,22 @@ public class SearchScheduler
             }
 
             Completed?.Invoke(search, outcome);
+
+            // NA Completed: prijzen opzoeken duurt enkele seconden, en de resultaten hoeven daar
+            // niet op te wachten. Het label verschijnt vanzelf op de kaart.
+            if (search.IsHunt && outcome.NotRunReason is null)
+            {
+                try
+                {
+                    Status?.Invoke($"'{search.Name}': prijzen vergelijken...");
+                    meldingOk &= await RetroWatch.CheckAsync(search, outcome, _history, _runner.Sites,
+                                                             search.Schedule.NotifyOnNew);
+                }
+                catch (Exception ex)
+                {
+                    Log.Write($"planner: het vergelijken van prijzen liep vast - {ex.Message}");
+                }
+            }
 
             // Blijft een site mislukken, dan zelf nieuwe selectors gaan zoeken en die als
             // voorstel klaarleggen. Staat standaard uit en heeft zijn eigen remmen; zie
@@ -171,14 +189,17 @@ public class SearchScheduler
             var ookNog = nogNiet > 0 ? $" Nog {nogNiet} van eerder niet bekeken; klik op de teller." : "";
 
             // Geen melding zonder te zeggen waarom ze uitbleef.
-            var vertrekpunt = outcome.New.Count > outcome.ToReport.Count && search.Schedule.NotifyOnNew
-                ? $" Eerste beurt voor {(search.IsHunt ? "sommige zoekwoorden" : string.Join(" en ", outcome.FirstRunSites))}: geen melding, dit is het vertrekpunt."
+            var vertrekpunt = outcome.New.Count > outcome.ToReport.Count && search.Schedule.NotifyOnNew && !search.IsHunt
+                ? $" Eerste beurt voor {string.Join(" en ", outcome.FirstRunSites)}: geen melding, dit is het vertrekpunt."
                 : "";
+
+            var koopjes = outcome.All.Count(l => l.BargainText.Length > 0);
+            var koopjesTekst = koopjes == 0 ? "" : $" {koopjes} {(koopjes == 1 ? "koopje" : "koopjes")} met een groen label.";
 
             Status?.Invoke((outcome.New.Count > 0
                 ? $"'{search.Name}': {outcome.New.Count} nieuw van {outcome.All.Count}."
                 : $"'{search.Name}': niets nieuws sinds de vorige beurt ({outcome.All.Count} resultaten).") +
-                vertrekpunt + ookNog + mislukt + nietVanToepassing + FieldCheck.StatusLine(outcome.FieldWarnings.Keys) +
+                vertrekpunt + koopjesTekst + ookNog + mislukt + nietVanToepassing + FieldCheck.StatusLine(outcome.FieldWarnings.Keys) +
                 (meldingOk ? "" : " De melding kon nergens verstuurd worden; zie Meldingen en achtergrond."));
         }
         catch (Exception ex)

@@ -57,6 +57,37 @@ public static class Notifier
     }
 
     /// <summary>
+    /// Retro-pc-spullen die ver onder de marktprijs zitten, met erbij wat ze elders kosten. Zie
+    /// <see cref="RetroWatch"/>.
+    /// </summary>
+    public static async Task<bool> NotifyBargainsAsync(IReadOnlyList<Listing> koopjes)
+    {
+        if (koopjes.Count == 0) return true;
+
+        // Zoals in een bericht over nieuwe zoekertjes: meer wordt een stortvloed.
+        const int Hoogstens = 15;
+
+        var settings = AppSettings.Current.Notify;
+        var titel = koopjes.Count == 1 ? "Vindioo: een retro-koopje" : $"Vindioo: {koopjes.Count} retro-koopjes";
+
+        static string Prijs(Listing l) => l.Price is >= 3 ? $"€{l.Price:0.##}" : "geen prijs";
+        var meer = koopjes.Count > Hoogstens ? $"en nog {koopjes.Count - Hoogstens}, met een groen label in Vindioo" : "";
+
+        return await Verstuur($"{koopjes.Count} retro-koopje(s)", settings,
+            () => ShowTray(titel, string.Join(Environment.NewLine, koopjes.Take(3)
+                .Select(l => $"{Kort(l.Title.Trim())} — {Prijs(l)} ({l.BargainText})")
+                .Concat(koopjes.Count > 3 ? new[] { $"en nog {koopjes.Count - 3}..." } : Array.Empty<string>()))),
+            () => SendTelegramAsync(settings, titel, string.Join("\n", koopjes.Take(Hoogstens)
+                .Select(l => $"• <a href=\"{Escape(l.Url)}\">{Escape(Kort(l.Title.Trim(), 100))}</a> — <b>{Escape(Prijs(l))}</b>\n" +
+                             $"{Escape(l.BargainText)} · {Escape(l.Source)}")
+                .Append(Escape(meer)))),
+            () => SendEmailAsync(settings, titel, "<ul>" + string.Concat(koopjes.Take(Hoogstens)
+                .Select(l => $"<li><a href=\"{Escape(l.Url)}\">{Escape(l.Title.Trim())}</a> — <b>{Escape(Prijs(l))}</b>, " +
+                             $"{Escape(l.BargainText)} <span style=\"color:#888\">({Escape(l.Source)})</span></li>")) +
+                $"</ul><p>{Escape(meer)}</p>"));
+    }
+
+    /// <summary>
     /// Stuurt via elk kanaal dat aanstaat, en telt wat lukte. Een kanaal dat mislukt, houdt
     /// de rest niet tegen. Tot september 2026 stond er daarna altijd "melding verstuurd" in
     /// het logboek, ook als elk kanaal faalde - een ingetrokken Telegram-token las dan als

@@ -141,6 +141,10 @@ public static class RetroPcChecks
             var o3 = await runner.RunAsync(z);
             Check.Dat(o3.ToReport.Select(l => l.Title).SequenceEqual(new[] { "486sx laptop" }), "en vanaf dan meldt ook dat zoekwoord");
 
+            history.AddBargain(o3.ToReport[0].Key, "proef");
+            var metLabel = await runner.RunAsync(z);
+            Check.Dat(metLabel.All.Single(l => l.BargainText != "").Title == "486sx laptop", "wat al als koopje gemeld is, draagt zijn label meteen");
+
             stuk = "/s";
             var voor = gevraagd.Count;
             var o4 = await runner.RunAsync(z);
@@ -151,5 +155,128 @@ public static class RetroPcChecks
             Check.Dat(terug.IsHunt && terug.HuntTermsDone["JachtSite"].Count == RetroPc.Terms(def).Count,
                 "de jacht en wat al gezocht werd, overleven een herstart");
         }
+
+        Stukken();
+        await KoopjesAsync();
+    }
+    private static void Stukken()
+    {
+        // ---------------------------------------------------------------------------
+        Check.Groep("Retro-koopje: welk stuk is dit, en telt zijn prijs mee");
+
+        // Titels zoals ze op 26 december 2026 op de sites stonden.
+        (string Titel, string? Stuk, bool Vergelijkbaar)[] gevallen =
+        {
+            ("Voodoo2 SLI Mode 12MB CT6670", "3dfx Voodoo 2", true),
+            ("Voodoo 2 3DFX 12MB PCI CT6670 Creative Blaster Retro PC", "3dfx Voodoo 2", true),
+            ("3Dfx Voodoo 2 - Lüfterhalterung zur Kühlung", null, false),
+            ("SLI-Bridge für 3dfx Voodoo 2, beleuchtet", null, false),
+            ("3Dfx Voodoo2 memory upgrade 8MB -> 12MB", null, false),
+            ("Suche 3DFX Voodoo 2 oder 3 NUR FAIRE PREISE!!", null, false),
+            ("3Dfx Voodoo 3 2000 AGP (defect)", null, false),
+            ("2x Creative Labs 3D Blaster 3dfx Voodoo 2 CT6670 SLI", "3dfx Voodoo 2", false),
+            ("Windows 98 SE PC mit legendärer 3dfx Voodoo3 3000 Grafikkarte", "3dfx Voodoo 3", false),
+            ("3dfx Voodoo Banshee 16MB AGP Grafikkarte (1998) inkl. Treiber CD", "3dfx Voodoo Banshee", true),
+            ("Yamaha Banshee plastic kappen set", null, false),
+            ("Fillamentum Wizard's Voodoo 1,75mm Filament", null, false),
+            ("CT4390 Sound Blaster AWE64 Gold Sound Card", "Sound Blaster AWE64 Gold", true),
+            ("Creative Sound Blaster AWE64 Value (CT4380) – ISA", "Sound Blaster AWE64", true),
+            ("Creative Sound Blaster Pro, kein AWE 32 AWE 64 oder 16", null, false),
+            ("User's guide Creative Sound Blaster AWE32", null, false),
+            ("Sound Blaster Pro-Gaming H5 Tournament Edition", null, false),
+            ("Soundblaster 16 pci", null, false)
+        };
+
+        var fout = gevallen.Where(g => RetroValue.Recognise(g.Titel)?.Name != g.Stuk ||
+            (RetroValue.Recognise(g.Titel) is { } p && RetroValue.IsComparable(p, g.Titel)) != g.Vergelijkbaar).ToList();
+        Check.Dat(fout.Count == 0, $"{gevallen.Length} echte titels juist gelezen ({string.Join(" / ", fout.Select(f => f.Titel))})");
+
+        Check.Dat(RetroValue.IsComputerSet("3 oude laptops") && RetroValue.IsComputerSet("lot computers.") && !RetroValue.IsComputerSet("small lot post day / services / planes / computers") &&
+                  !RetroValue.IsComputerSet("Partij computer kabels") && !RetroValue.IsComputerSet("lot computer onderdelen") &&
+                  !RetroValue.IsComputerSet("Oude computer"), "een set computers, en geen kabels, onderdelen of één toestel");
+
+        var bod = new Listing { Source = "X", Title = "voodoo 2", Price = 5, TimeLeft = "Nog 2 uur" };
+        Check.Dat(!RetroValue.HasPrice(bod, null) && !RetroValue.HasPrice(new Listing { Price = 1 }, null) &&
+                  RetroValue.HasPrice(new Listing { Price = 5 }, null), "een lopend bod en € 1 zijn geen vraagprijs");
+    }
+
+    private static async Task KoopjesAsync()
+    {
+        // ---------------------------------------------------------------------------
+        Check.Groep("Retro-koopje: vergelijken, één melding, en weinig verkeer");
+
+        using var site = new Proefsite();
+        var gevraagd = 0;
+        var prijzen = new[] { 200, 210, 220, 250 };
+        site.Antwoord = _ =>
+        {
+            Interlocked.Increment(ref gevraagd);
+            return "<html><body>" + string.Concat(prijzen.Select(p =>
+                $"<div class='item'><a class='t' href='/m/{p}'>3dfx Voodoo 2 kaart {p}</a><span class='p'>€ {p}</span></div>")) +
+                "<footer>" + new string('x', 70_000) + "</footer></body></html>";
+        };
+
+        var def = site.Site("KoopjesSite");
+        var sites = new[] { def };
+        var history = new HistoryStore();
+        var z = RetroPc.CreateSearch(sites);
+
+        Listing L(string id, string titel, decimal? prijs) =>
+            new() { Source = "KoopjesSite", ExternalId = id, Title = titel, Price = prijs, Url = "https://x/" + id };
+
+        var goedkoop = L("1", "3dfx Voodoo 2 12MB", 90);
+        var gewoon = L("2", "Voodoo2 12MB", 180);
+        var bieden = L("3", "Trust 3dfx Voodoo2", null);
+        var oudBieden = L("4", "Diamond Monster 3D II", null);
+        var set = L("5", "3 oude laptops", 40);
+        var dureSet = L("6", "4 oude computers", 250);
+        var uitkomst = new SearchOutcome();
+        uitkomst.All.AddRange(new[] { goedkoop, gewoon, bieden, oudBieden, set, dureSet });
+        uitkomst.ToReport.Add(bieden);
+
+        var instellingen = AppSettings.Current.Notify;
+        var (tray, telegram, email) = (instellingen.Tray, instellingen.Telegram, instellingen.Email);
+        (instellingen.Tray, instellingen.Telegram, instellingen.Email) = (true, false, false);
+        var berichten = new List<string>();
+
+        try
+        {
+            // Eerst een kanaal dat faalt: dan geldt er niets als gemeld.
+            Notifier.ShowTrayBalloon = null;
+            Check.Dat(!await RetroWatch.CheckAsync(z, uitkomst, history, sites, true) && !history.GetBargains().ContainsKey(goedkoop.Key),
+                "een melding die niet vertrok, komt de volgende beurt opnieuw");
+
+            Notifier.ShowTrayBalloon = (titel, tekst) => berichten.Add(titel + "\n" + tekst);
+            foreach (var l in uitkomst.All) l.BargainText = "";
+            await RetroWatch.CheckAsync(z, uitkomst, history, sites, true);
+
+            Check.Dat(goedkoop.BargainText == "3dfx Voodoo 2: elders ± € 210", $"€ 90 is een koopje ('{goedkoop.BargainText}')");
+            Check.Dat(gewoon.BargainText == "" && dureSet.BargainText == "", "€ 180 niet, en een set van € 250 ook niet");
+            Check.Dat(bieden.BargainText.Contains("zonder prijs") && oudBieden.BargainText == "",
+                "een topstuk zonder prijs telt enkel als het er net bijkwam");
+            Check.Dat(set.BargainText == "set computers voor € 40", "een set computers voor weinig geld ook");
+            Check.Dat(berichten.Count == 1 && berichten[0].Contains("3 retro-koopjes") && berichten[0].Contains("elders ± € 210"),
+                $"samen in één bericht, met de vergelijking erbij ({berichten.Count})");
+
+            var opnieuw = L("1", "3dfx Voodoo 2 12MB", 90);
+            uitkomst.All[0] = opnieuw;
+            await RetroWatch.CheckAsync(z, uitkomst, history, sites, true);
+            Check.Dat(berichten.Count == 1 && opnieuw.BargainText == goedkoop.BargainText, "daarna geen tweede bericht, wel nog het label");
+            Check.Dat(gevraagd == 1, $"en de prijs is maar één keer opgezocht ({gevraagd})");
+
+            uitkomst.All[1] = L("2", "Voodoo2 12MB", 95);
+            await RetroWatch.CheckAsync(z, uitkomst, history, sites, true);
+            Check.Dat(berichten.Count == 2 && berichten[1].Contains("€95"), "een vraagprijs die zakt, wordt alsnog gemeld");
+        }
+        finally
+        {
+            Notifier.ShowTrayBalloon = null;
+            (instellingen.Tray, instellingen.Telegram, instellingen.Email) = (tray, telegram, email);
+        }
+
+        var z2 = new SavedSearch { Query = "x" };
+        z2.Id = history.Add(z2);
+        history.SaveOutcome(z2.Id, new[] { goedkoop });
+        Check.Dat(history.GetOutcome(z2.Id)[0].BargainText == goedkoop.BargainText, "het label overleeft een herstart");
     }
 }

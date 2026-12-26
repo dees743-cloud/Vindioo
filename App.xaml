@@ -141,6 +141,8 @@
             <SolidColorBrush x:Key="CardHoverBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="PriceBrush" Color="{StaticResource AccentColor}" />
             <SolidColorBrush x:Key="NewBadgeBrush" Color="{StaticResource AccentColor}" />
+            <!-- Het label van een retro-koopje op de foto: groen, met witte tekst (contrast 5,0). -->
+            <SolidColorBrush x:Key="BargainBadgeBrush" Color="#15803D" />
 
             <SolidColorBrush x:Key="StarBrush" Color="#FBBF24" />
 

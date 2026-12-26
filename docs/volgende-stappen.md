@@ -58,9 +58,8 @@ Hieronder enkel wat aan de app zelf te doen valt.
      vermoedelijk ook wat je wil.
    - **De koopjestak.** Stap één is klaar (26 december 2026): het wekkertje en de eerste beurt als
      vertrekpunt, zie "3e" in [zoeken.md](zoeken.md). Stap twee ook: Vindioo kiest zelf de
-     zoekwoorden voor retro-pc's, zie [jacht.md](jacht.md). Nog open: de prijsindicatie vanzelf laten lopen
-     over nieuwe zoekertjes, met een melding ver onder de mediaan. Dat vraagt een voorselectie, want
-     elke indicatie zoekt zelf op andere sites.
+     zoekwoorden voor retro-pc's, en stap drie: een melding bij wat ver onder de marktprijs zit, zie
+     [jacht.md](jacht.md). Nog open: big box-spellen, waarvoor een lijst met titels nodig is.
    - Per zoekopdracht toont de teller wat je nog niet bekeek. Een lijstje "dit kwam er
      sinds gisteren bij" over alle zoekopdrachten samen bestaat nog niet.
 5b. **Favorieten opvolgen** (gevraagd op 17 september 2026, in drie stappen; alleen de tweede

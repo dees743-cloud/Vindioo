@@ -366,6 +366,15 @@ public class Listing : ObservableObject
         set => SetProperty(ref _isFavorite, value);
     }
 
+    /// <summary>Waarom dit een koopje lijkt, bv. "3dfx Voodoo 2: elders ± € 210". Anders leeg. Zie <c>Services.RetroWatch</c>.</summary>
+    public string BargainText
+    {
+        get => _bargainText;
+        set => SetProperty(ref _bargainText, value);
+    }
+
+    private string _bargainText = "";
+
     /// <summary>
     /// Wat het opvolgen van een favoriet opleverde: "Weg van de site", "Veiling afgelopen op
     /// 14 september", "Nu € 24 - was € 5". Zie <see cref="Services.FavoriteWatch"/>.

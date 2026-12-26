@@ -404,6 +404,9 @@ public class SearchRunner
             var jachtGelukt = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
             var viaGekendWoord = new HashSet<string>();
 
+            // Het groene label van wat al als koopje gemeld is, meteen mee op de kaart (RetroWatch).
+            var koopjes = search.IsHunt ? _history.GetBargains() : new();
+
             // Haalt alle zoekwoorden van deze beurt op bij één site. Na elk zoekwoord wordt
             // geleverd wat de moeite is, zodat een site die halverwege weigert niet alles
             // meeneemt. Geeft alles terug wat er binnenkwam, ook de ruis: de veldcontrole en het
@@ -511,6 +514,7 @@ public class SearchRunner
                                 continue;
                             }
 
+                            listing.BargainText = koopjes.GetValueOrDefault(listing.Key, "");
                             gevonden[listing.Key] = listing;
                             vers.Add(listing);
                         }

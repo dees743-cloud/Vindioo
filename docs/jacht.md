@@ -29,10 +29,36 @@ Per zoekwoord hoogstens 100 zoekertjes (`PerTerm`). Een site die rechtstreeks an
 alle woorden elke beurt; een site via Playwright, de brug of de linkmotor drie per beurt
 (`TermsPerSlowTurn`), wat het langst wacht eerst.
 
-## Meldingen
+## Koopjes
+
+Sinds 26 december 2026 meldt een jacht niet meer wat nieuw is, maar wat **goedkoop** is
+(`RetroValue`, `RetroWatch`). Drie soorten:
+
+- **Een gewild stuk aan hoogstens de helft** van de mediaan elders. De lijst (`Products`) komt van
+  de eigenaar: 3dfx, de populaire Sound Blasters, en enkele kaarten en moederborden van toen.
+- **Een topstuk zonder prijs** (3dfx, AWE64 Gold, Gravis), enkel als het er net bijkwam.
+- **Een set computers** tot € 50 (`SetMaximum`). Daar bestaat geen marktprijs voor.
+
+**Waarom niet gewoon de prijsindicatie.** "Voodoo 2" heeft geen modelnummer dat ze herkent, en
+2dehands en Marktplaats hadden samen maar nul tot drie prijzen voor de meeste stukken. Met alle
+rechtstreekse sites van de jacht erbij: Voodoo 2 zes prijzen (mediaan € 215), Voodoo 1 elf
+(€ 125), AWE64 Gold vijf (€ 300). De mediaan zelf rekent `PriceIndicator.Reeks` uit.
+
+**Verkeer.** De prijs van een stuk wordt één keer per week opgezocht, hoogstens vier stukken per
+beurt, en enkel als er een te koop staat. Vraagprijzen blijven negentig dagen meetellen, zodat
+de vergelijking voor zeldzame stukken groeit. Bij minder dan drie andere prijzen: geen oordeel.
+
+**Wat niet meetelt**: een lopende veiling, € 1 of € 2, defect, onderdelen en handleidingen. Voor
+de mediaan ook geen hele pc of een doos; als koopje wel, want een pc met een Voodoo 2 erin voor
+minder dan de kaart alleen is er net een. Dit is dus niet de koopjesmarkering die er in
+september uitging: die vergeleek binnen één lading en rekende biedingen mee.
+
+Big box-spellen doen nog niet mee: daar hangt alles af van de titel, en die lijst is er nog niet.
+
+## Vertrekpunt
 
 Het vertrekpunt geldt hier **per zoekwoord en per site** (`SavedSearch.HuntTermsDone`): de eerste
-keer dat een woord lukt, brengt het zijn hele voorraad mee, en daar komt geen melding van. Voor
+keer dat een woord lukt, brengt het zijn hele voorraad mee, en dat telt niet als "net bijgekomen". Voor
 een site die roteert, staat de controle op "verdacht leeg" uit: 0 voor "3dfx" na 40 voor
 "pentium" zegt niets.
 

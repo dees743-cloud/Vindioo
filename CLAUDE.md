@@ -78,6 +78,7 @@ Services/
   ChromeLauncher.cs  vindt en start Chrome, en zegt waarom de brug niet werkt
   SearchRunner.cs    voert élke zoekopdracht uit — de enige zoeklus
   RetroPc.cs         de retro-pc-jacht: eigen zoekwoorden, en wat de moeite is
+  RetroValue.cs      welke retro-stukken gewild zijn; RetroWatch.cs meldt wat ver onder de prijs zit
   SearchScheduler.cs kijkt elke halve minuut wie aan de beurt is
   Notifier.cs        melding via het systeemvak, Telegram of e-mail
   TrayIcon.cs        het pictogram naast de klok (het enige stuk WinForms)

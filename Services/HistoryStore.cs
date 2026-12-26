@@ -104,6 +104,18 @@ public class HistoryStore
                 warning    TEXT NOT NULL DEFAULT '',
                 reported   INTEGER NOT NULL DEFAULT 0
             );
+
+            CREATE TABLE IF NOT EXISTS marketprices (
+                product   TEXT PRIMARY KEY,
+                checkedAt TEXT NOT NULL,
+                prices    TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS bargains (
+                key     TEXT PRIMARY KEY,
+                note    TEXT NOT NULL,
+                foundAt TEXT NOT NULL
+            );
             """;
 
         // Een oudere databank heeft nog een tabel "hidden": de zoekertjes die met het oogje
@@ -484,6 +496,7 @@ public class HistoryStore
             const string hoortErbij = "substr(key, 1, length($oud)) = $oud";
 
             Voer($"UPDATE OR REPLACE seen SET key = {nieuweSleutel} WHERE {hoortErbij}");
+            Voer($"UPDATE OR REPLACE bargains SET key = {nieuweSleutel} WHERE {hoortErbij}");
             Voer($"UPDATE OR REPLACE favorites SET key = {nieuweSleutel}, source = $nieuwNaam WHERE {hoortErbij}");
             Voer("UPDATE outcome SET source = $nieuwNaam WHERE source = $oudNaam");
 
@@ -792,6 +805,7 @@ public class HistoryStore
     public List<Listing> GetOutcome(int searchId)
     {
         var uit = new List<Listing>();
+        var koopjes = GetBargains();
 
         using var connection = Open();
         using var command = connection.CreateCommand();
@@ -820,6 +834,7 @@ public class HistoryStore
 
             var foto = reader.GetString(7);
             if (foto.Length > 0) listing.ImageUrls.Add(foto);
+            listing.BargainText = koopjes.GetValueOrDefault(listing.Key, "");
 
             uit.Add(listing);
         }
@@ -1162,6 +1177,60 @@ public class HistoryStore
         command.CommandText =
             "UPDATE fieldchecks SET reported = 1 WHERE id = (SELECT MAX(id) FROM fieldchecks WHERE site = $site)";
         command.Parameters.AddWithValue("$site", site);
+        command.ExecuteNonQuery();
+    }
+
+    // ---------- retro-koopjes, zie RetroWatch ----------
+
+    /// <summary>De bewaarde vraagprijzen van een gewild stuk, en van wanneer ze zijn. Null: nog nooit opgezocht.</summary>
+    public (DateTime CheckedAt, List<MarketPrice> Prices)? GetMarketPrices(string product)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT checkedAt, prices FROM marketprices WHERE product = $product";
+        command.Parameters.AddWithValue("$product", product);
+
+        using var reader = command.ExecuteReader();
+        if (!reader.Read()) return null;
+
+        return (DateTime.Parse(reader.GetString(0), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
+                JsonSerializer.Deserialize<List<MarketPrice>>(reader.GetString(1)) ?? new());
+    }
+
+    public void SaveMarketPrices(string product, IReadOnlyList<MarketPrice> prices)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "INSERT OR REPLACE INTO marketprices (product, checkedAt, prices) VALUES ($product, $at, $prices)";
+        command.Parameters.AddWithValue("$product", product);
+        command.Parameters.AddWithValue("$at", DateTime.Now.ToString("o"));
+        command.Parameters.AddWithValue("$prices", JsonSerializer.Serialize(prices));
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>De koopjes die al gemeld zijn: de sleutel van het zoekertje, en wat er op de kaart staat.</summary>
+    public Dictionary<string, string> GetBargains()
+    {
+        var uit = new Dictionary<string, string>();
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT key, note FROM bargains";
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read()) uit[reader.GetString(0)] = reader.GetString(1);
+
+        return uit;
+    }
+
+    public void AddBargain(string key, string note)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "INSERT OR REPLACE INTO bargains (key, note, foundAt) VALUES ($key, $note, $at)";
+        command.Parameters.AddWithValue("$key", key);
+        command.Parameters.AddWithValue("$note", note);
+        command.Parameters.AddWithValue("$at", DateTime.Now.ToString("o"));
         command.ExecuteNonQuery();
     }
 

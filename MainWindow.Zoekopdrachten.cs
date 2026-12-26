@@ -103,6 +103,9 @@ public partial class MainWindow
         foreach (var listing in bewaard)
             listing.IsNew = search.IsUnviewed(gezien.TryGetValue(listing.Key, out var eerst) ? eerst : null);
 
+        // De koopjes bovenaan: tussen zevenhonderd zoekertjes vind je er anders geen vier terug.
+        bewaard = bewaard.OrderByDescending(l => l.BargainText.Length > 0).ToList();
+
         _enkelNieuw = enkelNieuw && bewaard.Any(l => l.IsNew);
 
         ToonBewaard(search, bewaard);
@@ -260,7 +263,7 @@ public partial class MainWindow
 
             jacht = _saved.FirstOrDefault(s => s.Id == nieuw.Id);
             StatusText.Text = "Vindioo zoekt nu elk uur zelf naar retro-pc's. De eerste beurt start binnen een halve " +
-                              "minuut en geeft nog geen melding; daarna hoor je enkel wat erbij komt.";
+                              "minuut. Je krijgt enkel een melding over wat ver onder de marktprijs zit.";
         }
         else
         {

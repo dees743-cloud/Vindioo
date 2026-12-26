@@ -303,6 +303,23 @@
 
                         <controls:PhotoThumbnail PhotoWidth="240" PhotoHeight="200" />
 
+                        <!-- Een retro-koopje: wat het is en wat het elders kost (zie RetroWatch).
+                             Op de foto, zodat de kaart even hoog blijft. -->
+                        <Border CornerRadius="6" Padding="6,3" Background="{StaticResource BargainBadgeBrush}"
+                                HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" MaxWidth="224">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding BargainText}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding BargainText}" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="White" TextWrapping="Wrap" />
+                        </Border>
+
                         <Border CornerRadius="6" Padding="6,2" Background="{StaticResource NewBadgeBrush}"
                                 HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
                                 Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}">
@@ -438,6 +455,23 @@
                         </Grid.ContextMenu>
 
                         <controls:PhotoThumbnail PhotoWidth="240" PhotoHeight="200" />
+
+                        <!-- Een retro-koopje: wat het is en wat het elders kost (zie RetroWatch).
+                             Op de foto, zodat de kaart even hoog blijft. -->
+                        <Border CornerRadius="6" Padding="6,3" Background="{StaticResource BargainBadgeBrush}"
+                                HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" MaxWidth="224">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding BargainText}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding BargainText}" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="White" TextWrapping="Wrap" />
+                        </Border>
 
                         <Border CornerRadius="6" Padding="6,2" Background="{StaticResource NewBadgeBrush}"
                                 HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6"
@@ -1497,7 +1531,7 @@
                                 Background="Transparent"
                                 BorderBrush="{StaticResource SurfaceBorderBrush}"
                                 Foreground="{StaticResource TextPrimaryBrush}"
-                                ToolTip="Vindioo kiest zelf de zoekwoorden, zoekt elk uur en meldt wat bij retro-pc's hoort" />
+                                ToolTip="Vindioo kiest zelf de zoekwoorden, zoekt elk uur en meldt wat ver onder de marktprijs zit" />
                         <Button Content="Huidige vastzetten" Click="PinButton_Click" Cursor="Hand"
                                 Padding="12,6" BorderThickness="1" VerticalAlignment="Center"
                                 Background="Transparent"
