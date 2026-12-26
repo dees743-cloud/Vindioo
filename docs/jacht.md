@@ -60,6 +60,9 @@ per beurt en elke pagina één keer (tabel `readpages`). Bij Vinted is de titel 
 ("3DFx") en staat het model in de link; `RetroPc.FullTitle` plakt die woorden erbij. Of een
 zoekertje al bezet is, weet Vindioo niet.
 
+**Voor iets een koopje heet, leest `RetroWatch` de beschrijving** (`RetroValue.Denies`), één pagina
+per koopje. Een "soundblaster awe64" van € 5 op Vinted was enkel de driver-cd.
+
 **Waar je ze ziet.** De koopjes staan altijd bovenaan, welke volgorde er ook gekozen is en ook met
 "Enkel nieuwe" aan (`ListingComparer.BargainsFirst`), en de zoekopdracht krijgt een groen bolletje
 met hun aantal. De eerste versie zette ze enkel vooraan in de lijst zelf; de gekozen volgorde

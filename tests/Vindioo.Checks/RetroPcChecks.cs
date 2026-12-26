@@ -253,12 +253,19 @@ public static class RetroPcChecks
         Check.Dat(fout.Count == 0, $"{gevallen.Length} echte titels juist gelezen ({string.Join(" / ", fout.Select(f => f.Titel))})");
 
         Check.Dat(RetroValue.IsVague("Carte Son Soundblaster") && RetroValue.IsVague("Creative geluidskaart") &&
-                  !RetroValue.IsVague("Sound Blaster AWE64 Value") && !RetroValue.IsVague("Moederbord Asus"),
+                  !RetroValue.IsVague("Sound Blaster AWE64 Value") && !RetroValue.IsVague("Moederbord Asus") &&
+                  !RetroValue.IsVague("Micrófono Vintage Creative Labs - Conector Jack 3.5mm"),
             "een titel die niet zegt welke kaart het is, wordt herkend");
         Check.Dat(RetroValue.RecogniseDescription("Carte Creative\nAWE64 Gold, fonctionne.")?.Name == "Sound Blaster AWE64 Gold" &&
                   RetroValue.RecogniseDescription("sound blaster 16, awe32, awe64, voodoo 2") is null &&
                   RetroValue.RecogniseDescription("Vieille carte son") is null,
             "de beschrijving zegt het dan, en een rij zoekwoorden telt niet");
+
+        var kaart64 = RetroValue.Products.Single(p => p.Name == "Sound Blaster AWE64");
+        Check.Dat(RetroValue.Denies(kaart64, "originele driver- en software-cd voor de Creative Sound Blaster AWE64 Value") &&
+                  RetroValue.Denies(kaart64, "Sound Blaster AWE64, defect") &&
+                  !RetroValue.Denies(kaart64, "Creative Sound Blaster AWE64, met driver cd. Een mooi stuk.") &&
+                  !RetroValue.Denies(kaart64, "Goed"), "de beschrijving kan een koopje tegenspreken: enkel de cd, of defect");
 
         // Echte links van Vinted.
         Check.Dat(RetroPc.FullTitle("3DFx", "https://www.vinted.be/items/11221063396-3dfx-voodoo-3000-agp?referrer=catalog") == "3DFx voodoo 3000 agp" &&

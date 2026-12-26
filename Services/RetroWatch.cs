@@ -47,6 +47,9 @@ public static class RetroWatch
     /// <summary>Zoveel pagina's van een zoekertje met een vage titel per beurt; elke pagina maar één keer.</summary>
     public const int PagesPerTurn = 4;
 
+    /// <summary>Zo staat in <c>readpages</c> dat de beschrijving de titel tegensprak.</summary>
+    private const string Denied = "-";
+
     /// <summary>Boven dit bedrag is een kaart met een vage titel geen pagina waard.</summary>
     public const decimal VagueMaximum = 60;
 
@@ -177,6 +180,19 @@ public static class RetroWatch
                                           (markt is { } m ? $": elders ± {PriceRange.Euro(m.Median)}" : "");
                 }
                 else continue;
+
+                // Eerst de beschrijving, dan pas roepen dat het een koopje is. Dat is één pagina per
+                // koopje. Lukt het lezen niet, dan telt de titel: liever een valse dan een gemiste.
+                if (gelezen.GetValueOrDefault(listing.Key) == Denied) { listing.BargainText = ""; continue; }
+
+                var details = await DetailFetcher.DetailsAsync(listing, sites, ct);
+                if (RetroValue.Denies(product, details.Beschrijving is { Length: > 0 } b ? b : listing.Description))
+                {
+                    Log.Write($"retro-koopjes: '{listing.Title.Trim()}' toch niet - de beschrijving zegt iets anders");
+                    history.AddReadPage(listing.Key, Denied);
+                    listing.BargainText = "";
+                    continue;
+                }
 
                 gevonden.Add(listing);
             }

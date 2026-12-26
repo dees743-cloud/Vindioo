@@ -89,12 +89,16 @@ public static class RetroValue
     private static readonly Regex SomeCard = R(
         @"sound ?(blaster|card|kart)\w*|\w*geluidskaart\w*|\bcartes? (son|audio|vid[eé]o|graphique)|\w*(video|grafi\w*) ?(kaart|karte|card)\w*|\b(3dfx|voodoo|creative)\b");
 
+    /// <summary>Past bij een kaart en noemt haar dus in de beschrijving: een microfoon "voor AWE64".</summary>
+    private static readonly Regex Accessory = R(
+        @"\bmi[ck]r[oó](ph?|f)\w*|\bmicro\b|headset|\w*speakers?\b|lautsprecher|enceintes?|haut-parleur\w*|webcam|joystick|gamepad|modem|\bcd-?roms?\b");
+
     /// <summary>
     /// Zegt de titel wel "geluidskaart" maar niet welke, dan is de beschrijving het lezen waard.
     /// Op 26 december 2026 stond een AWE64 van € 10 te koop als "Carte Son Soundblaster".
     /// </summary>
     public static bool IsVague(string title) =>
-        SomeCard.IsMatch(title) && !Wanted.IsMatch(title) && !Broken.IsMatch(title) && !Part.IsMatch(title) &&
+        SomeCard.IsMatch(title) && !Accessory.IsMatch(title) && !Wanted.IsMatch(title) && !Broken.IsMatch(title) && !Part.IsMatch(title) &&
         !Products.Any(p => p.Pattern.IsMatch(title));
 
     /// <summary>
@@ -104,10 +108,25 @@ public static class RetroValue
     public static RetroProduct? RecogniseDescription(string description)
     {
         var tekst = Regex.Replace(description, @"\s+", " ");
-        if (Wanted.IsMatch(tekst) || Broken.IsMatch(tekst)) return null;
-
         var stukken = Products.Where(p => p.Pattern.IsMatch(tekst)).ToList();
-        return stukken.Count is 1 or 2 ? stukken[0] : null;
+        return stukken.Count is 1 or 2 && !Denies(stukken[0], tekst) ? stukken[0] : null;
+    }
+
+    /// <summary>Strenger dan <see cref="Broken"/>: in een beschrijving is "een mooi stuk" geen defect.</summary>
+    private static readonly Regex SaysBroken = R(
+        @"\b(defect|defekt|kapot|for parts|bastler|hs)\b|werkt niet|funktioniert nicht|niet werkend|ne (fonctionne|marche) (pas|plus)|no funciona|not working");
+
+    /// <summary>
+    /// Spreekt de beschrijving de titel tegen? Een "soundblaster awe64" van € 5 op Vinted was "originele
+    /// driver- en software-cd voor de AWE64": wat vóór het stuk genoemd wordt, is wat er te koop staat.
+    /// </summary>
+    public static bool Denies(RetroProduct product, string description)
+    {
+        var tekst = Regex.Replace(description, @"\s+", " ");
+        if (Wanted.IsMatch(tekst) || SaysBroken.IsMatch(tekst)) return true;
+
+        var stuk = product.Pattern.Match(tekst);
+        return stuk.Success && stuk.Index <= 100 && Part.IsMatch(Including.Split(tekst[..stuk.Index])[0]);
     }
 
     /// <summary>Is dit het stuk en niets meer, zodat de prijs ervan meetelt?</summary>
