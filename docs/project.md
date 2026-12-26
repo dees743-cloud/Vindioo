@@ -280,7 +280,8 @@ lijst staat er meteen.
   zijn `ItemContainerGenerator` pas nadat `InternalChildren` één keer opgevraagd is; tot dan is
   die gewoon null. Dat het na een tabbladwissel wél werkte, was toeval: `LoadFavorites` begint
   met een `Clear()`, en de Reset-afhandeling leest `InternalChildren.Count`. Gold ook voor de
-  zoekresultaten.
+  zoekresultaten. **Dit was maar half hersteld**; de rest volgde op 26 december 2026, zie
+  "Leeg raster" in [weergave.md](weergave.md).
 - **Catawiki gaf zijn huidige bod niet prijs.** Hun kavelpagina draagt een ld+json `Product`
   **zonder** `offers`, dus de gewone weg vond niets. Het sitebestand wijst het nu aan met
   `data-testid`, en met opzet niet met de zichtbare klassenaam - daar zit een bouwhash in die bij

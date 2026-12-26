@@ -53,6 +53,18 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
 
     protected override Size MeasureOverride(Size beschikbaar)
     {
+        // EERST InternalChildren AANRAKEN, nog voor er iets teruggegeven wordt. Een eigen
+        // VirtualizingPanel krijgt zijn ItemContainerGenerator pas wanneer die verzameling één
+        // keer opgevraagd is. Pas dan meldt het paneel zich ook aan voor wijzigingen in de
+        // lijst: zonder generator wordt OnItemsChanged nooit aangeroepen.
+        //
+        // Dit stond tot 26 december 2026 ONDER de uitgang voor een lege lijst, en dat was de
+        // fout achter het lege scherm bij de eerste zoekbeurt. Bij het opstarten is de lijst
+        // leeg, dus het paneel ging er hier uit zonder zich aan te melden. Kwamen er daarna
+        // zoekertjes, dan hoorde het daar niets van en werd er niet opnieuw gemeten - tot je
+        // het venster versleepte. Zie RasterChecks, dat precies dit naspeelt.
+        _ = InternalChildren;
+
         var aantal = ItemsControl.GetItemsOwner(this)?.Items.Count ?? 0;
 
         if (aantal == 0)
@@ -62,19 +74,6 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
             ScrollOwner?.InvalidateScrollInfo();
             return new Size(0, 0);
         }
-
-        // EERST InternalChildren AANRAKEN, en dat is geen bijgeloof. Een eigen
-        // VirtualizingPanel krijgt zijn ItemContainerGenerator pas wanneer die verzameling
-        // één keer opgevraagd is; tot dan geeft de eigenschap gewoon null terug, ook al hangt
-        // het paneel allang aan een lijst met items erin.
-        //
-        // Zonder deze regel bleef de favorietenlijst bij het eerste bezoek leeg. Gemeten op
-        // 7 oktober 2026 met een tijdelijke logregel: 3 items, ruimte 1144x617, en tóch
-        // 22 keer "geen generator" en nul keer gelukt - bij de resultatenlijst net zo, met
-        // 100 items. Dat het na het wisselen van tabblad wél werkte, kwam doordat
-        // OnItemsChanged bij een Reset InternalChildren.Count leest en de generator dus
-        // alsnog aanmaakt. Een oplossing bij toeval, en enkel op de tweede poging.
-        _ = InternalChildren;
 
         // Bij het wisselen van weergave wordt dit paneel al gemeten voor het aan
         // zijn lijst hangt; dan is er nog geen generator en valt er niets op te
@@ -122,41 +121,51 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
     private int _herkansingen;
 
     /// <summary>
-    /// Vraagt om nog een meetronde wanneer er nu niets op te bouwen valt.
+    /// Vraagt om nog een meetronde wanneer er nu niets op te bouwen valt. Een vangnet voor een
+    /// paneel dat gemeten wordt voor het aan zijn lijst hangt, bijvoorbeeld bij het wisselen van
+    /// weergave: er komt dan niets meer dat vanzelf een nieuwe meting uitlokt.
     ///
-    /// Dit is niet overbodig: enkel overslaan is te weinig. Wisselde je van raster
-    /// naar lijst en terug, dan viel de eerste meting van het nieuwe paneel nog
-    /// voor het aan zijn lijst hing. Zonder herkansing bleef het paneel op nul
-    /// staan en keek je naar een leeg scherm, terwijl de statusregel en de pager
-    /// gewoon resultaten meldden. Er komt dan namelijk niets meer dat vanzelf een
-    /// nieuwe meting uitlokt.
+    /// <para>Met een klok van 50 ms, zodat er echte tijd tussen twee pogingen zit. Via
+    /// <c>Dispatcher.BeginInvoke</c> waren alle pogingen op na zeven milliseconden (gemeten op
+    /// 7 oktober 2026). Lukt de meting meteen, dan wordt die klok nooit aangemaakt.</para>
     ///
-    /// De teller is de rem: blijft het paneel onbereikbaar, dan houdt het na tien
-    /// pogingen op in plaats van de processor bezig te houden.
-    /// </summary>
-    /// <summary>
-    /// Nog eens proberen te meten, wanneer het paneel nog niet klaar is.
+    /// <para>De teller is de rem: blijft het paneel onbereikbaar, dan houdt het na
+    /// <see cref="MaxHerkansingen"/> pogingen op.</para>
     ///
-    /// <para><b>Op Background en niet op Loaded.</b> Loaded komt terug zodra de lopende
-    /// opbouwronde klaar is, en dat is bijna meteen: op 7 oktober 2026 waren alle elf de
-    /// pogingen op na <b>zeven milliseconden</b>, lang voor WPF iets veranderd kon hebben.
-    /// Een herkansing die terugkomt voor er iets gebeurd is, is geen herkansing. Background
-    /// laat eerst de rest van de invoer- en opbouwronde af.</para>
-    ///
-    /// <para>Dat dit nodig was, kwam door de ontbrekende aanraking van <c>InternalChildren</c>
-    /// in <see cref="MeasureOverride"/>; die is er nu. Dit blijft staan als vangnet voor het
-    /// geval waar het voor bedoeld was - een paneel dat gemeten wordt voor het aan zijn lijst
-    /// hangt - maar het hoort niet meer af te gaan.</para>
+    /// <para>Dit was <b>niet</b> de oplossing voor het lege scherm bij de eerste zoekbeurt, al
+    /// leek dat eerst zo: daar werd er helemaal niet gemeten, dus kwam het hier ook nooit. Zie
+    /// het begin van <see cref="MeasureOverride"/>.</para>
     /// </summary>
     private Size Herkansing()
     {
-        if (_herkansingen++ < 10)
-        {
-            Dispatcher.BeginInvoke(new Action(InvalidateMeasure),
-                System.Windows.Threading.DispatcherPriority.Background);
-        }
+        if (_herkansingen++ >= MaxHerkansingen) return new Size(0, 0);
+
+        (_herkansingKlok ??= MaakHerkansingKlok()).Start();
 
         return new Size(0, 0);
+    }
+
+    /// <summary>Hoogstens zoveel pogingen; 40 x 50 ms is twee seconden.</summary>
+    private const int MaxHerkansingen = 40;
+
+    /// <summary>De klok achter de herkansing. Wordt pas aangemaakt wanneer ze nodig blijkt.</summary>
+    private DispatcherTimer? _herkansingKlok;
+
+    /// <summary>Eenmalig tikken en dan opnieuw laten meten; <see cref="Herkansing"/> start hem zo nodig weer.</summary>
+    private DispatcherTimer MaakHerkansingKlok()
+    {
+        var klok = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(50)
+        };
+
+        klok.Tick += (_, _) =>
+        {
+            klok.Stop();
+            InvalidateMeasure();
+        };
+
+        return klok;
     }
 
     private Size MeetEersteKaart(Size beschikbaar)
@@ -317,6 +326,11 @@ public class VirtualizingWrapPanel : VirtualizingPanel, IScrollInfo
                 _positie.Y = 0;
                 break;
         }
+
+        // Een nieuwe lijst verdient een nieuw budget aan herkansingen. Zonder deze regel erft
+        // een verse zoekopdracht de uitputting van een eerdere poging, en blijft het scherm leeg
+        // terwijl de statusregel netjes resultaten meldt.
+        _herkansingen = 0;
 
         InvalidateMeasure();
     }

@@ -24,6 +24,8 @@
     <!-- TrayIcon is het enige stuk WinForms; het hoort bij het scherm, niet bij de logica. -->
     <Compile Include="..\..\Services\*.cs" Exclude="..\..\Services\TrayIcon.cs"
              Link="App\Services\%(Filename)%(Extension)" />
+    <!-- Het raster heeft geen XAML en geen hoofdscherm nodig; zie RasterChecks. -->
+    <Compile Include="..\..\Controls\VirtualizingWrapPanel.cs" Link="App\Controls\VirtualizingWrapPanel.cs" />
   </ItemGroup>
 
   <ItemGroup>

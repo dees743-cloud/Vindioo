@@ -136,9 +136,8 @@ dotnet publish Vindioo.csproj -c Release -r win-x64 --self-contained true -o C:\
 ```
 
 De controles drukken per stuk OK of FOUT af en eindigen met "ALLES OK" en het aantal. Draait
-Vindioo of Chrome-met-de-brug, dan vallen er controles weg en zeggen ze dat zelf (933 met enkel
-Chrome-met-de-brug open, gemeten 26 december 2026; met allebei dicht zijn het er twee meer, met
-Vindioo open zo'n vijftig minder). **CI telt er vijf minder**, en dat is geen fout: die runner staat op UTC en kent de overgang naar de
+Vindioo of Chrome-met-de-brug, dan vallen er controles weg en zeggen ze dat zelf (886 met
+Vindioo open, gemeten 26 december 2026; met Vindioo dicht zijn het er zo'n vijftig meer). **CI telt er vijf minder**, en dat is geen fout: die runner staat op UTC en kent de overgang naar de
 wintertijd niet, dus vijf tijdzonecontroles slaan daar over. Publiceren kan enkel met Vindioo dicht.
 
 ## Regels die schade voorkomen

@@ -150,6 +150,14 @@ witte tekst leesbaar blijft.
   `IScrollInfo`. Staat het uit, dan krijgt het oneindige hoogte en bouwt het alsnog
   alle kaarten op. De resultatenlijst zet het daarom op `True` voor allebei de
   weergaven.
+- **Leeg raster bij de eerste zoekbeurt** (hersteld op 26 december 2026). Een eigen
+  `VirtualizingPanel` meldt zich pas aan voor wijzigingen in zijn lijst wanneer `InternalChildren`
+  één keer opgevraagd is. Dat gebeurde wel, maar pas ná de uitgang voor een lege lijst, en bij het
+  opstarten is de lijst leeg. Het raster hoorde dus niets van de eerste zoekertjes: 9 resultaten,
+  0 kaarten, tot je het venster versleepte. Een klok die later opnieuw meet hielp niet, want er
+  werd helemaal niet gemeten. Nu staat `_ = InternalChildren;` als allereerste in
+  `MeasureOverride`. Nagemeten met het echte hoofdscherm buiten beeld: 0 kaarten met de oude
+  versie, 9 met de nieuwe. `RasterChecks` bewaakt het.
 - Deelt een stuk beeld zich over twee sjablonen, maak er dan een `UserControl`
   van in `Controls/` in plaats van het te kopiëren. De miniatuur met zijn
   grote foto zit vol subtiliteiten (popup, clip, centreren); die wil je
