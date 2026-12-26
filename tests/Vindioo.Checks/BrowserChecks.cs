@@ -59,6 +59,26 @@ public static class BrowserChecks
     /// </summary>
     public static async Task RunAsync()
     {
+        Check.Groep("Browser: de volgende zoekopdracht wacht tot de vorige Chrome dicht is");
+        {
+            var echte = BrowserPool.Closing;
+            var dicht = new TaskCompletionSource();
+            BrowserPool.Closing = dicht.Task;
+
+            var wachten = BrowserPool.WaitForCloseAsync(TimeSpan.FromSeconds(30));
+            Check.Dat(!wachten.IsCompleted, "nog aan het afsluiten: wachten");
+
+            dicht.SetResult();
+            await wachten.WaitAsync(TimeSpan.FromSeconds(5));
+            Check.Dat(wachten.IsCompletedSuccessfully, "dicht: meteen verder");
+
+            BrowserPool.Closing = new TaskCompletionSource().Task;
+            await BrowserPool.WaitForCloseAsync(TimeSpan.FromMilliseconds(50)).WaitAsync(TimeSpan.FromSeconds(5));
+            Check.Dat(true, "raakt ze nooit dicht, dan houdt het wachten vanzelf op");
+
+            BrowserPool.Closing = echte;
+        }
+
         Check.Groep("Browser: twee Chrome's op één profielmap kan niet, en dat is nu te lezen");
 
         var profiel = BrowserFetcher.ProfilePath;

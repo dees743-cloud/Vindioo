@@ -357,6 +357,16 @@ Bij de `lrp`-API van 2dehands en Marktplaats telde het totaal de zoekterm en nie
 filter, en werd een verkeerd gevormde filter aanvaard maar genegeerd. Het volledige
 verhaal staat in `SITES.md` van `vindioo-sites`.
 
+### Een verzoek zonder Chrome-kopregels (`PlainRequest`)
+
+Gewone verzoeken dragen de kopregels van Chrome (`HttpFactory.MaakClient`), want bopa.be weigert
+zonder. Vinted doet het omgekeerde: sinds die kopregels kreeg de app daar 403, met een controlepagina
+van Cloudflare. Met `"PlainRequest": true` in het sitebestand stelt de app zich voor als gewoon
+programma (`HttpFactory.MaakGewoneClient`), op de zoekpagina en op de pagina van een zoekertje.
+
+Gemeten op 26 december 2026, vanuit .NET: met een eigen naam 200 en 96 zoekertjes. Met exact de
+Chrome-kopregels van de app, via `curl`: 403. De brug is voor Vinted dus niet nodig.
+
 ### Eigen kopregels per site
 
 `Headers` in het sitebestand zet extra kopregels op het verzoek. De meeste sites

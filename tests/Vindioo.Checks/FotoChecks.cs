@@ -383,6 +383,25 @@ public static class FotoChecks
 
             Check.Dat(site.Koppen.Any(k => k.Contains("Cookie: taal=nl-BE")),
                 "de eigen kopregels van de site gaan mee naar de advertentiepagina");
+            Check.Dat(site.Koppen.Any(k => k.Contains("Chrome/")), "een gewone site krijgt de kopregels van Chrome");
+
+            // PlainRequest: Vinted gaf 403 op een programma dat zegt dat het Chrome is.
+            metKop.PlainRequest = true;
+            site.Koppen.Clear();
+
+            await DetailFetcher.DetailsAsync(new Listing
+            {
+                Source = "Kopregelsite", Title = "Iets",
+                Url = $"http://127.0.0.1:{site.Poort}/z/104"
+            }, new[] { metKop });
+            // De proefsite geeft hier geen resultatenpagina; enkel het verzoek telt.
+            try { await new Vindioo.Sources.GenericSource(metKop).SearchAsync("iets", 5); }
+            catch (InvalidOperationException) { }
+
+            Check.Dat(site.Koppen.Count >= 2 && site.Koppen.All(k =>
+                    k.Contains(HttpFactory.PlainUserAgent) && k.Contains("Cookie: taal=nl-BE") &&
+                    !k.Contains("Chrome/") && !k.Contains("Sec-Fetch")),
+                $"met PlainRequest niet, op de zoekpagina en de advertentiepagina ({site.Koppen.Count} verzoeken)");
 
             // FotosAsync is sinds het detailvenster dezelfde weg, met enkel de foto's eruit.
             var alleenFotos = await DetailFetcher.FotosAsync(zoekertje, lijst);

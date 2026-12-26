@@ -162,6 +162,10 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
     private static HttpClient CreateClient() =>
         Services.HttpFactory.MaakClient(TimeSpan.FromSeconds(30));
 
+    /// <summary>Voor een site met <see cref="SiteDefinition.PlainRequest"/>.</summary>
+    private static readonly HttpClient PlainHttp =
+        Services.HttpFactory.MaakGewoneClient(TimeSpan.FromSeconds(30));
+
     public Task<List<Listing>> SearchAsync(string query, int maxResults,
         SearchFilters? filters = null, IProgress<List<Listing>>? progress = null,
         CancellationToken ct = default) =>
@@ -656,7 +660,8 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             return v;
         }
 
-        var response = await Http.SendAsync(Verzoek(), ct);
+        var http = _def.PlainRequest ? PlainHttp : Http;
+        var response = await http.SendAsync(Verzoek(), ct);
 
         // Sommige sites sturen een eerste bezoek naar een tussenpagina op een ánder
         // domein: een toestemmingsmuur. Die zet een sessiecookie en laat het volgende
@@ -671,7 +676,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         {
             Services.Log.Write($"{_def.Name}: kwam op {beland} uit in plaats van {gevraagd}; nog eens proberen");
             response.Dispose();
-            response = await Http.SendAsync(Verzoek(), ct);
+            response = await http.SendAsync(Verzoek(), ct);
         }
 
         using var _ = response;

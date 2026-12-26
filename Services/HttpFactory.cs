@@ -22,6 +22,34 @@ public static class HttpFactory
         "(KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
 
     /// <summary>
+    /// Hoe de app zich voorstelt bij een site met <see cref="Models.SiteDefinition.PlainRequest"/>:
+    /// als gewoon programma, zonder te zeggen dat ze Chrome is.
+    /// </summary>
+    public const string PlainUserAgent = "zoekertjes-app/1.0";
+
+    /// <summary>
+    /// Een client die zich niet als Chrome voordoet: eigen naam, en geen kopregels die enkel een
+    /// browser stuurt.
+    ///
+    /// <para>Nagemeten bij Vinted op 26 december 2026: met de Chrome-kopregels van
+    /// <see cref="MaakClient"/> antwoordde hij 403 (een controlepagina van Cloudflare), met deze
+    /// eerlijke afzender gewoon 200 en 96 zoekertjes.</para>
+    /// </summary>
+    public static HttpClient MaakGewoneClient(TimeSpan timeout)
+    {
+        var client = new HttpClient(new SocketsHttpHandler
+        {
+            AutomaticDecompression = DecompressionMethods.All
+        })
+        {
+            Timeout = timeout
+        };
+
+        client.DefaultRequestHeaders.Add("User-Agent", PlainUserAgent);
+        return client;
+    }
+
+    /// <summary>
     /// Een client zoals de app ze overal gebruikt: gecomprimeerd, met koekjespot, en met die
     /// ene User-Agent.
     ///

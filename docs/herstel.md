@@ -119,6 +119,10 @@ is. De metingen staan in de tabel `fieldchecks`, de laatste twintig per site plu
 **Een kaart zonder titel** geeft de motor niet terug, dus aan de resultaten zelf is een kapotte
 titelselector niet te zien. Daarom zeggen de motoren welke kaarten ze weglieten (`IUntitledReporter`).
 
+Een uitzondering is de linkmotor: toont Facebook een kaart zelf enkel met prijs en plaats
+(`LinkTextSource.IsTitelloos`), dan telt die niet mee, tenzij geen enkele kaart een titel heeft. Bij
+"486" waren het er 44 van de 102, vooral auto's en huizen, en dat gaf een valse waarschuwing.
+
 **Wat ze niet ziet:** een prijs die er staat maar fout is, een daling die over veel beurten heel
 langzaam gaat, en bladeren (dat is een ander soort lijst en wordt niet gemeten).
 

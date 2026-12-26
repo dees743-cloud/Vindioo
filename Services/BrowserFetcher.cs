@@ -483,6 +483,9 @@ public class BrowserFetcher : IAsyncDisposable
         {
             if (_context is not null) return _context;
 
+            // Is de Chrome van de vorige zoekopdracht nog aan het afsluiten, dan daarop wachten.
+            await BrowserPool.WaitForCloseAsync(TimeSpan.FromSeconds(15));
+
             if (!NeemProfiel(ProfilePath)) throw new InvalidOperationException(ProfielBezet);
 
             _heeftProfiel = true;

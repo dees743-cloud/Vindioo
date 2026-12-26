@@ -248,6 +248,14 @@ public class SiteDefinition
     public Dictionary<string, string>? Headers { get; set; }
 
     /// <summary>
+    /// Het verzoek sturen als gewoon programma in plaats van met de kopregels van Chrome (zie
+    /// <see cref="Services.HttpFactory.MaakGewoneClient"/>). Voor een site die net struikelt over
+    /// een programma dat zegt dat het Chrome is, zoals Vinted. Geldt enkel zonder browser en
+    /// zonder brug, want daar stuurt een echte Chrome het verzoek.
+    /// </summary>
+    public bool PlainRequest { get; set; }
+
+    /// <summary>
     /// Waarmee de filters aan elkaar geplakt worden wanneer ze samen in een blok
     /// horen (de plaatshouder {filters} in de zoek-URL). Bij Discogs is dat een
     /// komma, want daar is het blok JSON; bij Catawiki een versleutelde ampersand
