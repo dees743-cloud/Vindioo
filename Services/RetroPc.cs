@@ -32,7 +32,7 @@ public static class RetroPc
     public const int TermsPerSlowTurn = 3;
 
     private static readonly string[] Everywhere =
-        { "sound blaster", "3dfx", "486", "pentium", "ms-dos", "windows 98" };
+        { "sound blaster", "3dfx", "486", "pentium", "ms-dos", "windows 98", RetroGames.SearchTerm };
 
     private static readonly string[] Dutch =
         { "isa kaart", "agp", "retro pc", "oude computer", "vintage computer", "partij computers", "lot computers" };

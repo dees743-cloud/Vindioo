@@ -430,11 +430,18 @@ public class SearchRunner
                     // dezelfde site is geen beleefd bezoek.
                     if (alles.Count > 0 || gelukt.Count > 0) await Task.Delay(500, ct);
 
+                    // Spellen staan niet in de rubriek Computers. Prijs en postcode blijven gelden.
+                    var filtersVoorWoord = woord != RetroGames.SearchTerm ? filters : new SearchFilters
+                    {
+                        PriceMin = filters.PriceMin, PriceMax = filters.PriceMax,
+                        Postcode = filters.Postcode, RadiusKm = filters.RadiusKm
+                    };
+
                     List<Listing> binnen;
                     try
                     {
                         binnen = await bron.SearchAsync(woord, Math.Min(RetroPc.PerTerm, def.ResultLimit()),
-                                                        filters, null, ct);
+                                                        filtersVoorWoord, null, ct);
                     }
                     // Eén zoekwoord mag mislukken, bij een tweede stopt de site voor deze beurt.
                     // Zonder die ene kans zou een woord dat een site nooit aankan, elke beurt
@@ -448,7 +455,8 @@ public class SearchRunner
 
                     foreach (var l in binnen) alles.TryAdd(l.Key, l);
 
-                    var goed = binnen.Where(l => RetroPc.Judge(l.Title, l.Description) is not null).ToList();
+                    var goed = binnen.Where(l => RetroPc.Judge(l.Title, l.Description) is not null ||
+                                                RetroGames.Recognise(l.Title, l.Description) is not null).ToList();
 
                     if (gedaan.Contains(woord))
                         lock (viaGekendWoord) viaGekendWoord.UnionWith(goed.Select(l => l.Key));

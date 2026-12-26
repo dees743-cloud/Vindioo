@@ -195,6 +195,26 @@ public static class RetroPcChecks
                   !RetroValue.IsComputerSet("Partij computer kabels") && !RetroValue.IsComputerSet("lot computer onderdelen") &&
                   !RetroValue.IsComputerSet("Oude computer"), "een set computers, en geen kabels, onderdelen of één toestel");
 
+        // Ook echte titels, van 2dehands, Marktplaats en kleinanzeigen.
+        (string Titel, string? Spel)[] spellen =
+        {
+            ("Leisure Suit Larry II Sierra PC Big Box", "Leisure Suit Larry 2"),
+            ("PC Big Box - Ultima Underworld II", "Ultima Underworld"),
+            ("PC Big Box - Lands Of Lore II : Guardians Of Destiny", "Lands of Lore 2"),
+            ("NOX PC Big Box", "Nox"),
+            ("Pc games big boxen aqua nox, congueror, grand prix, starwars", null),
+            ("Gabriel Knight 2: The Beast Within Big Box PC CD-Rom Game", null),
+            ("Diablo II Big Box pc", null),
+            ("Diablo pc cd-rom", null),
+            ("Lege doos Diablo big box", null),
+            ("Magic Carpet Big Box PC Game Classics", null),
+            ("Opvouwbare AUER palletbox bigbox met 4 inwerpluiken + deksel", null)
+        };
+        var misSpel = spellen.Where(g => RetroGames.Recognise(g.Titel)?.Name != g.Spel).ToList();
+        Check.Dat(misSpel.Count == 0, $"{spellen.Length} titels van big box-spellen juist gelezen ({string.Join(" / ", misSpel.Select(f => f.Titel))})");
+        Check.Dat(RetroGames.Games.Zip(RetroGames.Games.Skip(1)).All(p => p.First.ShopPrice >= p.Second.ShopPrice) &&
+                  RetroGames.Recognise("Lot big box: Nox, Diablo")?.Name == "Diablo", "van een lot telt het duurste spel");
+
         var bod = new Listing { Source = "X", Title = "voodoo 2", Price = 5, TimeLeft = "Nog 2 uur" };
         Check.Dat(!RetroValue.HasPrice(bod, null) && !RetroValue.HasPrice(new Listing { Price = 1 }, null) &&
                   RetroValue.HasPrice(new Listing { Price = 5 }, null), "een lopend bod en € 1 zijn geen vraagprijs");
@@ -230,7 +250,13 @@ public static class RetroPcChecks
         var oudBieden = L("4", "Diamond Monster 3D II", null);
         var set = L("5", "3 oude laptops", 40);
         var dureSet = L("6", "4 oude computers", 250);
+        var spel = L("7", "Grim Fandango PC big box", 30);
+        var duurSpel = L("8", "Nox PC big box", 50);
+        var spelBieden = L("9", "Diablo PC big box", null);
+        var oudSpelBieden = L("10", "Dune 2000 PC big box", null);
         var uitkomst = new SearchOutcome();
+        uitkomst.All.AddRange(new[] { spel, duurSpel, spelBieden, oudSpelBieden });
+        uitkomst.ToReport.Add(spelBieden);
         uitkomst.All.AddRange(new[] { goedkoop, gewoon, bieden, oudBieden, set, dureSet });
         uitkomst.ToReport.Add(bieden);
 
@@ -254,19 +280,22 @@ public static class RetroPcChecks
             Check.Dat(gewoon.BargainText == "" && dureSet.BargainText == "", "€ 180 niet, en een set van € 250 ook niet");
             Check.Dat(bieden.BargainText.Contains("zonder prijs") && oudBieden.BargainText == "",
                 "een topstuk zonder prijs telt enkel als het er net bijkwam");
+            Check.Dat(spel.BargainText == "Grim Fandango: winkel ± € 80" && duurSpel.BargainText == "" &&
+                      spelBieden.BargainText.Contains("zonder prijs") && oudSpelBieden.BargainText == "",
+                $"een big box-spel aan minder dan de helft van de winkelprijs, of net nieuw zonder prijs ('{spel.BargainText}')");
             Check.Dat(set.BargainText == "set computers voor € 40", "een set computers voor weinig geld ook");
-            Check.Dat(berichten.Count == 1 && berichten[0].Contains("3 retro-koopjes") && berichten[0].Contains("elders ± € 210"),
+            Check.Dat(berichten.Count == 1 && berichten[0].Contains("5 retro-koopjes") && berichten[0].Contains("winkel ± € 80"),
                 $"samen in één bericht, met de vergelijking erbij ({berichten.Count})");
 
             var opnieuw = L("1", "3dfx Voodoo 2 12MB", 90);
-            uitkomst.All[0] = opnieuw;
+            uitkomst.All[uitkomst.All.IndexOf(goedkoop)] = opnieuw;
             await RetroWatch.CheckAsync(z, uitkomst, history, sites, true);
             Check.Dat(berichten.Count == 1 && opnieuw.BargainText == goedkoop.BargainText, "daarna geen tweede bericht, wel nog het label");
             Check.Dat(gevraagd == 1, $"en de prijs is maar één keer opgezocht ({gevraagd})");
 
-            uitkomst.All[1] = L("2", "Voodoo2 12MB", 95);
+            uitkomst.All[uitkomst.All.IndexOf(gewoon)] = L("2", "Voodoo2 12MB", 95);
             await RetroWatch.CheckAsync(z, uitkomst, history, sites, true);
-            Check.Dat(berichten.Count == 2 && berichten[1].Contains("€95"), "een vraagprijs die zakt, wordt alsnog gemeld");
+            Check.Dat(berichten.Count == 2 && berichten[1].Contains("€95") && berichten[1].Contains("elders ± €"), "een vraagprijs die zakt, wordt alsnog gemeld");
         }
         finally
         {

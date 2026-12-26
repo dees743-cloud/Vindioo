@@ -53,7 +53,13 @@ de mediaan ook geen hele pc of een doos; als koopje wel, want een pc met een Voo
 minder dan de kaart alleen is er net een. Dit is dus niet de koopjesmarkering die er in
 september uitging: die vergeleek binnen één lading en rekende biedingen mee.
 
-Big box-spellen doen nog niet mee: daar hangt alles af van de titel, en die lijst is er nog niet.
+**Big box-spellen** (`RetroGames`) hebben een eigen lijst, want daar hangt alles van de titel af.
+De richtprijs is een vaste winkelprijs (retrogameking.com, 26 december 2026; de eigenaar wees die
+aan): alles vanaf € 60, zonder de verzegelde. Een koopje kost hoogstens de helft daarvan. Van de
+meeste titels stonden er elders nul tot twee te koop, te weinig voor een mediaan. "Big box" moet
+in de titel of de beschrijving staan. Het zoekwoord loopt zonder de rubriek Computers. Enkel de
+gewilde titels komen in de lijst; de andere spellen zouden de jacht overspoelen. De prijzen
+verouderen: wie ze ververst, past ook de datum hierboven aan.
 
 ## Vertrekpunt
 

@@ -64,6 +64,17 @@ public static class RetroWatch
             {
                 stukken.Add((listing, product));
             }
+            // Een big box-spel: tegen de winkelprijs uit de lijst, dus zonder iets op te zoeken.
+            else if (RetroGames.Recognise(listing.Title, listing.Description) is { } spel)
+            {
+                var metPrijs = RetroValue.HasPrice(listing, Site(listing));
+
+                if (metPrijs ? listing.Price > spel.ShopPrice * Share
+                             : !nieuw.Contains(listing.Key) || RetroValue.IsAuction(listing, Site(listing))) continue;
+
+                listing.BargainText = $"{spel.Name}{(metPrijs ? "" : ", zonder prijs")}: winkel ± {PriceRange.Euro(spel.ShopPrice)}";
+                gevonden.Add(listing);
+            }
             else if (RetroValue.IsComputerSet(listing.Title) && RetroValue.HasPrice(listing, Site(listing)) &&
                      listing.Price <= SetMaximum)
             {
