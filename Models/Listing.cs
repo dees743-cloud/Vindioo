@@ -375,6 +375,9 @@ public class Listing : ObservableObject
 
     private string _bargainText = "";
 
+    /// <summary>Staat er een koopjeslabel op de kaart?</summary>
+    public bool IsBargain => _bargainText.Length > 0;
+
     /// <summary>
     /// Wat het opvolgen van een favoriet opleverde: "Weg van de site", "Veiling afgelopen op
     /// 14 september", "Nu € 24 - was € 5". Zie <see cref="Services.FavoriteWatch"/>.

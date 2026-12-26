@@ -33,6 +33,14 @@ public enum ListingSort
 /// </summary>
 public class ListingComparer : IComparer
 {
+    /// <summary>
+    /// De koopjes bovenaan, welke volgorde er ook gekozen is; daarbinnen en daarna blijft die
+    /// volgorde staan. Op 26 december 2026 stonden er drie tussen 690 zoekertjes op laagste
+    /// prijs, over vier pagina's: de e-mail kwam aan, en in de app vond de eigenaar ze niet.
+    /// </summary>
+    public static List<Listing> BargainsFirst(IEnumerable<Listing> listings) =>
+        listings.OrderByDescending(l => l.IsBargain).ToList();
+
     private readonly ListingSort _sort;
 
     /// <summary>

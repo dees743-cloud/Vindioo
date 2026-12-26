@@ -167,6 +167,20 @@ public class SavedSearch : ObservableObject
         set => SetProperty(ref _newCount, value);
     }
 
+    /// <summary>Hoeveel koopjes er in de laatste beurt zitten. Geteld uit wat bewaard is, dus zelf niet bewaard.</summary>
+    public int BargainCount
+    {
+        get => _bargainCount;
+        set
+        {
+            if (SetProperty(ref _bargainCount, value)) OnPropertyChanged(nameof(BargainLabel));
+        }
+    }
+
+    private int _bargainCount;
+
+    public string BargainLabel => _bargainCount == 1 ? "1 koopje" : $"{_bargainCount} koopjes";
+
     /// <summary>
     /// Wanneer je deze zoekopdracht laatst opende (dubbelklik, Enter of de teller). Leeg:
     /// nog nooit, en dan is alles nieuw. Staat in een eigen kolom en niet in het JSON-blokje

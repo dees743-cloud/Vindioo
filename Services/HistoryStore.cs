@@ -256,7 +256,8 @@ public class HistoryStore
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText =
-            "SELECT id, name, query, sites, minPrice, maxPrice, lastRun, config, newCount, lastViewed " +
+            "SELECT id, name, query, sites, minPrice, maxPrice, lastRun, config, newCount, lastViewed, " +
+            "(SELECT COUNT(*) FROM outcome o JOIN bargains b ON b.key = o.source || ':' || o.externalId WHERE o.searchId = searches.id) " +
             "FROM searches ORDER BY name";
 
         using var reader = command.ExecuteReader();
@@ -274,6 +275,7 @@ public class HistoryStore
                 MaxPrice = reader.IsDBNull(5) ? null : (decimal)reader.GetDouble(5),
                 LastRun = reader.IsDBNull(6) ? null : DateTime.Parse(reader.GetString(6)),
                 NewCount = reader.GetInt32(8),
+                BargainCount = reader.GetInt32(10),
                 LastViewed = reader.IsDBNull(9) ? null : LeesTijdstip(reader.GetString(9))
             };
 

@@ -43,6 +43,9 @@ public class SearchScheduler
     /// <summary>Er is een zoekopdracht klaar. Het scherm mag de resultaten tonen.</summary>
     public event Action<SavedSearch, SearchOutcome>? Completed;
 
+    /// <summary>De prijzen van deze jacht zijn vergeleken: de koopjes hebben nu hun label.</summary>
+    public event Action<SavedSearch>? BargainsChecked;
+
     /// <summary>Korte tekst over waar de planner mee bezig is, voor de statusregel.</summary>
     public event Action<string>? Status;
 
@@ -141,6 +144,9 @@ public class SearchScheduler
                 {
                     Log.Write($"planner: het vergelijken van prijzen liep vast - {ex.Message}");
                 }
+
+                search.BargainCount = outcome.All.Count(l => l.IsBargain);
+                BargainsChecked?.Invoke(search);
             }
 
             // Blijft een site mislukken, dan zelf nieuwe selectors gaan zoeken en die als
@@ -193,8 +199,8 @@ public class SearchScheduler
                 ? $" Eerste beurt voor {string.Join(" en ", outcome.FirstRunSites)}: geen melding, dit is het vertrekpunt."
                 : "";
 
-            var koopjes = outcome.All.Count(l => l.BargainText.Length > 0);
-            var koopjesTekst = koopjes == 0 ? "" : $" {koopjes} {(koopjes == 1 ? "koopje" : "koopjes")} met een groen label.";
+            var koopjes = outcome.All.Count(l => l.IsBargain);
+            var koopjesTekst = koopjes == 0 ? "" : $" {koopjes} {(koopjes == 1 ? "koopje" : "koopjes")} bovenaan.";
 
             Status?.Invoke((outcome.New.Count > 0
                 ? $"'{search.Name}': {outcome.New.Count} nieuw van {outcome.All.Count}."

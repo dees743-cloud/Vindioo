@@ -71,6 +71,16 @@ public partial class MainWindow
         OpenSaved(search, enkelNieuw: true);
     }
 
+    /// <summary>Het groene bolletje: opent de zoekopdracht, met de koopjes bovenaan.</summary>
+    private void BargainBadge_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not SavedSearch search) return;
+
+        SavedList.SelectedItem = search;
+        OpenSaved(search, enkelNieuw: false);
+        if (_tabs.FirstOrDefault(t => t.IsAll) is { } alles) SetActiveTab(alles);
+    }
+
     /// <param name="enkelNieuw">Enkel tonen wat je nog niet bekeek (de schakelaar "Enkel nieuwe" aan).</param>
     private void OpenSaved(SavedSearch search, bool enkelNieuw)
     {
@@ -102,9 +112,6 @@ public partial class MainWindow
 
         foreach (var listing in bewaard)
             listing.IsNew = search.IsUnviewed(gezien.TryGetValue(listing.Key, out var eerst) ? eerst : null);
-
-        // De koopjes bovenaan: tussen zevenhonderd zoekertjes vind je er anders geen vier terug.
-        bewaard = bewaard.OrderByDescending(l => l.BargainText.Length > 0).ToList();
 
         _enkelNieuw = enkelNieuw && bewaard.Any(l => l.IsNew);
 
@@ -166,13 +173,14 @@ public partial class MainWindow
             : "van de laatste beurt";
 
         var nieuw = resultaten.Count(l => l.IsNew);
+        var koopjes = resultaten.Count(l => l.IsBargain);
 
-        StatusText.Text = _enkelNieuw
+        StatusText.Text = (koopjes == 0 ? "" : koopjes == 1 ? "1 koopje, bovenaan. " : $"{koopjes} koopjes, bovenaan. ") + (_enkelNieuw
             ? $"'{search.Name}': de {nieuw} die je nog niet zag, van {resultaten.Count} resultaten {wanneer}. " +
               "Zet 'Enkel nieuwe' uit om alles te zien."
             : $"'{search.Name}': {resultaten.Count} resultaten {wanneer}"
               + (nieuw > 0 ? $", waarvan {nieuw} nieuw" : "")
-              + ". Klik op het vergrootglas om opnieuw te zoeken.";
+              + ". Klik op het vergrootglas om opnieuw te zoeken.");
     }
 
     private void PinButton_Click(object sender, RoutedEventArgs e)

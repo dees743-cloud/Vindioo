@@ -205,7 +205,9 @@ public partial class MainWindow
     {
         if (!_ready) return;
 
-        var alles = _resultsView.Cast<Listing>().ToList();
+        // De koopjes altijd bovenaan, over alle pagina's heen. Hier en niet in de sortering van
+        // de weergave, want die is er niet bij "zoals de site ze geeft".
+        var alles = ListingComparer.BargainsFirst(_resultsView.Cast<Listing>());
         var paginas = Math.Max(1, (int)Math.Ceiling(alles.Count / (double)PaginaGrootte));
 
         // Blijf op een bestaande pagina. Klik je iets weg op de laatste pagina,
@@ -478,7 +480,8 @@ public partial class MainWindow
     /// er al staat: niets wordt weggegooid, het wordt enkel niet getoond.
     /// </summary>
     private bool ZichtbaarInHuidigeTab(object item) =>
-        item is Listing listing && HoortInHuidigeTab(listing) && (!_enkelNieuw || listing.IsNew);
+        item is Listing listing && HoortInHuidigeTab(listing) &&
+        (!_enkelNieuw || listing.IsNew || listing.IsBargain);
 
     /// <summary>
     /// Staat de schakelaar "Enkel nieuwe" aan? Dan toont de lijst enkel wat je nog niet
@@ -777,6 +780,7 @@ public partial class MainWindow
                 if (outcome.NotRunReason is null)
                 {
                     _lastOutcomes[_activeSearch.Id] = outcome.All;
+                    _activeSearch.BargainCount = outcome.All.Count(l => l.IsBargain);
                     bewaren = BewaarUitkomstAsync(_activeSearch.Id, outcome.All.ToList());
                 }
 

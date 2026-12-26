@@ -109,11 +109,12 @@
              de muis erop het verloop krijgt van wat actief staat. -->
         <Style x:Key="NewBadgeButton" TargetType="Button">
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Background" Value="{StaticResource NewBadgeBrush}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Back" CornerRadius="10" Padding="8,2"
-                                Background="{StaticResource NewBadgeBrush}">
+                                Background="{TemplateBinding Background}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -316,8 +317,9 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
-                            <TextBlock Text="{Binding BargainText}" FontSize="11" FontWeight="SemiBold"
-                                       Foreground="White" TextWrapping="Wrap" />
+                            <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap"><Run
+                                Text="KOOPJE" FontSize="12" FontWeight="Bold" /><LineBreak /><Run
+                                Text="{Binding BargainText, Mode=OneWay}" /></TextBlock>
                         </Border>
 
                         <Border CornerRadius="6" Padding="6,2" Background="{StaticResource NewBadgeBrush}"
@@ -469,8 +471,9 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
-                            <TextBlock Text="{Binding BargainText}" FontSize="11" FontWeight="SemiBold"
-                                       Foreground="White" TextWrapping="Wrap" />
+                            <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap"><Run
+                                Text="KOOPJE" FontSize="12" FontWeight="Bold" /><LineBreak /><Run
+                                Text="{Binding BargainText, Mode=OneWay}" /></TextBlock>
                         </Border>
 
                         <Border CornerRadius="6" Padding="6,2" Background="{StaticResource NewBadgeBrush}"
@@ -1603,6 +1606,16 @@
 
                                     <StackPanel Grid.Column="2" Orientation="Horizontal"
                                                 VerticalAlignment="Center">
+                                        <!-- Hoeveel koopjes er in de laatste beurt zitten (enkel bij een jacht). -->
+                                        <Button Style="{StaticResource NewBadgeButton}" Margin="0,0,8,0"
+                                                Background="{StaticResource BargainBadgeBrush}"
+                                                VerticalAlignment="Center" Click="BargainBadge_Click" Tag="{Binding}"
+                                                ToolTip="Toon de koopjes, bovenaan in de lijst"
+                                                Visibility="{Binding BargainCount, Converter={StaticResource CountToVisibility}}">
+                                            <TextBlock Text="{Binding BargainLabel}" FontSize="11" FontWeight="Bold"
+                                                       Foreground="White" />
+                                        </Button>
+
                                         <!-- Hoeveel je nog niet bekeek. Klikken opent de zoekopdracht
                                              met enkel die; dubbelklikken op de regel toont alles. -->
                                         <Button Style="{StaticResource NewBadgeButton}" Margin="0,0,8,0"

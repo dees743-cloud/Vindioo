@@ -182,6 +182,15 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _scheduler.Delivered += Scheduler_Delivered;
         _scheduler.Completed += Scheduler_Completed;
 
+        // Pas na het vergelijken van de prijzen is bekend wat een koopje is. Staat die
+        // zoekopdracht open, dan springen ze meteen naar boven.
+        _scheduler.BargainsChecked += search =>
+        {
+            if (_activeSearch?.Id != search.Id || _bladeren || _zoektHandmatig) return;
+            _resultsView.Refresh();
+            ToonPagina();
+        };
+
         // Kijkt het scherm mee, dan mogen de resultaten ook tussentijds binnenlopen, zoals bij
         // zelf zoeken. Scheduler_Started heeft dat net beslist; zit de app in het systeemvak,
         // dan kijkt niemand mee en wordt er niets tussentijds opgehaald.

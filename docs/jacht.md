@@ -48,6 +48,11 @@ rechtstreekse sites van de jacht erbij: Voodoo 2 zes prijzen (mediaan € 215), 
 beurt, en enkel als er een te koop staat. Vraagprijzen blijven negentig dagen meetellen, zodat
 de vergelijking voor zeldzame stukken groeit. Bij minder dan drie andere prijzen: geen oordeel.
 
+**Waar je ze ziet.** De koopjes staan altijd bovenaan, welke volgorde er ook gekozen is en ook met
+"Enkel nieuwe" aan (`ListingComparer.BargainsFirst`), en de zoekopdracht krijgt een groen bolletje
+met hun aantal. De eerste versie zette ze enkel vooraan in de lijst zelf; de gekozen volgorde
+(laagste prijs) schoof ze daarna weer tussen 690 andere, en enkel de e-mail toonde ze.
+
 **Wat niet meetelt**: een lopende veiling, € 1 of € 2, defect, onderdelen en handleidingen. Voor
 de mediaan ook geen hele pc of een doos; als koopje wel, want een pc met een Voodoo 2 erin voor
 minder dan de kaart alleen is er net een. Dit is dus niet de koopjesmarkering die er in

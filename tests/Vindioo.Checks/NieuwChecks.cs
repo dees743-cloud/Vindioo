@@ -441,7 +441,7 @@ public static class NieuwChecks
 
             var eigenKolom = new[]
             {
-                "Id", "Query", "Sites", "MinPrice", "MaxPrice", "LastRun", "NewCount", "LastViewed",
+                "Id", "Query", "Sites", "MinPrice", "MaxPrice", "LastRun", "NewCount", "BargainCount", "LastViewed",
 
                 // Van voor de instellingen per site. MigrateLegacySites zet ze om, dus ze
                 // worden wel gelezen en niet meer geschreven.

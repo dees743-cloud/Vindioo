@@ -307,5 +307,12 @@ public static class RetroPcChecks
         z2.Id = history.Add(z2);
         history.SaveOutcome(z2.Id, new[] { goedkoop });
         Check.Dat(history.GetOutcome(z2.Id)[0].BargainText == goedkoop.BargainText, "het label overleeft een herstart");
+        Check.Dat(history.GetAll().Single(s => s.Id == z2.Id) is { BargainCount: 1, BargainLabel: "1 koopje" },
+            "en het bolletje bij de zoekopdracht telt het");
+
+        // Zoals de eigenaar het had: 690 zoekertjes op laagste prijs, en de koopjes ertussen.
+        var opPrijs = new[] { L("a", "x", 1), L("b", "y", 5), goedkoop, L("c", "z", 200), set };
+        Check.Dat(string.Join(",", ListingComparer.BargainsFirst(opPrijs).Select(l => l.ExternalId)) == "1,5,a,b,c",
+            "koopjes staan bovenaan in elke volgorde, en de rest blijft staan zoals het stond");
     }
 }
