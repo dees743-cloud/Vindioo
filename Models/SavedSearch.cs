@@ -98,6 +98,35 @@ public class SavedSearch : ObservableObject
 
     public SearchSchedule Schedule { get; set; } = new();
 
+    /// <summary>
+    /// Zoekt deze zoekopdracht minstens elk uur, met een melding? Dat is het kernlijstje: wat
+    /// zo snel weg is dat één keer per dag kijken te traag is.
+    /// </summary>
+    public bool IsHourly => Schedule is { Mode: ScheduleMode.Interval, IntervalMinutes: <= 60, NotifyOnNew: true };
+
+    /// <summary>
+    /// Het wekkertje op de kaart: elk uur zoeken en melden, of weer enkel met de hand. Een
+    /// korter ritme en de uren ("alleen tussen") die je zelf instelde, blijven staan.
+    /// </summary>
+    public void ToggleHourly()
+    {
+        if (IsHourly)
+        {
+            Schedule.Mode = ScheduleMode.Off;
+        }
+        else
+        {
+            // Enkel een ritme dat al liep en korter was, blijft; de rest wordt een uur.
+            if (Schedule.Mode != ScheduleMode.Interval || Schedule.IntervalMinutes > 60)
+                Schedule.IntervalMinutes = 60;
+
+            Schedule.Mode = ScheduleMode.Interval;
+            Schedule.NotifyOnNew = true;
+        }
+
+        RefreshStatus();
+    }
+
     // ---------- stand van zaken ----------
 
     private DateTime? _lastRun;
@@ -188,6 +217,7 @@ public class SavedSearch : ObservableObject
         OnPropertyChanged(nameof(StatusLabel));
         OnPropertyChanged(nameof(HasErrors));
         OnPropertyChanged(nameof(ErrorSummary));
+        OnPropertyChanged(nameof(IsHourly));
     }
 
     // ---------- wat er misliep ----------

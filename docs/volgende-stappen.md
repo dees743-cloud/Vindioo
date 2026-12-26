@@ -56,6 +56,10 @@ Hieronder enkel wat aan de app zelf te doen valt.
    - Een gemiste beurt wordt enkel dezelfde dag ingehaald (zie "3. De planner"). Stond de
      app drie dagen dicht, dan draait "dagelijks" één keer, niet drie - en dat is
      vermoedelijk ook wat je wil.
+   - **De koopjestak.** Stap één is klaar (26 december 2026): het wekkertje en de eerste beurt als
+     vertrekpunt, zie "3e" in [zoeken.md](zoeken.md). Nog open: de prijsindicatie vanzelf laten lopen
+     over nieuwe zoekertjes, met een melding ver onder de mediaan. Dat vraagt een voorselectie, want
+     elke indicatie zoekt zelf op andere sites.
    - Per zoekopdracht toont de teller wat je nog niet bekeek. Een lijstje "dit kwam er
      sinds gisteren bij" over alle zoekopdrachten samen bestaat nog niet.
 5b. **Favorieten opvolgen** (gevraagd op 17 september 2026, in drie stappen; alleen de tweede

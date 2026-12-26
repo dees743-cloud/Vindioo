@@ -387,6 +387,26 @@ teller telt op over de beurten heen. Hoe dat werkt:
   de vlag uit de bewaarde lijst te geloven. Het NIEUW-label blijft staan zolang die lijst op het
   scherm staat; pas de volgende keer tellen ze als bekeken.
 
+**3e. Het kernlijstje: elk uur, en de eerste beurt is het vertrekpunt** (26 december 2026, de eerste
+stap van de koopjestak). De aanleiding was een AWE64 Gold voor € 10 die na drie dagen bezet was. Zoeken
+om het uur, "nieuw sinds vorige keer" en de meldingen bestonden al; twee dingen stonden in de weg:
+
+- **De eerste beurt meldde alles.** Bij een nieuwe zoekopdracht is alles ongezien: "awe64" gaf die dag
+  671 resultaten, en die stonden er al. Nu gaat de melding over `SearchOutcome.ToReport`: `New` zonder
+  de sites waarvan dit de eerste geslaagde beurt is (`FirstRunSites`). De teller en het NIEUW-label
+  veranderen niet, en de statusregel zegt waarom er geen melding kwam.
+  - **Per site, niet per zoekopdracht**: een site die de eerste keer mislukte, brengt later alsnog haar
+    hele voorraad mee.
+  - **Het geheugen is `LastCounts`, niet `seen`.** Dat kent ook een site die nul gaf, en daar gaat het
+    om: van nul naar één is het koopje, en dat wordt wél gemeld. Een ander zoekwoord wist het.
+  - *Huidige vastzetten* neemt wat op het scherm staat als vertrekpunt (`PinButton_Click`).
+- **Elk uur instellen vroeg een venster per zoekopdracht.** Op elke kaart staat nu een wekkertje
+  (`HourlyButton_Click`, `SavedSearch.ToggleHourly`): elk uur zoeken met een melding, of weer uit.
+
+De tijd is geen bezwaar: "awe64" over dertien sites duurde die dag 35 s, dus tien zoekwoorden zijn zo'n
+zes minuten per uur. Nagemeten in `NieuwChecks`, met de tegenproef: met `New` in de planner vertrokken
+er twee meldingen te veel.
+
 **Tonen.** Een klik op de teller opent de zoekopdracht met de schakelaar **Enkel nieuwe (54)** aan, in
 de knoppenrij boven de resultaten, vooraan (`NewOnlyButton`, `_enkelNieuw`). Die filter komt bovenop
 die van de tab en de prijs (`HoortInHuidigeTab`); het getal telt de nieuwe op de open tab. De

@@ -101,8 +101,10 @@ public class SearchScheduler
 
             var meldingOk = true;
 
-            if (outcome.New.Count > 0 && search.Schedule.NotifyOnNew)
-                meldingOk &= await Notifier.NotifyNewAsync(search, outcome.New);
+            // ToReport en niet New: bij de eerste beurt op een site is alles nieuw, en dan kreeg
+            // je een bericht over honderden zoekertjes die er al maanden staan.
+            if (outcome.ToReport.Count > 0 && search.Schedule.NotifyOnNew)
+                meldingOk &= await Notifier.NotifyNewAsync(search, outcome.ToReport);
 
             // Mislukt een site voor de tweede keer op rij, dan ook dat melden - via
             // dezelfde kanalen, want wie een melding wil over nieuwe zoekertjes, wil
@@ -168,10 +170,15 @@ public class SearchScheduler
             var nogNiet = search.NewCount - outcome.New.Count;
             var ookNog = nogNiet > 0 ? $" Nog {nogNiet} van eerder niet bekeken; klik op de teller." : "";
 
+            // Geen melding zonder te zeggen waarom ze uitbleef.
+            var vertrekpunt = outcome.New.Count > outcome.ToReport.Count && search.Schedule.NotifyOnNew
+                ? $" Eerste beurt voor {string.Join(" en ", outcome.FirstRunSites)}: geen melding, dit is het vertrekpunt."
+                : "";
+
             Status?.Invoke((outcome.New.Count > 0
                 ? $"'{search.Name}': {outcome.New.Count} nieuw van {outcome.All.Count}."
                 : $"'{search.Name}': niets nieuws sinds de vorige beurt ({outcome.All.Count} resultaten).") +
-                ookNog + mislukt + nietVanToepassing + FieldCheck.StatusLine(outcome.FieldWarnings.Keys) +
+                vertrekpunt + ookNog + mislukt + nietVanToepassing + FieldCheck.StatusLine(outcome.FieldWarnings.Keys) +
                 (meldingOk ? "" : " De melding kon nergens verstuurd worden; zie Meldingen en achtergrond."));
         }
         catch (Exception ex)

@@ -103,6 +103,92 @@ public static class NieuwChecks
         }
 
         // ---------------------------------------------------------------------------
+        Check.Groep("De eerste beurt is het vertrekpunt en geeft geen melding");
+        {
+            // Langs de planner zelf, want daar vertrekt de melding. Een kernlijstje van tien
+            // zoekwoorden gaf anders tien berichten over honderden zoekertjes die er al stonden.
+            using var tweede = new Proefsite { PerPagina = { [1] = 6 } };
+            tweede.Status["/s"] = 500;
+            store.Add(tweede.Site("LaterSite"));
+
+            var instellingen = AppSettings.Current.Notify;
+            var (tray, telegram, email) = (instellingen.Tray, instellingen.Telegram, instellingen.Email);
+            (instellingen.Tray, instellingen.Telegram, instellingen.Email) = (true, false, false);
+
+            var titels = new List<string>();
+            var status = "";
+            Notifier.ShowTrayBalloon = (titel, _) => titels.Add(titel);
+
+            try
+            {
+                site.PerPagina[1] = 5;
+                var z = Zoekopdracht();
+                z.SiteSettings.Add(new SiteSetting { Site = "LaterSite", Enabled = true });
+                z.Schedule.NotifyOnNew = true;
+
+                var planner = new SearchScheduler(new() { z }, runner, history);
+                planner.Status += tekst => status = tekst;
+
+                await planner.RunAsync(z);
+                Check.Dat(titels.Count == 0 && z.NewCount == 5,
+                    $"eerste beurt: geen melding, wel in de teller ({titels.Count} meldingen, teller {z.NewCount})");
+                Check.Dat(status.Contains("vertrekpunt"), $"en de statusregel zegt waarom ('{status}')");
+
+                // De site die de eerste keer mislukte, brengt nu pas haar hele voorraad mee;
+                // de andere heeft er één echt nieuwe bij.
+                tweede.Status.Remove("/s");
+                site.PerPagina[1] = 6;
+                await planner.RunAsync(z);
+                Check.Dat(titels.Count == 1 && titels[0].Contains("1 nieuw resultaat"),
+                    $"daarna enkel wat er echt bijkwam, niet de 6 van de site die later lukte ({string.Join("; ", titels)})");
+
+                tweede.PerPagina[1] = 7;
+                titels.Clear();
+                await planner.RunAsync(z);
+                Check.Dat(titels.Count == 1 && titels[0].Contains("1 nieuw resultaat"),
+                    $"en ook die site meldt vanaf dan gewoon ({string.Join("; ", titels)})");
+
+                // Van nul naar één is het koopje waar je op wacht, en geen eerste beurt.
+                site.PerPagina[1] = 0;
+                var zeldzaam = Zoekopdracht();
+                zeldzaam.Schedule.NotifyOnNew = true;
+                await planner.RunAsync(zeldzaam);
+                titels.Clear();
+                site.PerPagina[1] = 1;
+                await planner.RunAsync(zeldzaam);
+                Check.Dat(titels.Count == 1, $"eerst 0 en dan 1 zoekertje: dat wordt wel gemeld ({titels.Count})");
+
+                var terug = history.GetAll().Single(s => s.Id == zeldzaam.Id);
+                Check.Dat(terug.LastCounts.ContainsKey("NieuwSite"), "het vertrekpunt overleeft een herstart");
+            }
+            finally
+            {
+                Notifier.ShowTrayBalloon = null;
+                (instellingen.Tray, instellingen.Telegram, instellingen.Email) = (tray, telegram, email);
+            }
+        }
+
+        // ---------------------------------------------------------------------------
+        Check.Groep("Het wekkertje: elk uur zoeken en melden");
+        {
+            var s = new SavedSearch { Schedule = { Mode = ScheduleMode.Daily, NotifyOnNew = false, OnlyBetween = true } };
+
+            s.ToggleHourly();
+            Check.Dat(s.IsHourly && s.Schedule is { IntervalMinutes: 60, NotifyOnNew: true, OnlyBetween: true },
+                $"aan: {s.Schedule.Describe()}, met melding, en de uren blijven staan");
+
+            s.ToggleHourly();
+            Check.Dat(!s.IsHourly && s.Schedule.Mode == ScheduleMode.Off, "nog eens: uit");
+
+            var kort = new SavedSearch { Schedule = { Mode = ScheduleMode.Interval, IntervalMinutes = 15, NotifyOnNew = false } };
+            kort.ToggleHourly();
+            Check.Dat(kort.IsHourly && kort.Schedule.IntervalMinutes == 15, "een korter ritme dat al liep, blijft staan");
+
+            var traag = new SavedSearch { Schedule = { Mode = ScheduleMode.Interval, IntervalMinutes = 240 } };
+            Check.Dat(!traag.IsHourly, "om de vier uur is niet elk uur");
+        }
+
+        // ---------------------------------------------------------------------------
         Check.Groep("Nieuw: de overstap van een bestaande databank (StartpuntBekeken)");
         {
             // Zoals de oude code het achterliet: twee gekend, één nieuw bij de laatste beurt.

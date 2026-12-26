@@ -16,6 +16,16 @@ public class SearchOutcome
     /// </summary>
     public List<Listing> New { get; } = new();
 
+    /// <summary>
+    /// Waarover een melding hoort te vertrekken: <see cref="New"/>, zonder de sites waarvan dit
+    /// de eerste geslaagde beurt is. Bij zo'n eerste beurt is alles "nieuw", ook wat er al
+    /// maanden staat - dat is het vertrekpunt en geen nieuws. Zie <see cref="FirstRunSites"/>.
+    /// </summary>
+    public List<Listing> ToReport { get; } = new();
+
+    /// <summary>De sites die deze beurt voor het eerst lukten met dit zoekwoord.</summary>
+    public List<string> FirstRunSites { get; } = new();
+
     /// <summary>Wat er misliep, als één regel per probleem: "site: melding".</summary>
     public List<string> Errors { get; } = new();
 
@@ -597,6 +607,21 @@ public class SearchRunner
                 {
                     if (!eerderGezien.ContainsKey(listing.Key)) outcome.New.Add(listing);
                 }
+
+                // DE EERSTE BEURT IS HET VERTREKPUNT. LastCounts kent een site zodra ze één keer
+                // zonder fout antwoordde, ook met nul. Dat "ook met nul" is precies wat het
+                // onderscheid maakt: gaf 2dehands vorig uur 0 en nu 1, dan is die ene het
+                // koopje waar je op wacht. Per site en niet per zoekopdracht, want een site die
+                // de eerste keer mislukte, brengt de keer daarna alsnog haar hele voorraad mee.
+                outcome.FirstRunSites.AddRange(outcome.SiteCounts.Keys
+                    .Where(site => !search.LastCounts.ContainsKey(site)));
+
+                outcome.ToReport.AddRange(outcome.New
+                    .Where(l => !outcome.FirstRunSites.Contains(l.Source, StringComparer.OrdinalIgnoreCase)));
+
+                if (outcome.ToReport.Count < outcome.New.Count)
+                    Log.Write($"{logNaam}: '{search.Name}' - eerste beurt voor {string.Join(", ", outcome.FirstRunSites)}: " +
+                              $"{outcome.New.Count - outcome.ToReport.Count} zoekertjes zijn het vertrekpunt, zonder melding");
             }
 
             // EEN HALVE BEURT IS GEEN BEURT. Drukte je op de stopknop, dan is dit niet wat de

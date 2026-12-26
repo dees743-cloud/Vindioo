@@ -1510,12 +1510,12 @@
                         <DataTemplate>
                             <!-- Niet over de volle breedte: met een kaart die het
                                  scherm vult staan de knoppen aan de overkant van
-                                 het zoekwoord. 474 en niet 440 sinds het vuilbakje erbij
-                                 kwam, zodat het schema evenveel plaats houdt. -->
+                                 het zoekwoord. 508 sinds het wekkertje erbij kwam (440,
+                                 dan 474 met het vuilbakje), zodat het schema evenveel plaats houdt. -->
                             <Border Background="{StaticResource CardBrush}" CornerRadius="12"
                                     BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="1"
                                     Padding="14,12" Margin="0,0,0,8"
-                                    Width="474" HorizontalAlignment="Left">
+                                    Width="508" HorizontalAlignment="Left">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
@@ -1571,6 +1571,25 @@
                                                 Visibility="{Binding NewCount, Converter={StaticResource CountToVisibility}}">
                                             <TextBlock Text="{Binding NewCount}" FontSize="11" FontWeight="Bold"
                                                        Foreground="White" />
+                                        </Button>
+
+                                        <!-- Elk uur zoeken en melden; gevuld en in kleur als het aanstaat. -->
+                                        <Button Click="HourlyButton_Click" Cursor="Hand" Tag="{Binding}"
+                                                ToolTip="Elk uur zoeken en melden (aan of uit)"
+                                                AutomationProperties.Name="Elk uur zoeken en melden"
+                                                Style="{StaticResource CardIconButton}">
+                                            <ui:SymbolIcon Symbol="ClockAlarm24" FontSize="16"
+                                                           Filled="{Binding IsHourly}">
+                                                <ui:SymbolIcon.Style>
+                                                    <Style TargetType="ui:SymbolIcon">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsHourly}" Value="True">
+                                                                <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ui:SymbolIcon.Style>
+                                            </ui:SymbolIcon>
                                         </Button>
 
                                         <Button Click="RunSavedButton_Click" Cursor="Hand"

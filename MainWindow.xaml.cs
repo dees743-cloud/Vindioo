@@ -625,7 +625,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         {
             SchedulerHint.Text = _saved.Count == 0
                 ? "Nog niets ingesteld."
-                : "Geen enkele zoekopdracht draait vanzelf. Zet een schema met het tandwiel op de kaart van een zoekopdracht.";
+                : "Geen enkele zoekopdracht draait vanzelf. Klik op het wekkertje van een kaart om elk uur te zoeken, of op het tandwiel voor een ander schema.";
             return;
         }
 

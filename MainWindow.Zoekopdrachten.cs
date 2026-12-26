@@ -212,6 +212,15 @@ public partial class MainWindow
             SiteSettings = _tabs.Where(t => !t.IsAll).Select(SiteSetting.FromTab).ToList()
         };
 
+        // Wat hier al op het scherm staat, is het vertrekpunt van deze zoekopdracht. Zonder dit
+        // zou de eerste geplande beurt dat opnieuw vaststellen, en verzwijgen wat er intussen
+        // bijkwam. Enkel sites die iets gaven: van een nul staat niet vast dat er gezocht is.
+        if (string.Equals(_zoektermVanResultaten, query, StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var tab in _tabs.Where(t => !t.IsAll && t.ResultCount > 0 && t.ErrorText.Length == 0))
+                search.LastCounts[tab.Name] = tab.ResultCount;
+        }
+
         search.Id = _history.Add(search);
 
         // Wat nu op het scherm staat, geldt als gezien én bekeken: pas morgen is er iets
@@ -228,8 +237,8 @@ public partial class MainWindow
 
         UpdateSchedulerHint();
 
-        StatusText.Text = $"'{search.Name}' vastgezet. Wanneer hij vanzelf draait, stel je in met het tandwiel " +
-                          "op zijn kaart bij Zoekopdrachten.";
+        StatusText.Text = $"'{search.Name}' vastgezet. Klik bij Zoekopdrachten op het wekkertje van zijn kaart om elk uur " +
+                          "te zoeken, of op het tandwiel voor een ander ritme.";
     }
 
     private void NewSavedButton_Click(object sender, RoutedEventArgs e)
@@ -250,6 +259,27 @@ public partial class MainWindow
     private void EditSavedButton_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is SavedSearch search) OpenSearchSettings(search);
+    }
+
+    /// <summary>Het wekkertje: elk uur zoeken met een melding, of dat weer uitzetten.</summary>
+    private void HourlyButton_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not SavedSearch search) return;
+
+        // Zonder site kan ze nooit iets vinden; dan is het instellingenscherm de juiste plaats.
+        if (!search.IsHourly && search.ActiveSites.Count == 0)
+        {
+            StatusText.Text = $"'{search.Name}' heeft nog geen sites. Vink er eerst aan met het tandwiel op zijn kaart.";
+            return;
+        }
+
+        search.ToggleHourly();
+        _scheduler.Save(search);
+        UpdateSchedulerHint();
+
+        StatusText.Text = search.IsHourly
+            ? $"'{search.Name}' zoekt nu vanzelf: {search.Schedule.Describe()}. Je krijgt een melding zodra er iets bijkomt."
+            : $"'{search.Name}' zoekt niet meer vanzelf.";
     }
 
     /// <summary>De knop met het driehoekje: deze zoekopdracht nu laten draaien.</summary>
