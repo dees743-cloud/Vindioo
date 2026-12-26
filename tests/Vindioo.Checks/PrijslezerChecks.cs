@@ -63,6 +63,8 @@ public static class PrijslezerChecks
             Check.Dat(PriceParser.Parse("12.50") == 12.50m, $"\"12.50\" is twaalf euro vijftig ({PriceParser.Parse("12.50")})");
             Check.Dat(PriceParser.Parse("€ 1.499") == 1499m, $"\"1.499\" is duizend vierhonderd negenennegentig ({PriceParser.Parse("€ 1.499")})");
             Check.Dat(PriceParser.Parse("€ 1.499,95") == 1499.95m, "punt en komma samen, Nederlandse notatie");
+            Check.Dat(PriceParser.Parse("1,200.00") == 1200m && PriceParser.Parse("EUR 1,234,567.50") == 1234567.50m,
+                $"en in de Engelse notatie, zoals Etsy ({PriceParser.Parse("1,200.00")})");
             Check.Dat(PriceParser.Parse("1.234.567") == 1234567m, $"meerdere punten zijn allemaal duizendtallen ({PriceParser.Parse("1.234.567")})");
             Check.Dat(PriceParser.Parse("€ 0,76") == 0.76m, "een plaat van 76 cent (Discogs)");
             Check.Dat(PriceParser.Parse("€ 175") == 175m, "een kaal bedrag");

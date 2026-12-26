@@ -277,6 +277,11 @@ public class SearchRunner
         var bewaard = search.Id > 0;
         var onthouden = markSeen && bewaard;
 
+        // Een jacht zoekt op alles wat er is, dus ook op een site die er later bijkwam.
+        var bijgekomen = RetroPc.AddNewSites(search, _store.Sites);
+        if (bijgekomen.Count > 0)
+            Log.Write($"{logNaam}: doet voortaan mee met '{search.Name}': {string.Join(", ", bijgekomen)}");
+
         var gekozen = search.SiteSettings
             .Where(s => s.Enabled)
             .Select(s => (Setting: s, Def: _store.Sites.FirstOrDefault(

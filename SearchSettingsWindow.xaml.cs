@@ -85,6 +85,10 @@ public partial class SearchSettingsWindow : Wpf.Ui.Controls.FluentWindow
         PhotosOnlyBox.IsChecked = _search.PhotosOnly;
         TitleOnlyBox.IsChecked = _search.TitleOnly;
 
+        // Bij een jacht doet een nieuwe site vanzelf mee; ze hier uitgevinkt tonen zou haar bij
+        // het bewaren uitzetten voor ze ooit aan de beurt was.
+        RetroPc.AddNewSites(_search, _store.Sites);
+
         // Eén regel per site die de app kent, met de bewaarde waarden ingevuld.
         // Sites die er later bij komen verschijnen dus vanzelf, uitgevinkt.
         foreach (var def in _store.Sites)

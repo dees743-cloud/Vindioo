@@ -11,6 +11,12 @@ retro-pc's. Alles staat in `Services/RetroPc.cs`; de knop is `HuntButton_Click`.
 2. **Streng oordelen** (`Judge`). Vaste regels op titel en beschrijving, geen AI. De volgorde telt:
    eerst wat het zeker niet is, dan wat het zeker wel is, dan de vage titels.
 
+Verraadt het adres de taal niet, dan zet `SearchLanguage` in het sitebestand ze vast: `"en"` bij
+Etsy. "Isa card" staat niet bij de Engelse woorden: dat gaf op Etsy bijna enkel voetbalkaarten.
+
+**Een nieuwe site doet vanzelf mee** (`AddNewSites`, 26 december 2026): bij de volgende beurt van
+een bestaande jacht, en in haar instellingenvenster. Wat je zelf uitvinkte, blijft uit.
+
 Nagemeten op 1303 echte titels van 2dehands en Marktplaats in hun computerrubriek: 241 blijven
 over. De zoekwoorden "geluidskaart", "socket 7", "videokaarten" en "computer onderdelen" leverden
 samen 495 zoekertjes en geen enkel dat een ander woord niet ook vond; die staan er dus niet in.

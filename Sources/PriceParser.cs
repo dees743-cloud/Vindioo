@@ -41,7 +41,14 @@ internal static class PriceParser
 
         var punten = kaal.Count(c => c == '.');
 
-        if (kaal.Contains(','))
+        if (kaal.Contains(',') && kaal.LastIndexOf('.') > kaal.LastIndexOf(','))
+        {
+            // Engelse notatie: "1,200.00". Staan ze er allebei, dan is het laatste teken het
+            // decimaal. Zonder deze regel werd dit 1,20 - op Etsy, dat ook in het Nederlands zo
+            // schrijft (26 december 2026), en dan lijkt een computer van 1200 euro een koopje.
+            kaal = kaal.Replace(",", "");
+        }
+        else if (kaal.Contains(','))
         {
             // Nederlandse notatie: de punt is een duizendtal, de komma is decimaal.
             kaal = kaal.Replace(".", "").Replace(',', '.');

@@ -54,14 +54,29 @@ public static class RetroPc
     private static readonly string[] German =
         { "isa karte", "agp grafikkarte", "soundkarte isa", "retro pc", "alter computer", "konvolut pc" };
 
-    /// <summary>De zoekwoorden voor een site, in haar taal. Die volgt uit het adres: .fr, .de, en anders Nederlands.</summary>
+    private static readonly string[] English =
+        { "isa sound card", "agp graphics card", "vintage motherboard", "retro pc", "vintage computer", "vintage laptop", "computer lot" };
+
+    /// <summary>
+    /// De zoekwoorden voor een site, in haar taal. Die staat in het sitebestand
+    /// (<see cref="SiteDefinition.SearchLanguage"/>) of volgt uit het adres: .fr, .de, en anders Nederlands.
+    /// </summary>
     public static IReadOnlyList<string> Terms(SiteDefinition site)
     {
         var host = Uri.TryCreate(site.BaseUrl, UriKind.Absolute, out var url) ? url.Host : "";
 
-        return Everywhere.Concat(
-            host.EndsWith(".fr", StringComparison.OrdinalIgnoreCase) ? French :
-            host.EndsWith(".de", StringComparison.OrdinalIgnoreCase) ? German : Dutch).ToList();
+        var taal = (site.SearchLanguage ?? "").Trim().ToLowerInvariant();
+        if (taal == "")
+            taal = host.EndsWith(".fr", StringComparison.OrdinalIgnoreCase) ? "fr" :
+                   host.EndsWith(".de", StringComparison.OrdinalIgnoreCase) ? "de" : "nl";
+
+        return Everywhere.Concat(taal switch
+        {
+            "fr" => French,
+            "de" => German,
+            "en" => English,
+            _ => Dutch
+        }).ToList();
     }
 
     /// <summary>
@@ -101,15 +116,31 @@ public static class RetroPc
     {
         Query = Query,
         IsHunt = true,
-        SiteSettings = sites.Select(site => new SiteSetting
-        {
-            Site = site.Name,
-
-            // Een site die op filters alleen zoekt, kent geen vrije zoekwoorden (AutoScout24).
-            Enabled = !site.AllowsEmptyQuery,
-            Custom = ComputerCategory(site)
-        }).ToList(),
+        SiteSettings = sites.Select(SettingFor).ToList(),
         Schedule = new SearchSchedule { Mode = ScheduleMode.Interval, IntervalMinutes = 60, NotifyOnNew = true }
+    };
+
+    /// <summary>
+    /// Laat een site die er na het maken van de jacht bijkwam, vanzelf meedoen. Een site die je
+    /// zelf uitvinkte, staat wel in de lijst en blijft dus uit.
+    /// </summary>
+    /// <returns>De namen van de sites die erbij kwamen.</returns>
+    public static IReadOnlyList<string> AddNewSites(SavedSearch search, IEnumerable<SiteDefinition> sites)
+    {
+        if (!search.IsHunt) return Array.Empty<string>();
+
+        var nieuw = sites.Where(s => search.For(s.Name) is null).Select(SettingFor).ToList();
+        search.SiteSettings.AddRange(nieuw);
+        return nieuw.Select(s => s.Site).ToList();
+    }
+
+    private static SiteSetting SettingFor(SiteDefinition site) => new()
+    {
+        Site = site.Name,
+
+        // Een site die op filters alleen zoekt, kent geen vrije zoekwoorden (AutoScout24).
+        Enabled = !site.AllowsEmptyQuery,
+        Custom = ComputerCategory(site)
     };
 
     private static Dictionary<string, string> ComputerCategory(SiteDefinition site)
