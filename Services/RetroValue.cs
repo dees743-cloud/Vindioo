@@ -48,21 +48,78 @@ public static class RetroValue
     };
 
     /// <summary>
-    /// Wat bij zo'n stuk hoort maar het niet is. Gemeten: een koelerhouder voor een Voodoo 2
-    /// staat voor € 5 te koop, en een handleiding van een AWE32 voor € 17,50.
+    /// Wat bij zo'n stuk hoort maar het nooit zelf is, in de talen van de sites. Gemeten: een
+    /// koelerhouder voor een Voodoo 2 staat voor € 5 te koop, onderzetters met het Voodoo-logo voor
+    /// € 18, en een reclame uit een tijdschrift voor € 23.
     /// </summary>
     private static readonly Regex Part = R(
-        @"l[uü]fter\w*|\w*halterung|\bkoeler|\bcooler\b|bridge|\w*blende\w*|upgrade|handleiding|gebruiksaanwijzing|handb[uü]\w+|" +
-        @"anleitung|guide|manual|\bdrivers?\b|treiber\w*|software|dis[kq]ett\w*|original-?cd|\bcd\b|\b(lege|empty) (doos|box)\b|" +
-        @"poster|sticker|simm\w*|wavetable memory|\b(cavo|c[aâ]ble|kabel|cabo|nappe)\b.*\b(voodoo|3dfx|awe|blaster)|\bgeforce.*\bvoodoo|laptop (moederbord|motherboard|mainboard)|t-?shirt|\bkein\b|\bklo+n\b|\bclone\b|replica");
+        // houders, deksels en modules
+        @"\w*halterung|\bbridge\b|\w*blenden?\b|upgrade|\b(expansion|memory|speicher) (module?|erweiterung)|memory expansion|wavetable memory|\bsimm\w*|" +
+        // papier
+        @"handleiding|gebruiksaanwijzing|handb[uü]\w+|handbook|anleitung|\bguide\b|\bmanuale?s?\b|\bnotice\b|mode d'emploi|istruzioni|" +
+        @"advertisement|advertentie|\bpublicit[eéà]\w*|\bwerbung\b|\bwerbeanzeige|brochure|folder|\bprospe[ck]t\w*|magazine|" +
+        // versiering en namaak
+        @"poster|sticker|aufkleber|autocollant|\blogo\b|coasters?\b|onderzetter|untersetzer|dessous de verre|sleutelhanger|keychain|schl[uü]sselanh[aä]nger|porte-?cl[eé]s?|" +
+        @"\bmugs?\b|\btasse\b|magnee?t|t-?shirt|\bpins?\b(?! ?(header|isa|simm))|replica|\bkein\b|\bklo+n\b|\bclone\b|" +
+        // enkel de doos, of alles behalve de kaart
+        @"\b(lege|empty|leere?|vide) (doos|box|ovp|karton|verpackung|bo[iî]te)\b|\b(doos|box|ovp|karton|bo[iî]te) (alleen|only|vide|leer|seule)\b|\b(enkel|alleen|only|nur|seulement) (de |die |the |la )?(doos|box|ovp|karton|verpackung|bo[iî]te)\b|" +
+        @"\b(zonder|ohne|sans|without) (de |die |the |la )?(kaart|karte|carte|card)\b|" +
+        @"\bgeforce.*\bvoodoo|laptop (moederbord|motherboard|mainboard)");
+
+    /// <summary>
+    /// Wat los te koop staat, maar ook bij een kaart kan horen: een koeler, een kabel, de driver-cd.
+    /// Zie <see cref="IsAccessory"/> voor het verschil.
+    /// </summary>
+    private static readonly Regex Extra = R(
+        @"l[uü]fter\w*|\w*k[uü]hler\b|k[uü]hlung|\bkoeler|koeling|\bcooler\b|\bcooling\b|heat ?sink|\bfans?\b|ventilat\w+|ventirad|dissipat\w+|radiateur|koelblok|" +
+        @"\bbrackets?\b|\bslotblech|beugel|\bmounts?\b|\bhouder|\bholder|\bshroud|" +
+        @"\b(cavo|c[aâ]bles?|kabel|cabo|nappe)\b|\w+kabel\b|adapter|adaptateur|" +
+        @"\bdrivers?\b|treiber\w*|pilotes?\b|software|logiciel|dis(k|qu)ett\w*|floppy|floppies|\bdis[ck]s?\b|\b(install\w*|original|driver|treiber)[- ]?(cd|dis[ck])|\bcd(-?rom)?s?\b");
+
+    /// <summary>Hier staat de kaart zelf: haar geheugen, of het woord kaart in een van de talen.</summary>
+    private static readonly Regex Card = R(
+        @"\b\d{1,3} ?(mb|mo)\b|\w*(kaart|karte)\b|\bcarte (son|graphique|vid[eé]o|audio|3d)|\b(sound|graphics?|video|vga|3d|isa|pci|agp)[- ]card\b|\b(scheda|tarjeta|placa) \w+|\baccelerator\b");
+
+    private static readonly Regex SomeLot = R(
+        @"\b(lot(je)?|partij(tje)?|konvolut|sammlung|verzameling|collectie|collection|bundel|bundle|pakket|stuks|cards|kaarten|karten|cartes|pc|computer)\b");
+
+    private static readonly Regex For = R(@"\b(for|f[uü]r|voor|pour|per|para|passend|compatib\w*|kompatib\w*|geschikt)\b");
+
+    /// <summary>
+    /// Staat hier enkel iets te koop dat bij het stuk hoort? "Voodoo 2 Lüfter" wel, "Voodoo 3 3000
+    /// 16MB AGP, neuer Lüfter" niet. Een extra telt als het verkochte wanneer het vóór het stuk
+    /// staat, wanneer er "voor" of "für" bij staat, of wanneer niets op de kaart zelf wijst. Wat na
+    /// "met" of "incl." komt, zit erbij en telt niet.
+    /// </summary>
+    private static bool IsAccessory(string title)
+    {
+        var kop = Head(title);
+        if (Part.IsMatch(kop)) return true;
+
+        // Drie modellen in één titel, en niets dat op echte kaarten wijst: iets met het logo erop.
+        if (Products.Count(p => p.Pattern.IsMatch(title)) >= 3 && !Card.IsMatch(title) && !SomeLot.IsMatch(title)) return true;
+
+        var extra = Extra.Match(kop);
+        if (!extra.Success) return false;
+
+        var stuk = Products.Select(p => p.Pattern.Match(kop)).Where(m => m.Success).Select(m => m.Index).DefaultIfEmpty(-1).Min();
+        return extra.Index < stuk || For.IsMatch(kop) || !Card.IsMatch(kop);
+    }
+
+    /// <summary>
+    /// De titel tot aan "met" of "+". Eerst de versiering eraf: "+++ 3Dfx Voodoo 2 - Lüfterhalterung +++"
+    /// begon met een plus, en dan bleef er niets over om na te kijken (26 december 2026).
+    /// </summary>
+    private static string Head(string title) =>
+        Including.Split(Regex.Replace(title, @"^[^\p{L}\p{N}]+", ""))[0];
 
     private static readonly Regex Broken = R(
-        @"\b(defect|defekt|kapot|stuk|onderdelen|for parts|ersatzteil\w*|bastler|pour pi[eè]ces|hs)\b|werkt niet|funktioniert nicht|niet werkend");
+        @"\b(defect|defekt|kapot|stuk|onderdelen|for (parts|repair)|spares|faulty|broken|damaged|dead|bad (v?ram|memory|chip)|ersatzteil\w*|bastler|pour pi[eè]ces|hs|hors service|en panne|averiad\w*|guast[oa])\b|werkt niet|funktioniert nicht|niet werkend|not working");
 
     private static readonly Regex Wanted = R(@"\b(gezocht|gevraagd|zoek|suche|gesucht|recherche|cherche|wanted|tausch)\b");
 
     /// <summary>"Inclusief", "met": wat erna komt zit erbij, en zegt niet wat het is.</summary>
-    private static readonly Regex Including = R(@"\b(incl|inkl|inclusief|met|mit|with|avec)\b|\+");
+    private static readonly Regex Including = R(@"\b(incl|inkl|inclusief|met|mit|with|avec|including|includes|inclus|con|com)\b|\bw/|\+");
 
     /// <summary>Meer dan het stuk alleen: een hele pc, twee kaarten of een doos. Dan zegt de prijs niets over het stuk.</summary>
     private static readonly Regex More = R(
@@ -79,8 +136,7 @@ public static class RetroValue
     {
         if (string.IsNullOrWhiteSpace(title) || Wanted.IsMatch(title) || Broken.IsMatch(title)) return null;
 
-        var kop = Including.Split(title)[0];
-        if (Part.IsMatch(kop)) return null;
+        if (IsAccessory(title)) return null;
 
         return Products.FirstOrDefault(p => p.Pattern.IsMatch(title));
     }
@@ -98,7 +154,7 @@ public static class RetroValue
     /// Op 26 december 2026 stond een AWE64 van € 10 te koop als "Carte Son Soundblaster".
     /// </summary>
     public static bool IsVague(string title) =>
-        SomeCard.IsMatch(title) && !Accessory.IsMatch(title) && !Wanted.IsMatch(title) && !Broken.IsMatch(title) && !Part.IsMatch(title) &&
+        SomeCard.IsMatch(title) && !Accessory.IsMatch(title) && !Wanted.IsMatch(title) && !Broken.IsMatch(title) && !IsAccessory(title) &&
         !Products.Any(p => p.Pattern.IsMatch(title));
 
     /// <summary>
@@ -114,7 +170,7 @@ public static class RetroValue
 
     /// <summary>Strenger dan <see cref="Broken"/>: in een beschrijving is "een mooi stuk" geen defect.</summary>
     private static readonly Regex SaysBroken = R(
-        @"\b(defect|defekt|kapot|for parts|bastler|hs)\b|werkt niet|funktioniert nicht|niet werkend|ne (fonctionne|marche) (pas|plus)|no funciona|not working");
+        @"\b(defect|defekt|kapot|for parts|bastler|hs|hors service|en panne|pour pi[eè]ces)\b|werkt niet|funktioniert nicht|niet werkend|ne (fonctionne|marche) (pas|plus)|no funciona|not working");
 
     /// <summary>
     /// Spreekt de beschrijving de titel tegen? Een "soundblaster awe64" van € 5 op Vinted was "originele
@@ -126,7 +182,8 @@ public static class RetroValue
         if (Wanted.IsMatch(tekst) || SaysBroken.IsMatch(tekst)) return true;
 
         var stuk = product.Pattern.Match(tekst);
-        return stuk.Success && stuk.Index <= 100 && Part.IsMatch(Including.Split(tekst[..stuk.Index])[0]);
+        return stuk.Success && stuk.Index <= 100 && Head(tekst[..stuk.Index]) is var voor &&
+               (Part.IsMatch(voor) || (Extra.IsMatch(voor) && !Card.IsMatch(voor)));
     }
 
     /// <summary>Is dit het stuk en niets meer, zodat de prijs ervan meetelt?</summary>
@@ -159,9 +216,16 @@ public static class RetroValue
 
     private static readonly Regex NotWhole = R(
         @"onderdelen|\bparts\b|teile\b|spellen|spelletjes|games|kabels|schermen|monitor\w*|toetsenbord\w*|muizen|tassen|opladers|laders|adapters|" +
-        @"kaarten|geheugen|\b(ivm|allerlei|accessoires|toebehoren|((for|voor|pour) (de )?(pc'?s|computers)))\b|\bram\b|voeding\w*|boeken|software|programma\w*|kasten");
+        @"kaarten|geheugen|\d+ pcs\b|chargeurs|batter\w*|accu\w*|akkus?|alimentations|[eé]crans|claviers|souris|sacoches|netzteile|taschen|tastaturen|m[aä]use|chargers|cases|\b(ivm|allerlei|accessoires|toebehoren|((for|voor|pour) (de )?(pc'?s|computers)))\b|\bram\b|voeding\w*|boeken|software|programma\w*|kasten");
 
     /// <summary>Gaat dit over meer dan één computer in één koop?</summary>
     public static bool IsComputerSet(string title) =>
-        Several.IsMatch(title) && !NotWhole.IsMatch(title) && !Wanted.IsMatch(title);
+        Several.IsMatch(title) && !NotWhole.IsMatch(Head(title)) && !Wanted.IsMatch(title) && !Broken.IsMatch(title);
+
+    /// <summary>
+    /// Zegt de beschrijving dat het lot toch niets is: stuk, of van gisteren? "Lot ordinateurs" stond
+    /// op leboncoin voor € 20, en de titel zegt niet hoe oud ze zijn.
+    /// </summary>
+    public static bool DeniesSet(string title, string description) =>
+        SaysBroken.IsMatch(description) || RetroPc.Judge(title, description) is null;
 }

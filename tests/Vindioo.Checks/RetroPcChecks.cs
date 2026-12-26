@@ -267,6 +267,38 @@ public static class RetroPcChecks
             (RetroValue.Recognise(g.Titel) is { } p && RetroValue.IsComparable(p, g.Titel)) != g.Vergelijkbaar).ToList();
         Check.Dat(fout.Count == 0, $"{gevallen.Length} echte titels juist gelezen ({string.Join(" / ", fout.Select(f => f.Titel))})");
 
+        // Wat er enkel bij hoort, in de talen van de sites. De eerste acht meldde Vindioo op 26
+        // december 2026 als koopje.
+        string[] bijhorend =
+        {
+            "+++ 3Dfx Voodoo 2 - Lüfterhalterung zur Kühlung +++", "Vintage 1997 Creative Sound Blaster 16 Installation Disc Win9x DOS NEW Unused",
+            "3dfx Voodoo3 Voodoo4 Voodoo5 Coaster Set of 4 + Stand Retro PC Gaming Gift", "3DFX Voodoo 5 AGP Tested to POST - Bad VRAM?",
+            "MIDI Forge Sonata 28MB Creative Sound Blaster AWE64 Gold Memory Expansion Module", "1997 Sound Blaster AWE 64 Original Advertisement v4",
+            "Creative Labs Sound Blaster Pro floppy disks 3,5\" set van 2", "3DFX VOODOO 2 SLI (LOGO #4 ORAGNE - SHORT W/FANS)",
+            "Voodoo 3 3000 koeler", "Heatsink and fan for 3dfx Voodoo 3 16MB", "Ventilateur pour carte graphique Voodoo 3", "Lüfter für 3dfx Voodoo 5 Grafikkarte",
+            "Ventola dissipatore Voodoo 3", "Sound Blaster AWE64 driver cd", "Treiber CD Sound Blaster 16", "Disquettes Sound Blaster Pro", "Lege doos 3dfx Voodoo 3",
+            "Voodoo 3 3000 nur OVP", "3dfx Voodoo 2 boîte vide", "Sound Blaster AWE32 mode d'emploi", "Voodoo 5 5500 box only, no card", "3dfx Voodoo3 Voodoo4 Voodoo5 art print", "3dfx Voodoo 2 SLI Kabel", "3Dfx Voodoo 4 4800 und Voodoo 5 5500 Slotblenden"
+        };
+        string[] weleenkaart =
+        {
+            "3dfx Voodoo 3 3000 AGP 16MB, neuer Lüfter", "3dfx Voodoo 5 5500 AGP with fans and driver CD", "Voodoo 2 12MB PCI met doos en handleiding",
+            "Carte graphique 3DFX Voodoo3 3500 TV – 16 Mo AGP – 1999 – Avec boîtier et câble d'origine – Rare", "Creative Sound Blaster AWE64 Gold sound card, original box and disks",
+            "+++ 3dfx Voodoo 2 12MB +++", "Voodoo 3 2000 PCI Grafikkarte passiver Kühler", "Sound Blaster 16 ISA geluidskaart in doos, cd-rom", "Voodoo 2 in box", "Lot 3dfx Voodoo 2, Voodoo 3 en Voodoo 5", "3dfx Voodoo 3 2000 AGP Boxed",
+            "Placa Gráfica Retro 3dfx Voodoo2 12MB PCI + Cabo Pass-Through VGA", "3dfx Voodoo 3 3000 w/ heatsink"
+        };
+        var tochEen = bijhorend.Where(t => RetroValue.Recognise(t) is not null || RetroValue.IsVague(t)).ToList();
+        var gemist = weleenkaart.Where(t => RetroValue.Recognise(t) is null).ToList();
+        Check.Dat(tochEen.Count == 0, $"{bijhorend.Length} keer een houder, cd, doos, reclame of onderzetter is geen kaart ({string.Join(" / ", tochEen)})");
+        Check.Dat(gemist.Count == 0, $"en {weleenkaart.Length} kaarten mét zo'n extra blijven kaarten ({string.Join(" / ", gemist)})");
+        Check.Dat(RetroPc.WithoutScreenReaderTail("Creative AWE64 Value ISANieuw venster of tabblad") == "Creative AWE64 Value ISA",
+            "de tekst voor schermlezers van eBay staat niet meer achter de titel");
+
+        string[] geenLot = { "Lot ordinateurs et imprimantes pour pièces", "Lot chargeurs ordinateurs", "Lot ordinateurs, tablettes et liseuse pour pièces",
+            "LOT 40 BATTERIES POUR PC ET ORDINATEURS PORTABLES", "Vintage affiche limited edition 50 pcs" };
+        Check.Dat(geenLot.All(t => !RetroValue.IsComputerSet(t)) && RetroValue.IsComputerSet("Lot ordinateurs tours +écrans") &&
+                  RetroValue.DeniesSet("Lot ordinateurs portables", "Windows 10, core i5") && RetroValue.DeniesSet("Lot ordinateurs", "Le tout est HS") &&
+                  !RetroValue.DeniesSet("Lot ordinateurs", "Vieux PC du grenier"), "een lot voor onderdelen, enkel laders of van gisteren is geen koopje");
+
         Check.Dat(RetroValue.IsVague("Carte Son Soundblaster") && RetroValue.IsVague("Creative geluidskaart") &&
                   !RetroValue.IsVague("Sound Blaster AWE64 Value") && !RetroValue.IsVague("Moederbord Asus") &&
                   !RetroValue.IsVague("Micrófono Vintage Creative Labs - Conector Jack 3.5mm"),
@@ -411,6 +443,14 @@ public static class RetroPcChecks
             Notifier.ShowTrayBalloon = null;
             (instellingen.Tray, instellingen.Telegram, instellingen.Email) = (tray, telegram, email);
         }
+
+        // Wat vroeger ten onrechte gemeld is, verliest zijn label zodra de regel strenger wordt.
+        var houder = L("20", "+++ 3Dfx Voodoo 2 - Lüfterhalterung zur Kühlung +++", 5);
+        history.AddBargain(houder.Key, "3dfx Voodoo 2: elders ± € 200");
+        uitkomst.All.Add(houder);
+        await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
+        Check.Dat(houder.BargainText == "" && !history.GetBargains().ContainsKey(houder.Key) && history.GetBargains().ContainsKey(goedkoop.Key),
+            "een oude valse treffer verliest zijn label, een echte houdt het");
 
         var z2 = new SavedSearch { Query = "x" };
         z2.Id = history.Add(z2);

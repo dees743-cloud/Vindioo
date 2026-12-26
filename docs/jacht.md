@@ -68,6 +68,17 @@ zoekertje al bezet is, weet Vindioo niet.
 
 **Voor iets een koopje heet, leest `RetroWatch` de beschrijving** (`RetroValue.Denies`), één pagina
 per koopje. Een "soundblaster awe64" van € 5 op Vinted was enkel de driver-cd.
+Een set computers idem (`DeniesSet`): stuk of modern volgens de pagina, dan geen koopje.
+
+**Wat bij een kaart hoort maar er geen is** (`RetroValue.IsAccessory`). Twee lijsten in de talen van
+de sites. `Part` is het nooit zelf: houder, handleiding, reclame, onderzetter, lege doos. `Extra` kan
+ook bij een kaart horen: koeler, kabel, driver-cd. Die telt als het verkochte wanneer ze vóór het
+stuk staat, bij "voor"/"für"/"pour", of wanneer niets op de kaart zelf wijst (`Card`: het geheugen,
+of het woord kaart). Wat na "met" of "+" komt, telt niet. Op 3102 echte titels haalde dat dertien valse
+koopjes weg en geen enkele kaart. Een oude valse treffer verliest zijn label bij de volgende beurt.
+
+**eBay geeft geen beschrijving**: het sitebestand heeft geen `DetailDescriptionSelector`, dus daar
+beslist de titel alleen.
 
 **Waar je ze ziet.** De koopjes staan altijd bovenaan, welke volgorde er ook gekozen is en ook met
 "Enkel nieuwe" aan (`ListingComparer.BargainsFirst`), en de zoekopdracht krijgt een groen bolletje

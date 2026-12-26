@@ -76,13 +76,23 @@ public static class RetroWatch
         var nieuw = outcome.ToReport.Select(l => l.Key).ToHashSet();
 
         var gelezen = history.GetReadPages();
-        var paginas = 0;
+        var (paginas, sets) = (0, 0);
 
         // Wat via "awe64" kwam eerst, en dan het goedkoopste: er zijn maar enkele pagina's per beurt.
         foreach (var listing in outcome.All.OrderBy(l => l.HuntTerm != RetroPc.EveryTurn[0])
                                            .ThenBy(l => l.Price ?? decimal.MaxValue).ToList())
         {
-            if (bekend.TryGetValue(listing.Key, out var eerder)) { listing.BargainText = eerder; continue; }
+            if (bekend.TryGetValue(listing.Key, out var eerder))
+            {
+                // Een strengere regel haalt ook weg wat er vroeger doorglipte.
+                var blijft = RetroValue.Recognise(listing.Title) is not null || RetroValue.IsComputerSet(listing.Title) ||
+                             RetroGames.Recognise(listing.Title, listing.Description) is not null ||
+                             eerder.Contains(": winkel ±") || gelezen.GetValueOrDefault(listing.Key, "") is not ("" or Denied);
+
+                listing.BargainText = blijft ? eerder : "";
+                if (!blijft) history.RemoveBargain(listing.Key);
+                continue;
+            }
 
             if (RetroValue.Recognise(listing.Title) is { } product)
             {
@@ -124,8 +134,21 @@ public static class RetroWatch
                 gevonden.Add(listing);
             }
             else if (RetroValue.IsComputerSet(listing.Title) && RetroValue.HasPrice(listing, Site(listing)) &&
-                     listing.Price <= SetMaximum)
+                     listing.Price <= SetMaximum && gelezen.GetValueOrDefault(listing.Key) != Denied)
             {
+                // De titel zegt niet of het lot werkt en hoe oud het is; de pagina vaak wel. Wat
+                // deze beurt niet meer gelezen raakt, komt de volgende aan de beurt.
+                if (sets >= PagesPerTurn) continue;
+                sets++;
+
+                var pagina = await DetailFetcher.DetailsAsync(listing, sites, ct);
+                if (RetroValue.DeniesSet(listing.Title, pagina.Beschrijving is { Length: > 0 } tekst ? tekst : listing.Description))
+                {
+                    Log.Write($"retro-koopjes: '{listing.Title.Trim()}' toch niet - de beschrijving zegt stuk of modern");
+                    history.AddReadPage(listing.Key, Denied);
+                    continue;
+                }
+
                 listing.BargainText = $"set computers voor {PriceRange.Euro(listing.Price!.Value)}";
                 gevonden.Add(listing);
             }

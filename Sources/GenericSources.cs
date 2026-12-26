@@ -819,7 +819,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             var listing = new Listing
             {
                 Source = _def.Name,
-                Title = Pick(node, _def.TitleSelector),
+                Title = Services.RetroPc.WithoutScreenReaderTail(Pick(node, _def.TitleSelector)),
                 Description = Pick(node, _def.DescriptionSelector),
                 Location = Pick(node, _def.LocationSelector),
                 TimeLeft = Pick(node, _def.TimeLeftSelector),

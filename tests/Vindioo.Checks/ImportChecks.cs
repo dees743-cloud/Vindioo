@@ -366,6 +366,12 @@ public static class ImportChecks
             Check.Dat(SiteUrlCheck.HoortBijSite("https://www.2dehands.be/v/123", site),
                 "een link op de site zelf mag");
 
+            Check.Dat(SiteUrlCheck.HoortBijSite("https://2dehands.be/v/123", site) &&
+                      !SiteUrlCheck.HoortBijSite("https://www.2dehands.be.kwaadaardig.be/v/1", site) &&
+                      !SiteUrlCheck.HoortBijSite("https://help.2dehands.be/v/1", site) &&
+                      !SiteUrlCheck.HoortBijSite("https://www2dehands.be/v/1", site),
+                "met of zonder www. is dezelfde site, elk ander voorvoegsel niet");
+
             Check.Dat(!SiteUrlCheck.HoortBijSite("https://kwaadaardig.be/v/123", site),
                 "een link naar een andere host niet");
 

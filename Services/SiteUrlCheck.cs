@@ -233,8 +233,13 @@ public static class SiteUrlCheck
         // Zonder eigen host valt er niets te vergelijken; dan blijft het bij het schema.
         if (!Uri.TryCreate(VervangPlaatshouders(eigen), UriKind.Absolute, out var thuis)) return true;
 
-        return string.Equals(uri.Host, thuis.Host, StringComparison.OrdinalIgnoreCase);
+        // Met of zonder "www." ervoor is dezelfde site: eBay zoekt op benl.ebay.be en linkt naar
+        // www.benl.ebay.be. Elk ander voorvoegsel blijft geweigerd.
+        return string.Equals(ZonderWww(uri.Host), ZonderWww(thuis.Host), StringComparison.OrdinalIgnoreCase);
     }
+
+    private static string ZonderWww(string host) =>
+        host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? host[4..] : host;
 
     /// <summary>Hetzelfde voor één adres.</summary>
     public static bool IsVeiligAdres(string adres, out string reden)

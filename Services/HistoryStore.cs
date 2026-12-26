@@ -1242,6 +1242,16 @@ public class HistoryStore
         return uit;
     }
 
+    /// <summary>Toch geen koopje: het label verdwijnt van de kaart.</summary>
+    public void RemoveBargain(string key)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM bargains WHERE key = $key";
+        command.Parameters.AddWithValue("$key", key);
+        command.ExecuteNonQuery();
+    }
+
     public void AddBargain(string key, string note)
     {
         using var connection = Open();

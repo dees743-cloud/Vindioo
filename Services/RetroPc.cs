@@ -235,7 +235,15 @@ public static class RetroPc
         @"\b(oude?|oudere|ouwe|vintage|r[eé]tro|antieke?|ancien(ne)?s?|vieux|vieil(le)?s?|alte[rs]?|zolder\w*|kelder(vondst|opruiming)?|" +
         @"(jaren|ann[eé]es) ['‘’]?[89]0|19[89]\d)\b");
 
-    private static readonly Regex ScreenReaderTail = R(@"Nieuw venster of tabblad\s*$");
+    private static readonly Regex ScreenReaderTail = R(
+        @"\s*(Nieuw venster of tabblad|Wordt in een nieuw venster of op een nieuw tabblad geopend|Opens in a new window or tab|" +
+        @"Wird in neuem Fenster oder Tab geöffnet|La page s['’]ouvre dans (une nouvelle fenêtre|un nouvel onglet).*)\s*$");
+
+    /// <summary>
+    /// eBay plakt de tekst voor schermlezers aan de titel vast: "Sound Blaster 16Nieuw venster of
+    /// tabblad". Die hoort niet op de kaart.
+    /// </summary>
+    public static string WithoutScreenReaderTail(string title) => ScreenReaderTail.Replace(title, "");
 
     private static readonly Regex Age = R(@"\b\d+ ?(jaar|jaren|maand(en)?|weken) oude?\b");
 
@@ -284,9 +292,8 @@ public static class RetroPc
     {
         if (string.IsNullOrWhiteSpace(title)) return null;
 
-        // eBay plakt de tekst voor schermlezers aan de titel vast: "Sound Blaster 16Nieuw venster
-        // of tabblad". Zonder dit knipje eindigt het laatste woord daar niet.
-        title = ScreenReaderTail.Replace(title, "");
+        // Een zoekertje van een vorige beurt kan die staart nog hebben.
+        title = WithoutScreenReaderTail(title);
 
         if (Wanted.IsMatch(title) || Modern.IsMatch(title) || Paper.IsMatch(title) ||
             OtherGoods.IsMatch(title)) return null;
