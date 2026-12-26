@@ -20,6 +20,9 @@ public static class BrowserPool
     private static BrowserFetcher? _fetcher;
     private static int _leases;
 
+    /// <summary>De Chrome die nu aan het afsluiten is, of een taak die al klaar is.</summary>
+    internal static Task Closing { get; set; } = Task.CompletedTask;   // instelbaar voor de controles
+
     /// <summary>
     /// Meldt dat er een zoekopdracht loopt die de browser mag gebruiken. Geef het
     /// resultaat vrij (met <c>using</c>) zodra die zoekopdracht klaar is.
@@ -39,6 +42,26 @@ public static class BrowserPool
         lock (Slot) return _fetcher ??= new BrowserFetcher();
     }
 
+    /// <summary>
+    /// Wacht tot de vorige gedeelde Chrome dicht is, hoogstens <paramref name="max"/>.
+    ///
+    /// Afsluiten gebeurt op de achtergrond. Begon de planner meteen aan de volgende zoekopdracht,
+    /// dan hield die Chrome de profielmap nog vast en mislukten Facebook, Gamemania en
+    /// Kringwinkel met "Chrome staat al open met dit profiel". Zo stond het op 26 december 2026
+    /// twee keer in het logboek, telkens binnen 50 ms na het einde van de vorige beurt.
+    /// </summary>
+    internal static async Task WaitForCloseAsync(TimeSpan max)
+    {
+        Task closing;
+        lock (Slot) closing = Closing;
+
+        if (closing.IsCompleted) return;
+
+        // Duurt het langer, dan gaat de aanroeper verder en krijgt hij de gewone melding dat
+        // het profiel bezet is.
+        await Task.WhenAny(closing, Task.Delay(max));
+    }
+
     private sealed class Uitleen : IDisposable
     {
         private bool _klaar;
@@ -48,31 +71,36 @@ public static class BrowserPool
             if (_klaar) return;
             _klaar = true;
 
-            BrowserFetcher? sluiten = null;
-
             lock (Slot)
             {
                 if (--_leases > 0) return;
 
-                sluiten = _fetcher;
+                if (_fetcher is not { } sluiten) return;
                 _fetcher = null;
+
+                // Afsluiten mag op zijn gemak: deze zoekopdracht is klaar. Wie daarna een
+                // nieuwe Chrome start, wacht hierop (WaitForCloseAsync). Binnen het slot
+                // toegekend, zodat er geen moment is waarop de volgende dit niet ziet.
+                var vorige = Closing;
+                Closing = Task.Run(async () =>
+                {
+                    await vorige;
+                    await SluitAsync(sluiten);
+                });
             }
+        }
 
-            if (sluiten is null) return;
-
-            // Afsluiten mag op zijn gemak: de zoekopdracht is klaar en niemand
-            // wacht erop. Een fout hierbij hoort de app niet te laten vallen.
-            _ = Task.Run(async () =>
+        /// <summary>Een fout bij het afsluiten hoort de app niet te laten vallen.</summary>
+        private static async Task SluitAsync(BrowserFetcher fetcher)
+        {
+            try
             {
-                try
-                {
-                    await sluiten.DisposeAsync();
-                }
-                catch (Exception ex)
-                {
-                    Log.Write($"browser: afsluiten mislukt - {ex.Message}");
-                }
-            });
+                await fetcher.DisposeAsync();
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"browser: afsluiten mislukt - {ex.Message}");
+            }
         }
     }
 }

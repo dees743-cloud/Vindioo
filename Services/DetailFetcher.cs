@@ -63,6 +63,9 @@ public static class DetailFetcher
     /// </summary>
     private static HttpClient MaakClient() => HttpFactory.MaakClient(TimeSpan.FromSeconds(10));
 
+    /// <summary>Voor een site met <see cref="SiteDefinition.PlainRequest"/>.</summary>
+    private static readonly HttpClient PlainHttp = HttpFactory.MaakGewoneClient(TimeSpan.FromSeconds(10));
+
     // ---------- een foto voor een veiling zonder foto ----------
 
     /// <summary>Twee tegelijk: dit is een extraatje voor wat er in beeld staat.</summary>
@@ -697,7 +700,8 @@ public static class DetailFetcher
             return v;
         }
 
-        var antwoord = await Http.SendAsync(Verzoek(), ct);
+        var http = def.PlainRequest ? PlainHttp : Http;
+        var antwoord = await http.SendAsync(Verzoek(), ct);
 
         // En dezelfde terugval als de zoekmotor: belandt het verzoek op een ánder domein, dan
         // is dat een toestemmingsmuur die een sessiecookie zet, en geeft een tweede verzoek de
@@ -707,7 +711,7 @@ public static class DetailFetcher
                 StringComparison.OrdinalIgnoreCase))
         {
             antwoord.Dispose();
-            antwoord = await Http.SendAsync(Verzoek(), ct);
+            antwoord = await http.SendAsync(Verzoek(), ct);
         }
 
         using var _ = antwoord;

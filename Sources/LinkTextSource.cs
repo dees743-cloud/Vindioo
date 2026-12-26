@@ -93,6 +93,7 @@ public class LinkTextSource : ISearchSource, IUntitledReporter
         var geenLink = 0;
         var dubbel = 0;
         var zonderTitel = 0;
+        var titelloos = new List<string>();   // de site toont er zelf geen, zie IsTitelloos
 
         foreach (var link in document.QuerySelectorAll(_def.ItemSelector))
         {
@@ -120,12 +121,16 @@ public class LinkTextSource : ISearchSource, IUntitledReporter
             if (listing is null)
             {
                 zonderTitel++;
-                _untitled.Add(id);
+                if (IsTitelloos(link)) titelloos.Add(id);
+                else _untitled.Add(id);
             }
             else results.Add(listing);
 
             if (results.Count >= maxResults) break;
         }
+
+        // Heeft geen enkele kaart een titel, dan is er wél iets stuk en telt alles mee.
+        if (results.Count == 0) _untitled.UnionWith(titelloos);
 
         if (kaarten > results.Count)
         {
@@ -204,6 +209,26 @@ public class LinkTextSource : ISearchSource, IUntitledReporter
         }
 
         return string.IsNullOrWhiteSpace(listing.Title) ? null : listing;
+    }
+
+    /// <summary>
+    /// Toont de site deze kaart zelf zonder titel: enkel een prijs en een plaats?
+    ///
+    /// Bij te weinig treffers vult Facebook aan met wat het in de buurt vindt, vaak auto's en
+    /// huizen zonder titel. Bij "486" waren dat er op 26 december 2026 44 van de 102. Ook in de
+    /// aria-label en de alt-tekst stond er geen, dus er viel niets te lezen; de veldcontrole
+    /// waarschuwde toch dat de site veranderd was.
+    /// </summary>
+    private bool IsTitelloos(IElement link)
+    {
+        if (_locationPattern is null) return false;
+
+        var regels = Regels(link);
+        var prijs = regels.FindIndex(IsPrijsRegel);
+        if (prijs < 0) return false;
+
+        var rest = regels.Skip(prijs + 1).Where(l => !IsPrijsRegel(l)).ToList();
+        return rest.Count == 1 && _locationPattern.IsMatch(rest[0]);
     }
 
     /// <summary>

@@ -47,7 +47,8 @@ public static class SitesChecks
                 </body></html>
                 """;
 
-            var lijst = new LinkTextSource(def).ReadPage(html);
+            var bron = new LinkTextSource(def);
+            var lijst = bron.ReadPage(html);
             var per = lijst.ToDictionary(l => l.ExternalId);
 
             Check.Dat(per.TryGetValue("1", out var een) && een.Title == "Meisjes fiets 26" && een.PriceLabel.EndsWith("50") &&
@@ -56,6 +57,9 @@ public static class SitesChecks
             Check.Dat(per.TryGetValue("2", out var twee) && twee.Title == "Giant fiets" && twee.Price == 1234 && twee.Location == "Ronse, VLG",
                 "een kaart zonder hoofdletter tussen titel en plaats valt niet meer weg");
             Check.Dat(!per.ContainsKey("3"), "een kaart zonder titel blijft weg");
+
+            // Facebook toont soms zelf geen titel (auto's, huizen). Dat is geen leesfout.
+            Check.Dat(bron.UntitledIds.Count == 0, "enkel prijs en plaats: telt niet mee in de veldcontrole");
             Check.Dat(per.TryGetValue("4", out var vier) && vier.PriceLabel == "Gratis" && vier.Title == "Kast", "Gratis is een prijs");
             Check.Dat(per.TryGetValue("5", out var vijf) && vijf.Title == "Krachtige PC | 32" && vijf.Location == "Roeselare, VLG",
                 $"de plaats krijgt geen stuk van de titel meer ('{vijf?.Location}')");
@@ -69,6 +73,10 @@ public static class SitesChecks
             var regel = System.IO.File.ReadLines(Log.FilePath).LastOrDefault(r => r.Contains("kaarten ->")) ?? "(geen regel)";
             Check.Dat(regel.EndsWith("Facebook Marketplace: 8 kaarten -> 5 zoekertjes (1 dubbel, 1 zonder titel, 1 geen zoekertje)"),
                 $"het logboek splitst uit wat er wegviel ({regel})");
+
+            var allesKaal = new LinkTextSource(def);
+            allesKaal.ReadPage("""<a href="/marketplace/item/7/"><span>€ 80</span><span>Hemiksem, VLG</span></a>""");
+            Check.Dat(allesKaal.UntitledIds.Count == 1, "heeft geen enkele kaart een titel, dan telt het wel mee");
         }
 
         // ---------------------------------------------------------------------------
