@@ -1,0 +1,155 @@
+using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
+using Vindioo.Models;
+using Vindioo.Services;
+
+namespace Vindioo.Checks;
+
+/// <summary>De retro-pc-jacht: Vindioo kiest zelf de zoekwoorden en houdt over wat de moeite is.</summary>
+public static class RetroPcChecks
+{
+    public static async Task RunAsync()
+    {
+        // ---------------------------------------------------------------------------
+        Check.Groep("Retro-pc: wat is de moeite, en wat is ruis");
+        {
+            // Titels zoals ze op 26 december 2026 op de sites stonden.
+            string[] goed =
+            {
+                "Creative Labs Sound Blaster AWE64 GOLD (CT4390) (ISA)", "Soundblaster 16 isa ct2960",
+                "Te koop 3dfx voodoo 2 12mb", "Matrox Mystique 4MB PCI", "GeForce 2MX 400 agp vga 64mb",
+                "Intel 486DX-33 moederboard", "retro laptop PII 450mhz", "pemtium 3  computer met windows 98",
+                "Partij 15 retro PC kaarten: Videokaarten, Sound Blaster, PCI", "3 oude laptops",
+                "Pc onderdelen vintage", "Partij 5x Retro PCI Kaarten: Sound Blaster, USB & LAN",
+                "Zolderopruiming: doos computeronderdelen", "lot allerlei Ivm computers", "Carte son ISA vintage",
+                "Retro ATI Rage 2C AGPNieuw venster of tabblad"
+            };
+            string[] ruis =
+            {
+                "Creative Labs Sound Blaster GC7", "Creative Sound Blaster Audigy FX Pro", "HP Laptop 1 jaar oud Antwerpen",
+                "Gezocht: oude videokaarten met doos 3dfx", "Asus X552C Laptop - 15 inch - Intel Pentium - 4GB RAM",
+                "HP 260 G2 DM - Business PC - Intel Pentium (189)", "Retro Gaming PC, Win XP & 7 Dual-Boot, HD 7950 + 8GB RAM",
+                "OUDE PC INRUILEN? NEEM DIRECT EEN NIEUWE MEE", "Jeux vidéos PC vintage", "Grote partij computer spelen",
+                "Kyoto / Japan: Temple (Vintage PC 1910s)", "Vintage ms-dos handleiding", "Riva boot 1970", "BMW 486 onderdeel",
+                "Partij computer kabels VGA", "Windows 98 de Ruth Maran (1999)", "Ref 18 - CPSM Paris, AGP Assurances",
+                "Hole kostenlos alte Computer ab", "PC-Spiel DRIVER, CD, RETRO", "45x kelderbandslot pc verz 60 mm", ""
+            };
+
+            var gemist = goed.Where(t => RetroPc.Judge(t) is null).ToList();
+            var doorgelaten = ruis.Where(t => RetroPc.Judge(t) is not null).ToList();
+            Check.Dat(gemist.Count == 0, $"{goed.Length} goede titels blijven ({string.Join(" / ", gemist)})");
+            Check.Dat(doorgelaten.Count == 0, $"{ruis.Length} keer ruis valt af ({string.Join(" / ", doorgelaten)})");
+
+            Check.Dat(RetroPc.Judge("pc geluidskaart", "Sound Blaster 16, ISA") is not null && RetroPc.Judge("pc geluidskaart", "") is null,
+                "een nietszeggende titel met het goud in de beschrijving telt mee");
+            Check.Dat(RetroPc.Judge("lot computers", "5x Core i5 met Windows 10") is null,
+                "een lot dat volgens de beschrijving modern is, niet");
+        }
+
+        // ---------------------------------------------------------------------------
+        Check.Groep("Retro-pc: de zoekwoorden per site");
+        {
+            SiteDefinition S(string host, bool brug = false) => new() { Name = host, BaseUrl = $"https://www.{host}", UseBridge = brug };
+
+            Check.Dat(RetroPc.Terms(S("a.fr")).Contains("carte isa") && RetroPc.Terms(S("a.de")).Contains("isa karte") &&
+                      RetroPc.Terms(S("a.be")).Contains("isa kaart"), "in de taal van de site: Frans, Duits, Nederlands");
+            Check.Dat(RetroPc.TermsForTurn(S("a.be"), new[] { "486" }).Count == RetroPc.Terms(S("a.be")).Count,
+                "een site die rechtstreeks antwoordt, krijgt ze elke beurt allemaal");
+
+            var traag = S("a.be", brug: true);
+            var gedaan = new List<string>();
+            var beurten = 0;
+            while (gedaan.Distinct().Count() < RetroPc.Terms(traag).Count && beurten < 20)
+            {
+                var nu = RetroPc.TermsForTurn(traag, gedaan);
+                gedaan = gedaan.Except(nu).Concat(nu).ToList();
+                beurten++;
+            }
+            var verwacht = (int)Math.Ceiling(RetroPc.Terms(traag).Count / (double)RetroPc.TermsPerSlowTurn);
+            Check.Dat(beurten == verwacht, $"een trage site {RetroPc.TermsPerSlowTurn} per beurt, en na {beurten} beurten alles gehad");
+            Check.Dat(RetroPc.TermsForTurn(traag, gedaan).SequenceEqual(gedaan.Take(RetroPc.TermsPerSlowTurn)),
+                "daarna opnieuw, wat het langst wacht eerst");
+
+            var metRubriek = S("b.be");
+            metRubriek.CustomFilters.Add(new CustomFilter
+            {
+                Key = "rubriek", Kind = CustomFilterKind.Choice,
+                Options = { new() { Label = "Auto's", Value = "1" }, new() { Label = "Computers en Software", Value = "322" } }
+            });
+            var enkelFilters = S("c.be");
+            enkelFilters.AllowsEmptyQuery = true;
+
+            var jacht = RetroPc.CreateSearch(new[] { metRubriek, enkelFilters });
+            Check.Dat(jacht.SiteSettings[0].Custom.GetValueOrDefault("rubriek") == "322", "de computerrubriek van een site staat meteen aan");
+            Check.Dat(jacht.SiteSettings[0].Enabled && !jacht.SiteSettings[1].Enabled, "een site zonder vrije zoekwoorden doet niet mee");
+            Check.Dat(jacht.IsHunt && jacht.IsHourly && jacht.Schedule.NotifyOnNew, "elk uur, met melding");
+        }
+
+        // ---------------------------------------------------------------------------
+        Check.Groep("Retro-pc: een beurt, en waarover er een melding komt");
+        {
+            using var site = new Proefsite();
+            var aanbod = new ConcurrentDictionary<string, string[]>();
+            var gevraagd = new ConcurrentQueue<string>();
+            var stuk = "";
+
+            site.Antwoord = adres =>
+            {
+                var woord = Regex.Match(adres, @"q=([^&]*)").Groups[1].Value.Replace('+', ' ');
+                gevraagd.Enqueue(woord);
+                var titels = aanbod.GetValueOrDefault(woord) ?? Array.Empty<string>();
+                return "<html><body>" + string.Concat(titels.Select(t =>
+                    $"<div class='item'><a class='t' href='/x/{t.Replace(' ', '-')}'>{t}</a><span class='p'>€ 5</span></div>")) +
+                    "<footer>" + new string('x', 70_000) + "</footer></body></html>";
+            };
+            site.StatusVoor = adres => stuk != "" && adres.Contains(stuk) ? 500 : null;
+
+            var store = new SiteStore();
+            store.Load();
+            var def = site.Site("JachtSite");
+            store.Add(def);
+            var history = new HistoryStore();
+            var runner = new SearchRunner(store, history);
+
+            var z = RetroPc.CreateSearch(new[] { def });
+            z.TitleOnly = true;
+            z.Id = history.Add(z);
+
+            aanbod["3dfx"] = new[] { "3dfx voodoo 2", "3dfx t-shirt" };
+            aanbod["agp"] = new[] { "Geforce agp videokaart", "3dfx voodoo 2" };
+            stuk = "486";
+
+            var o1 = await runner.RunAsync(z);
+            var titels1 = o1.All.Select(l => l.Title).OrderBy(t => t).ToList();
+            Check.Dat(titels1.SequenceEqual(new[] { "3dfx voodoo 2", "Geforce agp videokaart" }),
+                $"enkel wat de moeite is, en elk maar één keer ({string.Join(", ", titels1)})");
+            Check.Dat(o1.ToReport.Count == 0, "de eerste beurt meldt niets");
+            Check.Dat(!z.HuntTermsDone["JachtSite"].Contains("486"), "een zoekwoord dat mislukte, telt niet als gedaan");
+            Check.Dat(o1.Errors.Count == 0 && gevraagd.Last() == RetroPc.Terms(def).Last(),
+                "en het houdt de andere zoekwoorden niet tegen");
+
+            stuk = "";
+            aanbod["486"] = new[] { "486dx2 moederbord" };
+            aanbod["3dfx"] = new[] { "3dfx voodoo 2", "3dfx voodoo 5" };
+            var o2 = await runner.RunAsync(z);
+            Check.Dat(gevraagd.Distinct().Count() == RetroPc.Terms(def).Count, "alle zoekwoorden zijn gevraagd");
+            Check.Dat(o2.New.Any(l => l.Title == "486dx2 moederbord"), "wat een later zoekwoord meebrengt, is wel nieuw in de lijst");
+            Check.Dat(o2.ToReport.Select(l => l.Title).SequenceEqual(new[] { "3dfx voodoo 5" }),
+                $"maar de melding gaat enkel over wat er echt bijkwam ({string.Join(", ", o2.ToReport.Select(l => l.Title))})");
+
+            aanbod["486"] = new[] { "486dx2 moederbord", "486sx laptop" };
+            var o3 = await runner.RunAsync(z);
+            Check.Dat(o3.ToReport.Select(l => l.Title).SequenceEqual(new[] { "486sx laptop" }), "en vanaf dan meldt ook dat zoekwoord");
+
+            stuk = "/s";
+            var voor = gevraagd.Count;
+            var o4 = await runner.RunAsync(z);
+            Check.Dat(o4.SiteErrors.ContainsKey("JachtSite") && gevraagd.Count == voor + 2,
+                $"weigert de site zelf, dan stopt het na twee verzoeken ({gevraagd.Count - voor})");
+
+            var terug = new HistoryStore().GetAll().Single(s => s.Id == z.Id);
+            Check.Dat(terug.IsHunt && terug.HuntTermsDone["JachtSite"].Count == RetroPc.Terms(def).Count,
+                "de jacht en wat al gezocht werd, overleven een herstart");
+        }
+    }
+}

@@ -77,6 +77,7 @@ Services/
   BridgeServer.cs    lokale server waarmee de browserextensie praat
   ChromeLauncher.cs  vindt en start Chrome, en zegt waarom de brug niet werkt
   SearchRunner.cs    voert élke zoekopdracht uit — de enige zoeklus
+  RetroPc.cs         de retro-pc-jacht: eigen zoekwoorden, en wat de moeite is
   SearchScheduler.cs kijkt elke halve minuut wie aan de beurt is
   Notifier.cs        melding via het systeemvak, Telegram of e-mail
   TrayIcon.cs        het pictogram naast de klok (het enige stuk WinForms)
@@ -170,6 +171,7 @@ De uitleg per onderwerp staat in `docs/`. Lees enkel wat je nodig hebt — deze 
 | `docs/project.md` | de naam, het versienummer, de gegevensmap, publiceren, GitHub, en wat er al werkt |
 | `docs/scherm.md` | `MainWindow`: de kop, de tabstrip, de tabs onderaan |
 | `docs/zoeken.md` | `SearchRunner`, `SearchScheduler`, `Notifier`, `TrayIcon`, paginering, stoppen |
+| `docs/jacht.md` | `RetroPc`: de zoekopdracht die zelf haar zoekwoorden kiest |
 | `docs/resultaten.md` | de volgorde, de plaats bij een zoekertje, de veilingtijd en de timers |
 | `docs/prijs.md` | `PriceIndicator`, `Pricewatch`, `LotPriceWindow` |
 | `docs/favorieten.md` | `FavoriteWatch`: staat een favoriet er nog, en wat kost het nu |

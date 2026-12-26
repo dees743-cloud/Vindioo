@@ -75,6 +75,13 @@ public partial class SearchSettingsWindow : Wpf.Ui.Controls.FluentWindow
     private void Vul()
     {
         QueryBox.Text = _search.Query;
+
+        // Bij een jacht kiest Vindioo de woorden zelf; de naam aanpassen zou niets doen.
+        QueryBox.IsEnabled = !_search.IsHunt;
+        TitleOnlyBox.IsEnabled = !_search.IsHunt;
+        if (_search.IsHunt)
+            QueryHint.Text = "Vindioo kiest hier zelf de zoekwoorden en houdt enkel over wat bij retro-pc's hoort. Welke sites meedoen en hoe vaak, stel je hieronder in.";
+
         PhotosOnlyBox.IsChecked = _search.PhotosOnly;
         TitleOnlyBox.IsChecked = _search.TitleOnly;
 
@@ -150,6 +157,8 @@ public partial class SearchSettingsWindow : Wpf.Ui.Controls.FluentWindow
     private void Neem(SavedSearch doel)
     {
         doel.Query = QueryBox.Text.Trim();
+        doel.IsHunt = _search.IsHunt;
+        doel.HuntTermsDone = _search.HuntTermsDone;
         doel.PhotosOnly = PhotosOnlyBox.IsChecked == true;
         doel.TitleOnly = TitleOnlyBox.IsChecked == true;
 

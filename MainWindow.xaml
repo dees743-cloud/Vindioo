@@ -1492,6 +1492,12 @@
                                 Padding="12,6" Margin="0,0,8,0" BorderThickness="0" Foreground="White"
                                 VerticalAlignment="Center"
                                 Background="{StaticResource AccentGradientBrush}" />
+                        <Button Content="Retro pc-koopjes" Click="HuntButton_Click" Cursor="Hand"
+                                Padding="12,6" Margin="0,0,8,0" BorderThickness="1" VerticalAlignment="Center"
+                                Background="Transparent"
+                                BorderBrush="{StaticResource SurfaceBorderBrush}"
+                                Foreground="{StaticResource TextPrimaryBrush}"
+                                ToolTip="Vindioo kiest zelf de zoekwoorden, zoekt elk uur en meldt wat bij retro-pc's hoort" />
                         <Button Content="Huidige vastzetten" Click="PinButton_Click" Cursor="Hand"
                                 Padding="12,6" BorderThickness="1" VerticalAlignment="Center"
                                 Background="Transparent"

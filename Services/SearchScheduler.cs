@@ -172,7 +172,7 @@ public class SearchScheduler
 
             // Geen melding zonder te zeggen waarom ze uitbleef.
             var vertrekpunt = outcome.New.Count > outcome.ToReport.Count && search.Schedule.NotifyOnNew
-                ? $" Eerste beurt voor {string.Join(" en ", outcome.FirstRunSites)}: geen melding, dit is het vertrekpunt."
+                ? $" Eerste beurt voor {(search.IsHunt ? "sommige zoekwoorden" : string.Join(" en ", outcome.FirstRunSites))}: geen melding, dit is het vertrekpunt."
                 : "";
 
             Status?.Invoke((outcome.New.Count > 0

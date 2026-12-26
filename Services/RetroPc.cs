@@ -1,0 +1,253 @@
+using System.Text.RegularExpressions;
+using Vindioo.Models;
+
+namespace Vindioo.Services;
+
+/// <summary>
+/// Wat Vindioo zelf weet over retro-pc's: met welke zoekwoorden je ze vindt, en welke
+/// zoekertjes daarvan de moeite zijn. Zo hoeft de gebruiker geen lijst woorden in te vullen
+/// (gevraagd op 26 december 2026).
+///
+/// <para>Twee helften die elkaar nodig hebben. De zoekwoorden zijn met opzet breed, want wie
+/// een doos oude kaarten verkoopt, weet zelf niet wat erin zit. Breed zoeken geeft vooral ruis:
+/// van 1303 zoekertjes op 2dehands en Marktplaats was ruim vier vijfde een gaming-pc, een
+/// usb-geluidskaart of een spel. Die gaan er hier uit, op de titel en de beschrijving.</para>
+///
+/// <para>Geen AI: dit zijn vaste regels, dus gratis, meteen klaar en na te lezen waarom iets
+/// wel of niet meetelt (<see cref="Judge"/> geeft de reden).</para>
+/// </summary>
+public static class RetroPc
+{
+    /// <summary>Het zoekwoord dat op de kaart en in de meldingen staat.</summary>
+    public const string Query = "Retro pc-koopjes";
+
+    /// <summary>Hoeveel zoekertjes er per zoekwoord en per site hoogstens opgehaald worden.</summary>
+    public const int PerTerm = 100;
+
+    /// <summary>
+    /// Zoveel zoekwoorden krijgt een site die via een browser of de brug gaat per beurt; de
+    /// volgende beurt zijn de volgende aan de beurt. Daar kost een zoekwoord 2 tot 14 seconden,
+    /// en alles elk uur zou te veel verkeer zijn vanuit je eigen browser.
+    /// </summary>
+    public const int TermsPerSlowTurn = 3;
+
+    private static readonly string[] Everywhere =
+        { "sound blaster", "3dfx", "486", "pentium", "ms-dos", "windows 98" };
+
+    private static readonly string[] Dutch =
+        { "isa kaart", "agp", "retro pc", "oude computer", "vintage computer", "partij computers", "lot computers" };
+
+    private static readonly string[] French =
+        { "carte isa", "carte agp", "carte son isa", "pc retro", "ancien ordinateur", "ordinateur vintage", "lot ordinateur" };
+
+    private static readonly string[] German =
+        { "isa karte", "agp grafikkarte", "soundkarte isa", "retro pc", "alter computer", "konvolut pc" };
+
+    /// <summary>De zoekwoorden voor een site, in haar taal. Die volgt uit het adres: .fr, .de, en anders Nederlands.</summary>
+    public static IReadOnlyList<string> Terms(SiteDefinition site)
+    {
+        var host = Uri.TryCreate(site.BaseUrl, UriKind.Absolute, out var url) ? url.Host : "";
+
+        return Everywhere.Concat(
+            host.EndsWith(".fr", StringComparison.OrdinalIgnoreCase) ? French :
+            host.EndsWith(".de", StringComparison.OrdinalIgnoreCase) ? German : Dutch).ToList();
+    }
+
+    /// <summary>
+    /// De zoekwoorden van deze beurt. Een site die rechtstreeks antwoordt, krijgt ze allemaal;
+    /// een trage site de paar die het langst geleden aan de beurt waren.
+    /// </summary>
+    /// <param name="done">Wat al gelukt is, met het langst geledene vooraan.</param>
+    public static IReadOnlyList<string> TermsForTurn(SiteDefinition site, IReadOnlyList<string> done)
+    {
+        var alles = Terms(site);
+        if (!Rotates(site)) return alles;
+
+        // IndexOf geeft -1 voor een woord dat nog nooit aan de beurt was: dat komt dus eerst.
+        var volgorde = done.ToList();
+        return alles.OrderBy(t => volgorde.IndexOf(t)).Take(TermsPerSlowTurn).ToList();
+    }
+
+    /// <summary>Krijgt deze site maar een paar zoekwoorden per beurt?</summary>
+    public static bool Rotates(SiteDefinition site) =>
+        site.UseBridge || site.NeedsBrowser || site.Engine == SiteEngine.LinkText;
+
+    /// <summary>
+    /// De zoekopdracht zelf, klaar om te bewaren: elk uur, met melding, op elke site die een
+    /// zoekwoord aankan. Heeft een site een filter met een keuze "Computers ...", dan staat dat
+    /// meteen goed; zonder dat gaat "486" vooral over autotypes.
+    /// </summary>
+    public static SavedSearch CreateSearch(IEnumerable<SiteDefinition> sites) => new()
+    {
+        Query = Query,
+        IsHunt = true,
+        SiteSettings = sites.Select(site => new SiteSetting
+        {
+            Site = site.Name,
+
+            // Een site die op filters alleen zoekt, kent geen vrije zoekwoorden (AutoScout24).
+            Enabled = !site.AllowsEmptyQuery,
+            Custom = ComputerCategory(site)
+        }).ToList(),
+        Schedule = new SearchSchedule { Mode = ScheduleMode.Interval, IntervalMinutes = 60, NotifyOnNew = true }
+    };
+
+    private static Dictionary<string, string> ComputerCategory(SiteDefinition site)
+    {
+        foreach (var filter in site.CustomFilters.Where(f => f.Kind == CustomFilterKind.Choice))
+        {
+            var keuze = filter.Options.FirstOrDefault(o =>
+                o.Label.StartsWith("Computer", StringComparison.OrdinalIgnoreCase));
+
+            if (keuze is not null) return new() { [filter.Key] = keuze.Value };
+        }
+
+        return new();
+    }
+
+    // ---------- het oordeel ----------
+
+    private static Regex R(string patroon) =>
+        new(patroon, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>Wie zelf zoekt of ophaalt, verkoopt niets.</summary>
+    private static readonly Regex Wanted = R(
+        @"\b(gezocht|gevraagd|wanted|recherche|achète|gesucht|suche|inkoop|opkoop\w*|ik zoek|wij kopen|ik haal|inruilen|kopen wij|direct geld|gratis ophalen|hole|kostenlos(e abholung)?)\b");
+
+    /// <summary>Te nieuw. Eén zo'n woord in de titel beslist, ook als er "retro" bij staat.</summary>
+    private static readonly Regex Modern = R(
+        @"\b(ryzen|threadripper|epyc|[rg]tx ?\d*|rx ?[4-9]\d{2,3}|core[ -]?(i[3579]|ultra|2|duo)|i[3579]([- ]?\d{3,5}\w*)?|xeon|" +
+        @"pentium ?(gold|silver|dual|[ng]\d{4})|ddr ?[345]|nvme|m\.2|usb[- ]?c|displayport|" +
+        @"(windows|win) ?(7|8|10|11)|w1[01]|am[345]\+?|lga ?\d{3,4}|socket (am\d|1\d{3}|775)|quad ?core|" +
+        @"chromebook|macbook|imac|elitebook|probook|optiplex|elitedesk|prodesk|refurbished|raspberry|mining|" +
+        @"(4|6|8|12|16|24|32|64) ?gb(?! ?(ide|scsi|hdd))( ddr\d?| ram)?)\b");
+
+    /// <summary>
+    /// Woorden die maar één ding kunnen betekenen, ook zonder rubriek eromheen.
+    /// </summary>
+    private static readonly (string Reason, Regex Pattern)[] Certain =
+    {
+        ("geluidskaart uit de ISA-tijd", R(
+            @"\b(awe ?-?(32|64)\w*|aw64|sound ?blaster ?(1\.\d|2(\.0)?|16|32|pro|vibra|awe\w*|live|audigy\w*(?! (labs )?fx)|pci|isa)\b(?! studio)|vibra ?16\w*|" +
+            @"gravis ultra\w*|ultrasound (max|pnp|ace)|ad-?lib (gold|\w*kaart|card|isa|music)|pro ?audio ?spectrum|opl ?[23]|" +
+            @"ess ?(audiodrive|18[68]\d)|mt-?32|sc-?55\w*|lapc-?i?|wave ?blaster|aureal|monster sound)\b")),
+        ("3D-kaart uit de jaren 90", R(
+            @"\b(3dfx|vo+doo ?[1-5]|voodoo (banshee|rush|graphics)|riva ?(128|tnt)\w*|tnt ?2|geforce ?(256|2|3|4)\b( ?(mx|ti)\w*)?|" +
+            @"matrox (mystique|millennium|g\d+)|s3 (trio|virge|savage|vision)\w*|trio ?64\w*|tseng|et ?[46]000\w*|cirrus logic|ati (rage|mach|wonder)\w*)\b")),
+        ("ISA-, VLB- of AGP-hardware", R(
+            @"\b((8|16)[- ]?bits? isa|isa[- ]?(bus|kaart|card|karte|slot\w*|vga)|vlb|vesa local bus|agp)\b")),
+        ("moederbord of processor van toen", R(
+            @"\b(80[2345]?86|i[34]86|[2345]86 ?-?(dx|sx)\d?|socket ?(3|5|7|8|370)|slot ?1|baby ?at|pentium ?(1|2|3|i{1,3}|mmx|pro)|" +
+            @"am5x86|k6-?[23]|cyrix|30[- ]?pins? simms?|simms?)\b")),
+        ("pc uit de DOS- of Windows 9x-tijd", R(
+            @"\b(ms-?dos|pc-?dos|(windows|win) ?(3\.\d+|95|98)(se)?|win9x|ibm (pc[- /]?(xt|at)|ps/?[12]|aptiva|thinkpad [3567]\d\d\w*)|" +
+            @"deskpro|compaq (lte|contura|portable)|p200mmx)\b"))
+    };
+
+    /// <summary>
+    /// Woorden die ook iets anders kunnen zijn: een Riva is een boot, een Hercules een fiets en
+    /// 486 een onderdeelnummer. Ze tellen enkel naast een woord uit <see cref="Hardware"/>.
+    /// </summary>
+    private static readonly Regex Ambiguous = R(
+        @"\b([2345]86|pentium ?(4|iv|[67]5|\d{2,3} ?mhz|[1-2]\d\d)|celeron|athlon( xp)?|duron|isa|vesa|eisa|voodoo|banshee|riva|hercules|trident|matrox|mystique|cirrus|s3|" +
+        @"radeon ?(7[025]00|8500|9[0-8][05]0)\w*|sound ?blaster|roland|aztech|terratec|compaq|tulip|escom|olivetti|tandy|amstrad|highscreen|" +
+        @"presario|aptiva|xt|dos|sdram|edo|crt)\b");
+
+    private static readonly Regex Hardware = R(
+        @"\b(pc'?s?|\w*computer(s|kast|behuizing|onderdelen)?|desktops?|laptops?|notebooks?|towers?|geheugen\w*|barrettes|\w*kaart(en)?|\w*moederbord(en)?|cartes?|\w*karten?|\w*cards?|" +
+        @"mainboards?|motherboards?|cpu'?s?|processors?|vga|pci|isa|gpu'?s?|ordinateurs?|rechner|hardware)\b");
+
+    private static readonly Regex Old = R(
+        @"\b(oude?|oudere|ouwe|vintage|r[eé]tro|antieke?|ancien(ne)?s?|vieux|vieil(le)?s?|alte[rs]?|zolder\w*|kelder(vondst|opruiming)?|" +
+        @"(jaren|ann[eé]es) ['‘’]?[89]0|19[89]\d)\b");
+
+    private static readonly Regex ScreenReaderTail = R(@"Nieuw venster of tabblad\s*$");
+
+    private static readonly Regex Age = R(@"\b\d+ ?(jaar|jaren|maand(en)?|weken) oude?\b");
+
+    private static readonly Regex Lot = R(
+        @"\b(lot(je)?|partij(tje)?|doos|dozen|bak|hoop|stapel|verzameling|collectie|restant|\w*opruiming|konvolut|sammlung|posten|bulk|diverse|allerlei)\b");
+
+    /// <summary>Waar een lot over moet gaan. Zonder laptops: een partij daarvan is bijna altijd kantoorspul van gisteren.</summary>
+    private static readonly Regex LotOf = R(
+        @"\b(pc'?s|\w*computers?|(pc|computer)[- ]?(onderdelen|spullen|materiaal|gerei|kasten|hardware)|\w*kaarten|moederborden|" +
+        @"cartes (son|graphiques|m[eè]res)|ordinateurs?|grafikkarten|soundkarten|mainboards|motherboards|processors)\b");
+
+    /// <summary>Hoort bij een computer, maar is er geen.</summary>
+    private static readonly Regex Paper = R(
+        @"\((19|20)\d\d\)\s*$|\b(\w*boek(en|je)?|handleiding(en)?|manuals?|manuale|notice|d[eé]butants|marabout|handbook|\w*handbuch|guide|magazines?|tijdschrift(en)?|livres?|b[uü]ch(er)?|cursus|poster|" +
+        @"muismat|stickers?|t-?shirt|\w*kabels?|cables?|cd-?roms?|dvd|big ?box|speelkaart\w*|orakel\w*|pok[eé]mon|oracle|kaartspel\w*|catalog\w*|" +
+        @"\w*printer|\w*toetsenbord(en)?|souris|enceintes?|haut[- ]parleurs?|racing wheel|ledlamp\w*|\w*speakers?|\w*lautsprecher|\w*voedingen|power supply|punch cards?|keyboard|joysticks?|muis|mouse)\b");
+
+    /// <summary>Spellen en programma's, tenzij er ook een toestel bij staat ("retro game pc").</summary>
+    private static readonly Regex Software = R(
+        @"\b(games?|\w*spi?el(en|len|letjes)?|jeux?|gioco|giochi|spiele?|software|licentie|oem|diskettes?|floppy(['‘’]?s| disk\w*)?|disquettes?)\b");
+
+    private static readonly Regex GamesForPc = R(@"\b(jeux?|gioco|giochi)( vid[eé]os?)?( sur)? pc\b|\bgame for dos|\bpc[- ]?(games?|spi?el\w*|cd\w*)\b(?! ?(pc|computer))|\bvoor (de )?pc\b|\bcomputer ?spel\w*");
+
+    private static readonly Regex Device = R(
+        @"\b(pc'?s?|computers?|laptops?|desktops?|\w*kaart(en)?|\w*moederbord(en)?|set|motherboard|ordinateurs?|rechner)\b");
+
+    /// <summary>Geluid van nu: een usb-kastje of een mengpaneel.</summary>
+    private static readonly Regex ModernAudio = R(
+        @"\b(dj|ddj|djm|mengpaneel|audio ?interface|usb|firewire|scarlett|focusrite|xonar|extern(e|al)?|headset|hoofdtelefoon|speakers?|" +
+        @"x-?fi|dac|sound ?blaster ?(gs?\d|gc\d|x\d|z\w?|ae-?\d|audigy (labs )?fx|katana|play|roar|jam))\b");
+
+    /// <summary>Auto's en ander spul waar "computer" of een los getal in voorkomt.</summary>
+    private static readonly Regex OtherGoods = R(
+        @"\b(motormanagement|ecu|boordcomputer|fiets\w*|duik\w*|audi|bmw|volkswagen|vw|opel|renault|ford|skoda|citro[eë]n|peugeot|volvo|" +
+        @"mercedes|toyota|commodore|amiga|macintosh|apple|nintendo|playstation|console|radiocassette|telefoon|horloge|calculator|zakjapanner|[ée]checs|speelgoed|" +
+        @"postkaart\w*|postcards?|feldpost|litho\w*|ansicht\w*|wwi+|pc ~?1[89]\d\ds?|cartolina|promocard|filament|boombox|porcelain|borsa|\w*bril|camera|\w*advertenties|\d+-pc|pc-[xw]\w*\d+|\w*lampe?|cpsm|cpa|publicit[eé]|pochette|flamme|assurances|photo|gommes?|pins|tour eiffel|laptoptas\w*)\b");
+
+    /// <summary>
+    /// Is dit de moeite voor wie retro-pc's zoekt? De reden, of null.
+    ///
+    /// <para>De volgorde telt: eerst wat het zeker niet is, dan wat het zeker wel is, en pas
+    /// dan de vage titels ("doos computeronderdelen"), want daar zitten de koopjes van wie
+    /// niet weet wat hij verkoopt.</para>
+    /// </summary>
+    public static string? Judge(string title, string description = "")
+    {
+        if (string.IsNullOrWhiteSpace(title)) return null;
+
+        // eBay plakt de tekst voor schermlezers aan de titel vast: "Sound Blaster 16Nieuw venster
+        // of tabblad". Zonder dit knipje eindigt het laatste woord daar niet.
+        title = ScreenReaderTail.Replace(title, "");
+
+        if (Wanted.IsMatch(title) || Modern.IsMatch(title) || Paper.IsMatch(title) ||
+            OtherGoods.IsMatch(title)) return null;
+
+        if (Software.IsMatch(title) && !Device.IsMatch(GamesForPc.Replace(title, " "))) return null;
+
+        foreach (var (reden, patroon) in Certain)
+            if (patroon.IsMatch(title)) return reden;
+
+        // "1 jaar oud" is net niet oud.
+        var oud = Old.IsMatch(Age.Replace(title, " "));
+
+        // Pas na de zekere woorden, en niet bij iets ouds: in een partij oude kaarten mag er
+        // een usb-kaart zitten.
+        if (!oud && ModernAudio.IsMatch(title)) return null;
+
+        var hardware = Hardware.IsMatch(title);
+        var recent = Modern.IsMatch(description);
+
+        // "Isa kaart": het woord mag zijn eigen gezelschap niet zijn, vandaar het wegknippen.
+        if (Ambiguous.IsMatch(title) && !recent && Hardware.IsMatch(Ambiguous.Replace(title, " ")))
+            return "oude pc-hardware";
+
+        if (!recent)
+        {
+            if (hardware && oud) return "oude computer of onderdelen";
+            if (Lot.IsMatch(title) && LotOf.IsMatch(title)) return "lot computers of onderdelen";
+
+            // Een nietszeggende titel met het goud in de tekst: "pc geluidskaart", en eronder
+            // "Sound Blaster 16, ISA".
+            if (hardware)
+                foreach (var (reden, patroon) in Certain)
+                    if (patroon.IsMatch(description)) return reden + " (staat in de beschrijving)";
+        }
+
+        return null;
+    }
+}

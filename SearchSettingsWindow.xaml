@@ -72,7 +72,7 @@
                         <ui:TextBox x:Name="QueryBox"
                                  Width="260" HorizontalAlignment="Left" FontSize="15" />
 
-                        <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" FontSize="12"
+                        <TextBlock x:Name="QueryHint" Margin="0,10,0,0" TextWrapping="Wrap" FontSize="12"
                                    Foreground="{StaticResource TextSubtleBrush}"
                                    Text="Dit woord gaat naar elke aangevinkte site. Hoe je het verder afbakent — prijs, plaats, veilinghuis — staat hieronder per site." />
                     </StackPanel>

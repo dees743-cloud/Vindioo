@@ -293,6 +293,8 @@ public class HistoryStore
 
             search.PhotosOnly = config.PhotosOnly;
             search.TitleOnly = config.TitleOnly;
+            search.IsHunt = config.IsHunt;
+            search.HuntTermsDone = config.HuntTermsDone ?? new();
             search.SiteSettings = config.SiteSettings;
             search.Schedule = config.Schedule;
 
@@ -311,6 +313,8 @@ public class HistoryStore
     {
         PhotosOnly = search.PhotosOnly,
         TitleOnly = search.TitleOnly,
+        IsHunt = search.IsHunt,
+        HuntTermsDone = search.HuntTermsDone.Count > 0 ? search.HuntTermsDone : null,
         SiteSettings = search.SiteSettings,
         Schedule = search.Schedule,
         LastErrors = search.LastErrors,
@@ -325,6 +329,11 @@ public class HistoryStore
 
         /// <summary>Enkel wat de zoekterm in zijn titel draagt; zie <see cref="SavedSearch.TitleOnly"/>.</summary>
         public bool TitleOnly { get; set; }
+
+        /// <summary>Kiest Vindioo hier zelf de zoekwoorden? Zie <see cref="SavedSearch.IsHunt"/>.</summary>
+        public bool IsHunt { get; set; }
+        public Dictionary<string, List<string>>? HuntTermsDone { get; set; }
+
         public List<SiteSetting> SiteSettings { get; set; } = new();
         public SearchSchedule Schedule { get; set; } = new();
 
@@ -492,7 +501,7 @@ public class HistoryStore
                 geraakt = true;
             }
 
-            foreach (var lijst in new System.Collections.IDictionary[] { search.LastErrors, search.FailureStreaks, search.LastCounts })
+            foreach (var lijst in new System.Collections.IDictionary[] { search.LastErrors, search.FailureStreaks, search.LastCounts, search.HuntTermsDone })
             {
                 if (!lijst.Contains(oud)) continue;
                 lijst[nieuw] = lijst[oud];

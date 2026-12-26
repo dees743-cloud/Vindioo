@@ -241,6 +241,35 @@ public partial class MainWindow
                           "te zoeken, of op het tandwiel voor een ander ritme.";
     }
 
+    /// <summary>
+    /// Vindioo laat zelf naar retro-pc's zoeken, zonder dat je woorden kiest (<see cref="RetroPc"/>).
+    /// Er is er één van; bestaat ze al, dan wordt ze aangewezen.
+    /// </summary>
+    private void HuntButton_Click(object sender, RoutedEventArgs e)
+    {
+        var jacht = _saved.FirstOrDefault(s => s.IsHunt);
+
+        if (jacht is null)
+        {
+            var nieuw = RetroPc.CreateSearch(_store.Sites);
+            nieuw.Id = _history.Add(nieuw);
+
+            LoadSavedSearches();
+            UpdateEmptyHints();
+            UpdateSchedulerHint();
+
+            jacht = _saved.FirstOrDefault(s => s.Id == nieuw.Id);
+            StatusText.Text = "Vindioo zoekt nu elk uur zelf naar retro-pc's. De eerste beurt start binnen een halve " +
+                              "minuut en geeft nog geen melding; daarna hoor je enkel wat erbij komt.";
+        }
+        else
+        {
+            StatusText.Text = $"'{jacht.Name}' bestaat al: {jacht.Schedule.Describe()}. Aan of uit zet je met het wekkertje.";
+        }
+
+        SavedList.SelectedItem = jacht;
+    }
+
     private void NewSavedButton_Click(object sender, RoutedEventArgs e)
     {
         var nieuw = new SavedSearch

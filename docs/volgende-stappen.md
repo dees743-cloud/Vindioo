@@ -57,7 +57,8 @@ Hieronder enkel wat aan de app zelf te doen valt.
      app drie dagen dicht, dan draait "dagelijks" één keer, niet drie - en dat is
      vermoedelijk ook wat je wil.
    - **De koopjestak.** Stap één is klaar (26 december 2026): het wekkertje en de eerste beurt als
-     vertrekpunt, zie "3e" in [zoeken.md](zoeken.md). Nog open: de prijsindicatie vanzelf laten lopen
+     vertrekpunt, zie "3e" in [zoeken.md](zoeken.md). Stap twee ook: Vindioo kiest zelf de
+     zoekwoorden voor retro-pc's, zie [jacht.md](jacht.md). Nog open: de prijsindicatie vanzelf laten lopen
      over nieuwe zoekertjes, met een melding ver onder de mediaan. Dat vraagt een voorselectie, want
      elke indicatie zoekt zelf op andere sites.
    - Per zoekopdracht toont de teller wat je nog niet bekeek. Een lijstje "dit kwam er

@@ -77,6 +77,20 @@ public class SavedSearch : ObservableObject
     /// </summary>
     public bool TitleOnly { get; set; }
 
+    /// <summary>
+    /// Zoekt Vindioo hier zelf uit wat het zoekt? Dan is <see cref="Query"/> enkel de naam, en
+    /// komen de zoekwoorden en het oordeel uit <see cref="Services.RetroPc"/>.
+    /// </summary>
+    public bool IsHunt { get; set; }
+
+    /// <summary>
+    /// Per site de zoekwoorden die al minstens één keer lukten, met het langst geledene
+    /// vooraan. Eén lijst voor twee vragen: welke zijn nu aan de beurt
+    /// (<see cref="Services.RetroPc.TermsForTurn"/>), en van welk zoekwoord is dit de eerste
+    /// beurt - want dan is alles wat het geeft het vertrekpunt, en geen nieuws.
+    /// </summary>
+    public Dictionary<string, List<string>> HuntTermsDone { get; set; } = new();
+
     // ---------- sites en hun filters ----------
 
     /// <summary>
@@ -327,7 +341,8 @@ public class SavedSearch : ObservableObject
     /// <summary>Mag dit zoekertje meetellen voor deze zoekopdracht?</summary>
     public bool Matches(Listing listing) =>
         (!PhotosOnly || listing.ImageUrls.Count > 0) &&
-        (!TitleOnly || InTitel(Query, listing.Title));
+        // Bij een jacht is Query enkel een naam, en die staat in geen enkele titel.
+        (!TitleOnly || IsHunt || InTitel(Query, listing.Title));
 
     /// <summary>
     /// Staan alle woorden van de zoekterm in deze titel? Hoofdletters tellen niet mee.

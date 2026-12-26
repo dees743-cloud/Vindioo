@@ -398,6 +398,68 @@ public class SearchRunner
             DateTimeOffset? EerstGezien(Listing l) =>
                 eerderGezien.TryGetValue(l.Key, out var t) ? t : null;
 
+            // Bij een jacht (SavedSearch.IsHunt): welke zoekwoorden deze beurt lukten, en welke
+            // zoekertjes via een zoekwoord kwamen dat al eerder lukte. Enkel over die laatste
+            // komt er een melding; zie ToReport.
+            var jachtGelukt = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            var viaGekendWoord = new HashSet<string>();
+
+            // Haalt alle zoekwoorden van deze beurt op bij één site. Na elk zoekwoord wordt
+            // geleverd wat de moeite is, zodat een site die halverwege weigert niet alles
+            // meeneemt. Geeft alles terug wat er binnenkwam, ook de ruis: de veldcontrole en het
+            // ijkpunt meten de site, en niet het oordeel.
+            async Task<List<Listing>> JaagAsync(ISearchSource bron, SiteDefinition def, SearchFilters filters,
+                                                Action<IReadOnlyList<Listing>> lever)
+            {
+                var gedaan = search.HuntTermsDone.GetValueOrDefault(def.Name) ?? new();
+                var gelukt = new List<string>();
+                var alles = new Dictionary<string, Listing>();
+                Exception? eersteFout = null;
+
+                lock (jachtGelukt) jachtGelukt[def.Name] = gelukt;
+
+                foreach (var woord in RetroPc.TermsForTurn(def, gedaan))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    status?.Report($"{def.Name}: {woord}...");
+
+                    // Even wachten tussen twee zoekwoorden: dertien verzoeken in één ruk aan
+                    // dezelfde site is geen beleefd bezoek.
+                    if (alles.Count > 0 || gelukt.Count > 0) await Task.Delay(500, ct);
+
+                    List<Listing> binnen;
+                    try
+                    {
+                        binnen = await bron.SearchAsync(woord, Math.Min(RetroPc.PerTerm, def.ResultLimit()),
+                                                        filters, null, ct);
+                    }
+                    // Eén zoekwoord mag mislukken, bij een tweede stopt de site voor deze beurt.
+                    // Zonder die ene kans zou een woord dat een site nooit aankan, elke beurt
+                    // vooraan staan en alle andere tegenhouden.
+                    catch (Exception ex) when (!ct.IsCancellationRequested && eersteFout is null)
+                    {
+                        eersteFout = ex;
+                        Log.Write($"{logNaam}: {def.Name} mislukte voor '{woord}': {ex.Message}");
+                        continue;
+                    }
+
+                    foreach (var l in binnen) alles.TryAdd(l.Key, l);
+
+                    var goed = binnen.Where(l => RetroPc.Judge(l.Title, l.Description) is not null).ToList();
+
+                    if (gedaan.Contains(woord))
+                        lock (viaGekendWoord) viaGekendWoord.UnionWith(goed.Select(l => l.Key));
+
+                    lock (jachtGelukt) gelukt.Add(woord);
+                    lever(goed);
+                }
+
+                if (gelukt.Count == 0 && eersteFout is not null)
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(eersteFout);
+
+                return alles.Values.ToList();
+            }
+
             var uitTeVoeren = werk
                 .Where(p => outcome.Bridge == BridgeStatus.Ready || !p.Def.UseBridge)
                 .ToList();
@@ -484,13 +546,19 @@ public class SearchRunner
                         ? new Progress<List<Listing>>(Lever)
                         : null;
 
-                    var resultaten = bladeren is not null && bron is IBrowsableSource blader
+                    var resultaten = search.IsHunt
+                        ? await JaagAsync(bron, def, setting.ToFilters(), Lever)
+                        : bladeren is not null && bron is IBrowsableSource blader
                         ? await blader.BrowseAsync(def.ResultLimit(), setting.ToFilters(), melder, bladeren, ct)
                         : await bron.SearchAsync(search.Query, def.ResultLimit(), setting.ToFilters(), melder, ct);
 
                     lock (outcome) outcome.SiteCounts[setting.Site] = resultaten.Count;
 
-                    var verdacht = search.VerdachtLeeg(setting.Site, resultaten.Count);
+                    // Niet bij een site die elke beurt andere zoekwoorden krijgt: 0 voor "3dfx" na
+                    // 40 voor "pentium" zegt niets over de site.
+                    var verdacht = search.IsHunt && RetroPc.Rotates(def)
+                        ? null
+                        : search.VerdachtLeeg(setting.Site, resultaten.Count);
 
                     if (verdacht is not null)
                     {
@@ -498,7 +566,8 @@ public class SearchRunner
                         Log.Write($"{logNaam}: {setting.Site} {verdacht}");
                     }
 
-                    Lever(resultaten);
+                    // Bij een jacht is wat de moeite is al geleverd, per zoekwoord.
+                    if (!search.IsHunt) Lever(resultaten);
 
                     // Niet bij bladeren: dat is een ander soort lijst (de nieuwste kavels, of
                     // hele veilingen), en die zou het normaal van het zoeken verschuiven.
@@ -616,11 +685,14 @@ public class SearchRunner
                 outcome.FirstRunSites.AddRange(outcome.SiteCounts.Keys
                     .Where(site => !search.LastCounts.ContainsKey(site)));
 
-                outcome.ToReport.AddRange(outcome.New
-                    .Where(l => !outcome.FirstRunSites.Contains(l.Source, StringComparer.OrdinalIgnoreCase)));
+                // Bij een jacht geldt dat per zoekwoord: elk woord brengt de eerste keer zijn
+                // eigen voorraad mee, ook op een site die al weken meedoet.
+                outcome.ToReport.AddRange(outcome.New.Where(l => search.IsHunt
+                    ? viaGekendWoord.Contains(l.Key)
+                    : !outcome.FirstRunSites.Contains(l.Source, StringComparer.OrdinalIgnoreCase)));
 
                 if (outcome.ToReport.Count < outcome.New.Count)
-                    Log.Write($"{logNaam}: '{search.Name}' - eerste beurt voor {string.Join(", ", outcome.FirstRunSites)}: " +
+                    Log.Write($"{logNaam}: '{search.Name}' - eerste beurt voor {(search.IsHunt ? "sommige zoekwoorden" : string.Join(", ", outcome.FirstRunSites))}: " +
                               $"{outcome.New.Count - outcome.ToReport.Count} zoekertjes zijn het vertrekpunt, zonder melding");
             }
 
@@ -665,6 +737,11 @@ public class SearchRunner
                 outcome.JustBroken.AddRange(
                     search.RecordRun(werk.Select(p => p.Setting.Site).Concat(verdwenen),
                                      EchteFouten(outcome), outcome.SiteCounts));
+
+                // Achteraan zetten wat nu aan de beurt was; vooraan staat dan wat het langst wacht.
+                foreach (var (site, woorden) in jachtGelukt)
+                    search.HuntTermsDone[site] = (search.HuntTermsDone.GetValueOrDefault(site) ?? new())
+                        .Except(woorden).Concat(woorden).ToList();
 
                 _history.Update(search);
             }
