@@ -256,6 +256,14 @@ public class SiteDefinition
     public bool PlainRequest { get; set; }
 
     /// <summary>
+    /// In welke taal de verkopers hier schrijven: "nl", "fr", "de" of "en". Enkel nodig als het
+    /// adres dat niet verraadt; leeg betekent dat <see cref="Services.RetroPc.Terms"/> het uit
+    /// .fr of .de afleidt, en anders Nederlands neemt. Etsy eindigt op .com, net als
+    /// catawiki.com, maar de titels staan er in het Engels.
+    /// </summary>
+    public string SearchLanguage { get; set; } = "";
+
+    /// <summary>
     /// Waarmee de filters aan elkaar geplakt worden wanneer ze samen in een blok
     /// horen (de plaatshouder {filters} in de zoek-URL). Bij Discogs is dat een
     /// komma, want daar is het blok JSON; bij Catawiki een versleutelde ampersand

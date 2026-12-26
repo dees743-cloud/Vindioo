@@ -53,6 +53,10 @@ public static class RetroPcChecks
 
             Check.Dat(RetroPc.Terms(S("a.fr")).Contains("carte isa") && RetroPc.Terms(S("a.de")).Contains("isa karte") &&
                       RetroPc.Terms(S("a.be")).Contains("isa kaart"), "in de taal van de site: Frans, Duits, Nederlands");
+            var engels = S("a.com");
+            engels.SearchLanguage = "en";
+            Check.Dat(RetroPc.Terms(engels).Contains("isa sound card") && !RetroPc.Terms(engels).Contains("isa kaart") &&
+                      RetroPc.Terms(S("a.com")).Contains("isa kaart"), "Engels als het sitebestand dat zegt, en anders blijft een .com Nederlands");
             Check.Dat(RetroPc.TermsForTurn(S("a.be"), new[] { "486" }).Count == RetroPc.Terms(S("a.be")).Count,
                 "een site die rechtstreeks antwoordt, krijgt ze elke beurt allemaal");
 
@@ -83,6 +87,12 @@ public static class RetroPcChecks
             Check.Dat(jacht.SiteSettings[0].Custom.GetValueOrDefault("rubriek") == "322", "de computerrubriek van een site staat meteen aan");
             Check.Dat(jacht.SiteSettings[0].Enabled && !jacht.SiteSettings[1].Enabled, "een site zonder vrije zoekwoorden doet niet mee");
             Check.Dat(jacht.IsHunt && jacht.IsHourly && jacht.Schedule.NotifyOnNew, "elk uur, met melding");
+
+            jacht.SiteSettings[0].Enabled = false;
+            var bij = RetroPc.AddNewSites(jacht, new[] { metRubriek, enkelFilters, S("d.be") });
+            Check.Dat(bij.SequenceEqual(new[] { "d.be" }) && jacht.For("d.be")!.Enabled, "een site die er later bijkomt, doet vanzelf mee");
+            Check.Dat(!jacht.For("b.be")!.Enabled, "en wat je zelf uitvinkte, blijft uit");
+            Check.Dat(RetroPc.AddNewSites(new SavedSearch { Query = "x" }, new[] { metRubriek }).Count == 0, "een gewone zoekopdracht krijgt er niets bij");
         }
 
         // ---------------------------------------------------------------------------
@@ -112,6 +122,11 @@ public static class RetroPcChecks
             var runner = new SearchRunner(store, history);
 
             var z = RetroPc.CreateSearch(new[] { def });
+
+            // De sites van de vorige controles staan ook in de map; die uitvinken, anders doen ze
+            // sinds AddNewSites vanzelf mee.
+            foreach (var ander in store.Sites.Where(s => s.Name != def.Name))
+                z.SiteSettings.Add(new SiteSetting { Site = ander.Name, Enabled = false });
             z.TitleOnly = true;
             z.Id = history.Add(z);
 

@@ -367,6 +367,11 @@ programma (`HttpFactory.MaakGewoneClient`), op de zoekpagina en op de pagina van
 Gemeten op 26 december 2026, vanuit .NET: met een eigen naam 200 en 96 zoekertjes. Met exact de
 Chrome-kopregels van de app, via `curl`: 403. De brug is voor Vinted dus niet nodig.
 
+### De prijs in Engelse notatie
+
+Etsy schrijft ook op de Nederlandse pagina `1,200.00`. `PriceParser` neemt daarom het laatste
+teken als decimaal wanneer er een komma én een punt staan; eerder las hij daar 1,20.
+
 ### Eigen kopregels per site
 
 `Headers` in het sitebestand zet extra kopregels op het verzoek. De meeste sites
