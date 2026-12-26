@@ -6,7 +6,7 @@ retro-pc's. Alles staat in `Services/RetroPc.cs`; de knop is `HuntButton_Click`.
 
 ## Twee helften
 
-1. **Breed zoeken** (`Terms`). Dertien zoekwoorden, in de taal van de site (`.fr`, `.de`, anders
+1. **Breed zoeken** (`Terms`). Dertien tot vijftien zoekwoorden, in de taal van de site (`.fr`, `.de`, anders
    Nederlands). Ook vage, want wie een doos oude kaarten verkoopt, weet niet wat erin zit.
 2. **Streng oordelen** (`Judge`). Vaste regels op titel en beschrijving, geen AI. De volgorde telt:
    eerst wat het zeker niet is, dan wat het zeker wel is, dan de vage titels.
@@ -26,8 +26,11 @@ site beter uit. De sites via de browser of de brug zijn nog niet op een echte be
 ## Verkeer
 
 Per zoekwoord hoogstens 100 zoekertjes (`PerTerm`). Een site die rechtstreeks antwoordt krijgt
-alle woorden elke beurt; een site via Playwright, de brug of de linkmotor drie per beurt
-(`TermsPerSlowTurn`), wat het langst wacht eerst.
+alle woorden elke beurt. Een site via Playwright, de brug of de linkmotor krijgt elke beurt
+"awe64", "sound blaster" en "3dfx" (`EveryTurn`), en daarnaast twee andere (`TermsPerSlowTurn`), wat
+het langst wacht eerst. Wat die andere woorden vonden, blijft staan tot hun woord opnieuw aan de
+beurt was, hoogstens een dag (`RetroPc.Stays`). Tot 26 december 2026 verdween het na één beurt: na
+drie beurten toonde de lijst van leboncoin enkel nog wat de laatste drie woorden vonden.
 
 ## Koopjes
 
@@ -46,7 +49,16 @@ rechtstreekse sites van de jacht erbij: Voodoo 2 zes prijzen (mediaan € 215), 
 
 **Verkeer.** De prijs van een stuk wordt één keer per week opgezocht, hoogstens vier stukken per
 beurt, en enkel als er een te koop staat. Vraagprijzen blijven negentig dagen meetellen, zodat
-de vergelijking voor zeldzame stukken groeit. Bij minder dan drie andere prijzen: geen oordeel.
+de vergelijking voor zeldzame stukken groeit. Bij minder dan drie andere
+prijzen telt een stuk pas onder 35 % van de laagste (`ShareOfLowest`), en een topstuk zonder enkele
+prijs tot € 50 (`TopMaximum`).
+
+**Als de titel het stuk niet noemt.** Aanleiding: een AWE64 van € 10 op leboncoin die enkel "Carte
+Son Soundblaster" heette. Een site zoekt ook in de beschrijving, dus "awe64" als zoekwoord vindt
+hem; daarna leest `RetroWatch` van zo'n vage titel (`RetroValue.IsVague`) tot € 60 de pagina, vier
+per beurt en elke pagina één keer (tabel `readpages`). Bij Vinted is de titel vaak enkel het merk
+("3DFx") en staat het model in de link; `RetroPc.FullTitle` plakt die woorden erbij. Of een
+zoekertje al bezet is, weet Vindioo niet.
 
 **Waar je ze ziet.** De koopjes staan altijd bovenaan, welke volgorde er ook gekozen is en ook met
 "Enkel nieuwe" aan (`ListingComparer.BargainsFirst`), en de zoekopdracht krijgt een groen bolletje

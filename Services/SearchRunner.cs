@@ -453,10 +453,16 @@ public class SearchRunner
                         continue;
                     }
 
-                    foreach (var l in binnen) alles.TryAdd(l.Key, l);
+                    foreach (var l in binnen)
+                    {
+                        l.Title = RetroPc.FullTitle(l.Title, l.Url);
+                        alles.TryAdd(l.Key, l);
+                    }
 
                     var goed = binnen.Where(l => RetroPc.Judge(l.Title, l.Description) is not null ||
                                                 RetroGames.Recognise(l.Title, l.Description) is not null).ToList();
+
+                    foreach (var l in goed) (l.HuntTerm, l.HuntFoundAt) = (woord, DateTime.Now);
 
                     if (gedaan.Contains(woord))
                         lock (viaGekendWoord) viaGekendWoord.UnionWith(goed.Select(l => l.Key));
@@ -664,6 +670,20 @@ public class SearchRunner
                 {
                     Log.Write($"veldcontrole: de metingen van {site} zijn onleesbaar - {ex.Message}");
                 }
+            }
+
+            // Een trage site krijgt per beurt maar enkele zoekwoorden. Wat de andere woorden eerder
+            // vonden, hoort te blijven staan tot dat woord opnieuw aan de beurt was: anders toonde
+            // de lijst na een uur geen enkele geluidskaart van leboncoin meer, koopje of niet.
+            if (search.IsHunt && bewaard)
+            {
+                var blijft = _history.GetOutcome(search.Id).Where(l =>
+                    werk.FirstOrDefault(p => p.Def.Name == l.Source).Def is { } def &&
+                    RetroPc.Stays(l, def, jachtGelukt.GetValueOrDefault(l.Source) ?? new()) &&
+                    gevonden.TryAdd(l.Key, l)).ToList();
+
+                foreach (var l in blijft) l.IsNew = search.IsUnviewed(EerstGezien(l));
+                if (blijft.Count > 0) delivered?.Invoke(blijft);
             }
 
             // Nu pas filteren. De prijsgrens hoort bij de site die hem opgaf, dus

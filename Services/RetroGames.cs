@@ -31,7 +31,7 @@ public static class RetroGames
         new("Wolfenstein 3D", 1495, R(@"\bwolfenstein ?3-?d\b")),
         new("Jazz Jackrabbit 2", 450, R(@"\bjazz jack ?rabbit ?(2|ii)\b")),
         new("StarCraft Retribution", 300, R(@"\bstarcraft\b.*\bretribution\b")),
-        new("Alone in the Dark", 180, R(@"\balone in the dark\b(?!:? ?(3|4|iii|iv|the new)\b)")),
+        new("Alone in the Dark", 180, R(@"\balone in the dark\b(?!:? ?(3|4|iii|iv|the new)\b)(?!.*\btrilog)")),
         new("Leisure Suit Larry 2", 150, R(@"\bsuit larry ?(2|ii)\b")),
         new("Ultima Underworld", 150, R(@"\bultima underworld\b")),
         new("D/Generation", 135, R(@"\bd[/ ]generation\b")),

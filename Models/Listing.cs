@@ -375,6 +375,10 @@ public class Listing : ObservableObject
 
     private string _bargainText = "";
 
+    /// <summary>Bij een jacht: via welk zoekwoord dit binnenkwam, en wanneer. Zie <c>SearchRunner</c>.</summary>
+    public string HuntTerm { get; set; } = "";
+    public DateTime? HuntFoundAt { get; set; }
+
     /// <summary>Staat er een koopjeslabel op de kaart?</summary>
     public bool IsBargain => _bargainText.Length > 0;
 

@@ -26,15 +26,15 @@ public static class RetroValue
     {
         new("3dfx Voodoo 5", "voodoo 5 5500", R(@"\bvoodoo ?5\b"), Top: true),
         new("3dfx Voodoo 4", "voodoo 4 4500", R(@"\bvoodoo ?4\b"), Top: true),
-        new("Sound Blaster AWE64 Gold", "awe64 gold", R(@"\bawe ?-?64 ?gold\b"), Top: true),
+        new("Sound Blaster AWE64 Gold", "awe64 gold", R(@"\bawe[ -]?64\b.*\bgold\b|\bgold\b.*\bawe[ -]?64\b|\bawe[ -]?64gold\b|\bct-?4390\b"), Top: true),
         new("3dfx Voodoo 2", "3dfx voodoo 2", R(@"\bvoodoo ?(2|ii)\b(?![.,]\d)|\bmonster 3d ?(2|ii)\b"), Top: true),
         new("3dfx Voodoo 3", "3dfx voodoo 3", R(@"\bvoodoo ?3\b"), Top: true),
         new("3dfx Voodoo 1", "3dfx voodoo", R(@"\bvoodoo ?(1|graphics)\b(?![.,]\d)|\bmonster 3d\b(?! ?(2|ii)\b)"), Top: true),
         new("3dfx Voodoo Banshee", "voodoo banshee", R(@"\b(voodoo|3dfx)\b.*\bbanshee\b"), Top: true),
         new("3dfx Voodoo Rush", "voodoo rush", R(@"\bvoodoo rush\b"), Top: true),
         new("Gravis Ultrasound", "gravis ultrasound", R(@"\bgravis ultra ?sound\b"), Top: true),
-        new("Sound Blaster AWE64", "sound blaster awe64", R(@"\bawe ?-?64\b(?! ?gold)")),
-        new("Sound Blaster AWE32", "sound blaster awe32", R(@"\bawe ?-?32\b")),
+        new("Sound Blaster AWE64", "awe64", R(@"\bawe[ -]?64\b(?!.*\bgold\b)|\bct-?(4380|4500|4520)\b")),
+        new("Sound Blaster AWE32", "awe32", R(@"\bawe[ -]?32\b|\bct-?(2760|39[089]0)\b")),
         new("Sound Blaster 1.x of 2.0", "sound blaster 2.0", R(@"\bsound ?blaster ?(1\.[05]|2\.0)\b|\bct-?13[25]0b?\b")),
         new("Sound Blaster Pro", "sound blaster pro isa", R(@"\bsound ?blaster ?pro\b(?!.*\b(gaming|extern\w*|usb|sb\d{4}|ae-?\d|h\d)\b)")),
         new("Sound Blaster 16", "sound blaster 16 isa", R(@"\bsound ?blaster ?-?16\b(?!.*\bpci\b)")),
@@ -54,7 +54,7 @@ public static class RetroValue
     private static readonly Regex Part = R(
         @"l[uü]fter\w*|\w*halterung|\bkoeler|\bcooler\b|bridge|\w*blende\w*|upgrade|handleiding|gebruiksaanwijzing|handb[uü]\w+|" +
         @"anleitung|guide|manual|\bdrivers?\b|treiber\w*|software|dis[kq]ett\w*|original-?cd|\bcd\b|\b(lege|empty) (doos|box)\b|" +
-        @"poster|sticker|laptop (moederbord|motherboard|mainboard)|t-?shirt|\bkein\b|\bklo+n\b|\bclone\b|replica");
+        @"poster|sticker|simm\w*|wavetable memory|\b(cavo|c[aâ]ble|kabel|cabo|nappe)\b.*\b(voodoo|3dfx|awe|blaster)|\bgeforce.*\bvoodoo|laptop (moederbord|motherboard|mainboard)|t-?shirt|\bkein\b|\bklo+n\b|\bclone\b|replica");
 
     private static readonly Regex Broken = R(
         @"\b(defect|defekt|kapot|stuk|onderdelen|for parts|ersatzteil\w*|bastler|pour pi[eè]ces|hs)\b|werkt niet|funktioniert nicht|niet werkend");
@@ -83,6 +83,31 @@ public static class RetroValue
         if (Part.IsMatch(kop)) return null;
 
         return Products.FirstOrDefault(p => p.Pattern.IsMatch(title));
+    }
+
+    /// <summary>Een titel die zegt dat het een kaart is, maar niet welke.</summary>
+    private static readonly Regex SomeCard = R(
+        @"sound ?(blaster|card|kart)\w*|\w*geluidskaart\w*|\bcartes? (son|audio|vid[eé]o|graphique)|\w*(video|grafi\w*) ?(kaart|karte|card)\w*|\b(3dfx|voodoo|creative)\b");
+
+    /// <summary>
+    /// Zegt de titel wel "geluidskaart" maar niet welke, dan is de beschrijving het lezen waard.
+    /// Op 26 december 2026 stond een AWE64 van € 10 te koop als "Carte Son Soundblaster".
+    /// </summary>
+    public static bool IsVague(string title) =>
+        SomeCard.IsMatch(title) && !Wanted.IsMatch(title) && !Broken.IsMatch(title) && !Part.IsMatch(title) &&
+        !Products.Any(p => p.Pattern.IsMatch(title));
+
+    /// <summary>
+    /// Welk stuk er volgens de beschrijving te koop staat. Noemt ze er drie of meer, dan is het een
+    /// opsomming van zoekwoorden of een lijstje van wat past, en zegt ze niets.
+    /// </summary>
+    public static RetroProduct? RecogniseDescription(string description)
+    {
+        var tekst = Regex.Replace(description, @"\s+", " ");
+        if (Wanted.IsMatch(tekst) || Broken.IsMatch(tekst)) return null;
+
+        var stukken = Products.Where(p => p.Pattern.IsMatch(tekst)).ToList();
+        return stukken.Count is 1 or 2 ? stukken[0] : null;
     }
 
     /// <summary>Is dit het stuk en niets meer, zodat de prijs ervan meetelt?</summary>
@@ -115,7 +140,7 @@ public static class RetroValue
 
     private static readonly Regex NotWhole = R(
         @"onderdelen|\bparts\b|teile\b|spellen|spelletjes|games|kabels|schermen|monitor\w*|toetsenbord\w*|muizen|tassen|opladers|laders|adapters|" +
-        @"kaarten|geheugen|\bram\b|voeding\w*|boeken|software|programma\w*|kasten");
+        @"kaarten|geheugen|\b(ivm|allerlei|accessoires|toebehoren|((for|voor|pour) (de )?(pc'?s|computers)))\b|\bram\b|voeding\w*|boeken|software|programma\w*|kasten");
 
     /// <summary>Gaat dit over meer dan één computer in één koop?</summary>
     public static bool IsComputerSet(string title) =>

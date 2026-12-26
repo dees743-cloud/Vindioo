@@ -116,6 +116,11 @@ public class HistoryStore
                 note    TEXT NOT NULL,
                 foundAt TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS readpages (
+                key     TEXT PRIMARY KEY,
+                product TEXT NOT NULL
+            );
             """;
 
         // Een oudere databank heeft nog een tabel "hidden": de zoekertjes die met het oogje
@@ -157,6 +162,10 @@ public class HistoryStore
         // de kaart toonde het bedrag van de dag dat je de favoriet bewaarde, en dat werd nooit
         // bijgewerkt - ook niet nadat de prijswacht je net een bericht had gestuurd.
         AddColumn(connection, "favorites", "currentPrice", "REAL");
+
+        // Bij een jacht: via welk zoekwoord een zoekertje binnenkwam, en wanneer.
+        AddColumn(connection, "outcome", "huntTerm", "TEXT NOT NULL DEFAULT ''");
+        AddColumn(connection, "outcome", "huntAt", "TEXT");
 
         // Wanneer je de zoekopdracht laatst opende; zie SavedSearch.LastViewed.
         return AddColumn(connection, "searches", "lastViewed", "TEXT");
@@ -499,6 +508,7 @@ public class HistoryStore
 
             Voer($"UPDATE OR REPLACE seen SET key = {nieuweSleutel} WHERE {hoortErbij}");
             Voer($"UPDATE OR REPLACE bargains SET key = {nieuweSleutel} WHERE {hoortErbij}");
+            Voer($"UPDATE OR REPLACE readpages SET key = {nieuweSleutel} WHERE {hoortErbij}");
             Voer($"UPDATE OR REPLACE favorites SET key = {nieuweSleutel}, source = $nieuwNaam WHERE {hoortErbij}");
             Voer("UPDATE outcome SET source = $nieuwNaam WHERE source = $oudNaam");
 
@@ -759,9 +769,9 @@ public class HistoryStore
         command.CommandText = """
             INSERT INTO outcome
                 (searchId, position, source, externalId, title, price, priceLabel,
-                 location, url, image, largeImage, isNew)
+                 location, url, image, largeImage, isNew, huntTerm, huntAt)
             VALUES ($id, $pos, $source, $ext, $title, $price, $label,
-                    $loc, $url, $img, $large, $new)
+                    $loc, $url, $img, $large, $new, $term, $at)
             """;
 
         // Zonder vast type: dan bindt elke waarde zoals ze is, net als AddWithValue per rij
@@ -780,6 +790,8 @@ public class HistoryStore
         var img = Veld("$img");
         var large = Veld("$large");
         var nieuw = Veld("$new");
+        var woord = Veld("$term");
+        var wanneer = Veld("$at");
 
         for (var i = 0; i < listings.Count; i++)
         {
@@ -796,6 +808,8 @@ public class HistoryStore
             img.Value = l.ImageUrls.Count > 0 ? l.ImageUrls[0] : "";
             large.Value = l.LargeImageUrl;
             nieuw.Value = l.IsNew ? 1 : 0;
+            woord.Value = l.HuntTerm;
+            wanneer.Value = (object?)l.HuntFoundAt?.ToString("o") ?? DBNull.Value;
 
             command.ExecuteNonQuery();
         }
@@ -813,7 +827,7 @@ public class HistoryStore
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT source, externalId, title, price, priceLabel, location, url,
-                   image, largeImage, isNew
+                   image, largeImage, isNew, huntTerm, huntAt
             FROM outcome WHERE searchId = $id ORDER BY position
             """;
         command.Parameters.AddWithValue("$id", searchId);
@@ -831,7 +845,10 @@ public class HistoryStore
                 Location = reader.GetString(5),
                 Url = reader.GetString(6),
                 LargeImageUrl = reader.GetString(8),
-                IsNew = reader.GetInt32(9) == 1
+                IsNew = reader.GetInt32(9) == 1,
+                HuntTerm = reader.GetString(10),
+                HuntFoundAt = reader.IsDBNull(11) ? null
+                    : DateTime.Parse(reader.GetString(11), null, System.Globalization.DateTimeStyles.RoundtripKind)
             };
 
             var foto = reader.GetString(7);
@@ -1233,6 +1250,34 @@ public class HistoryStore
         command.Parameters.AddWithValue("$key", key);
         command.Parameters.AddWithValue("$note", note);
         command.Parameters.AddWithValue("$at", DateTime.Now.ToString("o"));
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// Van welke zoekertjes met een vage titel de pagina al gelezen is, en welk stuk daar volgens
+    /// de beschrijving te koop staat (leeg als het er geen is). Zie <see cref="RetroWatch"/>.
+    /// </summary>
+    public Dictionary<string, string> GetReadPages()
+    {
+        var uit = new Dictionary<string, string>();
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT key, product FROM readpages";
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read()) uit[reader.GetString(0)] = reader.GetString(1);
+
+        return uit;
+    }
+
+    public void AddReadPage(string key, string product)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "INSERT OR REPLACE INTO readpages (key, product) VALUES ($key, $product)";
+        command.Parameters.AddWithValue("$key", key);
+        command.Parameters.AddWithValue("$product", product);
         command.ExecuteNonQuery();
     }
 

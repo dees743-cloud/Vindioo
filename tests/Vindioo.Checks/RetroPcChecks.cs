@@ -65,10 +65,12 @@ public static class RetroPcChecks
                 gedaan = gedaan.Except(nu).Concat(nu).ToList();
                 beurten++;
             }
-            var verwacht = (int)Math.Ceiling(RetroPc.Terms(traag).Count / (double)RetroPc.TermsPerSlowTurn);
-            Check.Dat(beurten == verwacht, $"een trage site {RetroPc.TermsPerSlowTurn} per beurt, en na {beurten} beurten alles gehad");
-            Check.Dat(RetroPc.TermsForTurn(traag, gedaan).SequenceEqual(gedaan.Take(RetroPc.TermsPerSlowTurn)),
-                "daarna opnieuw, wat het langst wacht eerst");
+            var vast = RetroPc.EveryTurn;
+            var verwacht = (int)Math.Ceiling((RetroPc.Terms(traag).Count - vast.Count) / (double)RetroPc.TermsPerSlowTurn);
+            Check.Dat(beurten == verwacht, $"een trage site {RetroPc.TermsPerSlowTurn} per beurt naast de vaste, en na {beurten} beurten alles gehad");
+            Check.Dat(RetroPc.TermsForTurn(traag, gedaan).SequenceEqual(vast.Concat(gedaan.Except(vast).Take(RetroPc.TermsPerSlowTurn))),
+                "daarna opnieuw, wat het langst wacht eerst, en awe64, sound blaster en 3dfx elke beurt");
+            Check.Dat(RetroPc.KeepFor > TimeSpan.FromHours(beurten * 2), "wat gevonden is, blijft langer staan dan een hele ronde duurt");
 
             var metRubriek = S("b.be");
             metRubriek.CustomFilters.Add(new CustomFilter
@@ -156,8 +158,60 @@ public static class RetroPcChecks
                 "de jacht en wat al gezocht werd, overleven een herstart");
         }
 
+        await TrageSiteAsync();
         Stukken();
         await KoopjesAsync();
+    }
+
+    private static async Task TrageSiteAsync()
+    {
+        // ---------------------------------------------------------------------------
+        Check.Groep("Retro-pc: een trage site, waar een beurt maar enkele zoekwoorden krijgt");
+
+        using var site = new Proefsite();
+        var paginas = 0;
+        var kaart = "Carte Son Soundblaster";
+        site.Antwoord = adres =>
+        {
+            if (adres.Contains("/x/"))
+            {
+                Interlocked.Increment(ref paginas);
+                return "<html><body><div class='uitleg'>Carte son AWE64 Gold, elle fonctionne.</div>" + new string('x', 70_000) + "</body></html>";
+            }
+
+            var woord = Regex.Match(adres, @"q=([^&]*)").Groups[1].Value.Replace('+', ' ');
+            var titel = woord == "awe64" ? kaart : woord == "486" ? "486dx2 moederbord" : "";
+            return "<html><body>" + (titel == "" ? "" : $"<div class='item'><a class='t' href='/x/{titel.Length}'>{titel}</a><span class='p'>€ 10</span></div>") +
+                   "<footer>" + new string('x', 70_000) + "</footer></body></html>";
+        };
+
+        var def = site.Site("TrageSite");
+        def.DetailDescriptionSelector = ".uitleg";
+        def.Engine = SiteEngine.Generic;
+        var store = new SiteStore();
+        store.Load();
+        store.Add(def);
+        var history = new HistoryStore();
+        var z = RetroPc.CreateSearch(new[] { def });
+        z.Id = history.Add(z);
+
+        var beurt = await new SearchRunner(store, history).RunAsync(z);
+        history.SaveOutcome(z.Id, beurt.All);
+        var bewaard = history.GetOutcome(z.Id);
+        var geluid = bewaard.Single(l => l.Title == kaart);
+        var bord = bewaard.Single(l => l.Title == "486dx2 moederbord");
+        Check.Dat(geluid.HuntTerm == "awe64" && bord.HuntTerm == "486", "bij elk zoekertje blijft bewaard welk zoekwoord het vond");
+
+        var traag = new SiteDefinition { Name = "TrageSite", BaseUrl = def.BaseUrl, UseBridge = true };
+        Check.Dat(RetroPc.Stays(bord, traag, new[] { "awe64" }) && !RetroPc.Stays(bord, traag, new[] { "486" }) && !RetroPc.Stays(bord, def, new[] { "awe64" }),
+            "het blijft staan tot dat zoekwoord opnieuw aan de beurt was, en enkel op een trage site");
+        bord.HuntFoundAt = DateTime.Now - RetroPc.KeepFor;
+        Check.Dat(!RetroPc.Stays(bord, traag, new[] { "awe64" }), "en niet langer dan een dag");
+
+        await RetroWatch.CheckAsync(z, beurt, history, new[] { def }, false);
+        Check.Dat(beurt.All.Single(l => l.Title == kaart).BargainText.StartsWith("Sound Blaster AWE64 Gold"),
+            $"een vage titel van € 10 wordt een koopje dankzij de beschrijving ({beurt.All.Single(l => l.Title == kaart).BargainText})");
+        Check.Dat(paginas == 1 && history.GetReadPages().Count(p => p.Key.StartsWith("TrageSite")) == 1, $"met één pagina, en maar één keer ({paginas})");
     }
     private static void Stukken()
     {
@@ -184,15 +238,47 @@ public static class RetroPcChecks
             ("Creative Sound Blaster Pro, kein AWE 32 AWE 64 oder 16", null, false),
             ("User's guide Creative Sound Blaster AWE32", null, false),
             ("Sound Blaster Pro-Gaming H5 Tournament Edition", null, false),
-            ("Soundblaster 16 pci", null, false)
+            ("Soundblaster 16 pci", null, false),
+            ("PS2 RAM SIMMconn Wavetable Memory AWE32 AWE64 bis 32MB #GETESTET", null, false),
+            ("Asus cavo sli interno 34 pin per 3dfx voodoo 2 custom ricambio", null, false),
+            ("3dfx Voodoo 2 12MB, kabel erbij", "3dfx Voodoo 2", true),
+            ("Geforce2 gts voodoo5 retro", null, false),
+            ("AWE 64 Gold - Soundkarte - Soundblaster ISA", "Sound Blaster AWE64 Gold", true),
+            ("Creative Labs CT4500 ISA geluidskaart", "Sound Blaster AWE64", true),
+            ("Carte son Creative CT2760 ISA", "Sound Blaster AWE32", true)
         };
 
         var fout = gevallen.Where(g => RetroValue.Recognise(g.Titel)?.Name != g.Stuk ||
             (RetroValue.Recognise(g.Titel) is { } p && RetroValue.IsComparable(p, g.Titel)) != g.Vergelijkbaar).ToList();
         Check.Dat(fout.Count == 0, $"{gevallen.Length} echte titels juist gelezen ({string.Join(" / ", fout.Select(f => f.Titel))})");
 
+        Check.Dat(RetroValue.IsVague("Carte Son Soundblaster") && RetroValue.IsVague("Creative geluidskaart") &&
+                  !RetroValue.IsVague("Sound Blaster AWE64 Value") && !RetroValue.IsVague("Moederbord Asus"),
+            "een titel die niet zegt welke kaart het is, wordt herkend");
+        Check.Dat(RetroValue.RecogniseDescription("Carte Creative\nAWE64 Gold, fonctionne.")?.Name == "Sound Blaster AWE64 Gold" &&
+                  RetroValue.RecogniseDescription("sound blaster 16, awe32, awe64, voodoo 2") is null &&
+                  RetroValue.RecogniseDescription("Vieille carte son") is null,
+            "de beschrijving zegt het dan, en een rij zoekwoorden telt niet");
+
+        // Echte links van Vinted.
+        Check.Dat(RetroPc.FullTitle("3DFx", "https://www.vinted.be/items/11221063396-3dfx-voodoo-3000-agp?referrer=catalog") == "3DFx voodoo 3000 agp" &&
+                  RetroPc.FullTitle("Creative", "https://www.vinted.be/items/11315932168-soundblaster-awe64?referrer=catalog") == "Creative soundblaster awe64" &&
+                  RetroPc.FullTitle("Windows 98", "https://www.vinted.be/items/6933054765-windows-98") == "Windows 98" &&
+                  RetroPc.FullTitle("Sound Blaster", "https://x.de/s-anzeige/abc/3605815796-225-4119") == "Sound Blaster" &&
+                  RetroPc.FullTitle("Oude kaart met doos", "https://x.be/v/m123456-iets-heel-anders-dus") == "Oude kaart met doos",
+            "een titel van één of twee woorden krijgt de woorden uit de link erbij");
+
+        var awe = RetroValue.Products.Single(p => p.Name == "Sound Blaster AWE64");
+        var voodoo = RetroValue.Products.Single(p => p.Name == "3dfx Voodoo 5");
+        MarketPrice[] twee = { new("a", 90, DateTime.Now), new("b", 100, DateTime.Now) };
+        Check.Dat(RetroWatch.Reason(awe, 10, twee, "c") == "elders vanaf € 90" && RetroWatch.Reason(awe, 45, twee, "c") is null &&
+                  RetroWatch.Reason(awe, 10, null, "c") is null, "met maar twee andere prijzen telt een AWE64 van € 10, en een van € 45 niet");
+        Check.Dat(RetroWatch.Reason(voodoo, 40, null, "c") is not null && RetroWatch.Reason(voodoo, 400, null, "c") is null,
+            "een topstuk zonder één vergelijking telt enkel als het bijna niets kost");
+
         Check.Dat(RetroValue.IsComputerSet("3 oude laptops") && RetroValue.IsComputerSet("lot computers.") && !RetroValue.IsComputerSet("small lot post day / services / planes / computers") &&
                   !RetroValue.IsComputerSet("Partij computer kabels") && !RetroValue.IsComputerSet("lot computer onderdelen") &&
+                  !RetroValue.IsComputerSet("Viquel lot de 2 fassions brand for computers") && !RetroValue.IsComputerSet("lot allerlei Ivm computers") &&
                   !RetroValue.IsComputerSet("Oude computer"), "een set computers, en geen kabels, onderdelen of één toestel");
 
         // Ook echte titels, van 2dehands, Marktplaats en kleinanzeigen.
@@ -206,6 +292,7 @@ public static class RetroPcChecks
             ("Gabriel Knight 2: The Beast Within Big Box PC CD-Rom Game", null),
             ("Diablo II Big Box pc", null),
             ("Diablo pc cd-rom", null),
+            ("Alone in the Dark : La Trilogie 1+2+3 sans le 1 (Big Box PC CD-ROM 1995)", null),
             ("Lege doos Diablo big box", null),
             ("Magic Carpet Big Box PC Game Classics", null),
             ("Opvouwbare AUER palletbox bigbox met 4 inwerpluiken + deksel", null)

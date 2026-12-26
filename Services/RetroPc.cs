@@ -25,14 +25,25 @@ public static class RetroPc
     public const int PerTerm = 100;
 
     /// <summary>
-    /// Zoveel zoekwoorden krijgt een site die via een browser of de brug gaat per beurt; de
-    /// volgende beurt zijn de volgende aan de beurt. Daar kost een zoekwoord 2 tot 14 seconden,
-    /// en alles elk uur zou te veel verkeer zijn vanuit je eigen browser.
+    /// Zoveel zoekwoorden krijgt een site die via een browser of de brug gaat per beurt, naast de
+    /// vaste uit <see cref="EveryTurn"/>; de volgende beurt zijn de volgende aan de beurt. Daar
+    /// kost een zoekwoord 2 tot 14 seconden, en alles elk uur zou te veel verkeer zijn vanuit je
+    /// eigen browser.
     /// </summary>
-    public const int TermsPerSlowTurn = 3;
+    public const int TermsPerSlowTurn = 2;
+
+    /// <summary>
+    /// Deze zoekt ook een trage site elke beurt: daar zitten de stukken die het snelst weg zijn.
+    /// Een AWE64 van € 10 was binnen de drie dagen bezet. "awe64" staat er apart bij omdat een site
+    /// ook in de beschrijving zoekt: dat zoekertje heette enkel "Carte Son Soundblaster".
+    /// </summary>
+    public static readonly IReadOnlyList<string> EveryTurn = new[] { "awe64", "sound blaster", "3dfx" };
+
+    /// <summary>Zo lang blijft staan wat een trage site met een ander zoekwoord vond: ruim een hele ronde.</summary>
+    public static readonly TimeSpan KeepFor = TimeSpan.FromHours(24);
 
     private static readonly string[] Everywhere =
-        { "sound blaster", "3dfx", "486", "pentium", "ms-dos", "windows 98", RetroGames.SearchTerm };
+        { "awe64", "sound blaster", "3dfx", "486", "pentium", "ms-dos", "windows 98", RetroGames.SearchTerm };
 
     private static readonly string[] Dutch =
         { "isa kaart", "agp", "retro pc", "oude computer", "vintage computer", "partij computers", "lot computers" };
@@ -55,7 +66,7 @@ public static class RetroPc
 
     /// <summary>
     /// De zoekwoorden van deze beurt. Een site die rechtstreeks antwoordt, krijgt ze allemaal;
-    /// een trage site de paar die het langst geleden aan de beurt waren.
+    /// een trage site de vaste, en de paar die het langst geleden aan de beurt waren.
     /// </summary>
     /// <param name="done">Wat al gelukt is, met het langst geledene vooraan.</param>
     public static IReadOnlyList<string> TermsForTurn(SiteDefinition site, IReadOnlyList<string> done)
@@ -65,8 +76,17 @@ public static class RetroPc
 
         // IndexOf geeft -1 voor een woord dat nog nooit aan de beurt was: dat komt dus eerst.
         var volgorde = done.ToList();
-        return alles.OrderBy(t => volgorde.IndexOf(t)).Take(TermsPerSlowTurn).ToList();
+        return EveryTurn.Concat(alles.Except(EveryTurn).OrderBy(t => volgorde.IndexOf(t)).Take(TermsPerSlowTurn)).ToList();
     }
+
+    /// <summary>
+    /// Blijft dit zoekertje van een vorige beurt staan? Enkel op een trage site, en enkel als zijn
+    /// zoekwoord nu niet aan de beurt was: anders is het er gewoon niet meer.
+    /// </summary>
+    /// <param name="doneNow">De zoekwoorden die deze beurt lukten op die site.</param>
+    public static bool Stays(Listing listing, SiteDefinition site, IReadOnlyCollection<string> doneNow) =>
+        Rotates(site) && Terms(site).Contains(listing.HuntTerm) && !doneNow.Contains(listing.HuntTerm) &&
+        DateTime.Now - listing.HuntFoundAt < KeepFor;
 
     /// <summary>Krijgt deze site maar een paar zoekwoorden per beurt?</summary>
     public static bool Rotates(SiteDefinition site) =>
@@ -103,6 +123,29 @@ public static class RetroPc
         }
 
         return new();
+    }
+
+    // ---------- de titel ----------
+
+    private static readonly Regex Words = R(@"[\p{L}\p{N}]+");
+
+    /// <summary>
+    /// Een titel van hoogstens twee woorden aangevuld met de woorden uit de link. Bij Vinted is de
+    /// titel vaak enkel het merk ("3DFx"), terwijl de link het hele verhaal vertelt
+    /// ("/items/11221063396-3dfx-voodoo-3000-agp"). Zo'n kaart kon nooit als koopje herkend worden.
+    /// </summary>
+    public static string FullTitle(string title, string url)
+    {
+        var inTitel = Words.Matches(title).Select(m => m.Value).ToList();
+        if (inTitel.Count > 2 || !Uri.TryCreate(url, UriKind.Absolute, out var adres)) return title;
+
+        // Het laatste stuk van het pad, zonder het nummer van het zoekertje ervoor.
+        var stuk = Regex.Replace(Uri.UnescapeDataString(adres.Segments[^1].Trim('/')), @"^[a-z]?\d{5,}-", "");
+        var inLink = Words.Matches(stuk).Select(m => m.Value).ToList();
+        if (inLink.Count <= inTitel.Count || inLink.Count(w => w.Any(char.IsLetter)) < 2) return title;
+
+        var rest = inLink.Where(w => !inTitel.Contains(w, StringComparer.OrdinalIgnoreCase));
+        return $"{title.Trim()} {string.Join(" ", rest)}".Trim();
     }
 
     // ---------- het oordeel ----------
