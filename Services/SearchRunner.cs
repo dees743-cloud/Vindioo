@@ -56,6 +56,17 @@ public class SearchOutcome
     /// </summary>
     public string? NotRunReason { get; set; }
 
+    /// <summary>
+    /// De sites die wel zoekertjes gaven, maar waar plots een prijs, titel, foto of link aan
+    /// ontbreekt, met de waarschuwing erbij (<see cref="FieldCheck"/>).
+    ///
+    /// Los van <see cref="SiteErrors"/>, en met opzet: de site is niet mislukt, haar resultaten
+    /// zijn er. Als fout zou ze ook meetellen voor <see cref="SiteRepair"/>, en dat kost geld.
+    /// </summary>
+    public Dictionary<string, string> FieldWarnings { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>De sites uit <see cref="FieldWarnings"/> waarover nu een melding hoort te komen.</summary>
+    public List<string> FieldsToReport { get; } = new();
 }
 
 /// <summary>
@@ -381,6 +392,26 @@ public class SearchRunner
                 .Where(p => outcome.Bridge == BridgeStatus.Ready || !p.Def.UseBridge)
                 .ToList();
 
+            // De veldcontrole: hebben de zoekertjes van deze site nog een prijs, titel, foto en
+            // link? Enkel op wat er toch al binnen is, dus zonder een verzoek extra.
+            void ControleerVelden(SiteDefinition def, ISearchSource bron, List<Listing> resultaten)
+            {
+                // De samengevoegde versie, want die staat op het scherm: bij Catawiki komt de
+                // prijs soms pas met een latere levering van dezelfde pagina mee (MergeFrom).
+                List<Listing> samen;
+                lock (gevonden)
+                    samen = resultaten.Select(l => gevonden.GetValueOrDefault(l.Key, l)).ToList();
+
+                // Een kaart die eerst nog geen titel had en later wel, is niet weggevallen.
+                var metTitel = samen.Select(l => l.ExternalId).ToHashSet();
+                var zonderTitel = (bron as IUntitledReporter)?.UntitledIds.Count(id => !metTitel.Contains(id)) ?? 0;
+
+                var meting = FieldCheck.Record(_history, def, samen, zonderTitel);
+                if (meting is null || meting.Warning.Length == 0) return;
+
+                lock (outcome) outcome.FieldWarnings[def.Name] = meting.Warning;
+            }
+
             await RunInLanesAsync(uitTeVoeren, p => p.Def, async p =>
             {
                 var (setting, def) = p;
@@ -459,6 +490,10 @@ public class SearchRunner
 
                     Lever(resultaten);
 
+                    // Niet bij bladeren: dat is een ander soort lijst (de nieuwste kavels, of
+                    // hele veilingen), en die zou het normaal van het zoeken verschuiven.
+                    if (bladeren is null) ControleerVelden(def, bron, resultaten);
+
                     Log.Write($"{logNaam}: {setting.Site} gaf {resultaten.Count} resultaten " +
                               $"in {(DateTime.Now - start).TotalSeconds:F1}s");
 
@@ -525,6 +560,20 @@ public class SearchRunner
                     siteKlaar?.Invoke(new SiteKlaar(setting.Site, 0, DateTime.Now - start, melding));
                 }
             });
+
+            // Waarover er een melding hoort te komen: twee verdachte metingen op rij, en nog
+            // niets verstuurd. Versturen doet de planner; zelf zoeken stuurt nooit iets.
+            foreach (var site in outcome.FieldWarnings.Keys)
+            {
+                try
+                {
+                    if (FieldCheck.ShouldReport(_history.GetFieldMeasurements(site))) outcome.FieldsToReport.Add(site);
+                }
+                catch (Exception ex)
+                {
+                    Log.Write($"veldcontrole: de metingen van {site} zijn onleesbaar - {ex.Message}");
+                }
+            }
 
             // Nu pas filteren. De prijsgrens hoort bij de site die hem opgaf, dus
             // die wordt per zoekertje opgezocht; de verfijning met woorden geldt

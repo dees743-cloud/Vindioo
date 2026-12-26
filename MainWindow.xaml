@@ -957,13 +957,14 @@
 
                                         <!-- Mislukte deze site bij de laatste zoekopdracht, dan
                                              staat dat hier, bij de site zelf, met de melding als
-                                             tooltip. Zie SiteTab.ErrorText. -->
+                                             tooltip. Ook als er plots prijzen of foto's
+                                             ontbreken. Zie SiteTab.WarningText. -->
                                         <ui:SymbolIcon Symbol="Warning24" Filled="True" FontSize="14"
                                                        Margin="6,0,0,0" VerticalAlignment="Center"
                                                        Foreground="{StaticResource WarningBrush}"
-                                                       ToolTip="{Binding ErrorText}"
+                                                       ToolTip="{Binding WarningText}"
                                                        ToolTipService.InitialShowDelay="200"
-                                                       Visibility="{Binding HasError,
+                                                       Visibility="{Binding HasWarning,
                                                                    Converter={StaticResource BoolToVisibility}}" />
                                     </StackPanel>
                                 </Border>

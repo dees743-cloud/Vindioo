@@ -90,6 +90,20 @@ public class HistoryStore
                 query TEXT PRIMARY KEY,
                 ranAt TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS fieldchecks (
+                id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                site       TEXT NOT NULL COLLATE NOCASE,
+                measuredAt TEXT NOT NULL,
+                count      INTEGER NOT NULL,
+                untitled   INTEGER NOT NULL,
+                priced     INTEGER NOT NULL,
+                withPhoto  INTEGER NOT NULL,
+                withLink   INTEGER NOT NULL,
+                suspect    TEXT NOT NULL DEFAULT '',
+                warning    TEXT NOT NULL DEFAULT '',
+                reported   INTEGER NOT NULL DEFAULT 0
+            );
             """;
 
         // Een oudere databank heeft nog een tabel "hidden": de zoekertjes die met het oogje
@@ -1016,6 +1030,129 @@ public class HistoryStore
         using var command = connection.CreateCommand();
         command.CommandText = "DELETE FROM favorites WHERE key = $key";
         command.Parameters.AddWithValue("$key", key);
+        command.ExecuteNonQuery();
+    }
+
+    // ---------- veldcontrole ----------
+
+    /// <summary>De bewaarde metingen van één site, de nieuwste eerst. Zie <see cref="FieldCheck"/>.</summary>
+    public List<FieldMeasurement> GetFieldMeasurements(string site)
+    {
+        var list = new List<FieldMeasurement>();
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT id, site, measuredAt, count, untitled, priced, withPhoto, withLink, suspect, warning, reported
+            FROM fieldchecks WHERE site = $site ORDER BY id DESC
+            """;
+        command.Parameters.AddWithValue("$site", site);
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            list.Add(new FieldMeasurement
+            {
+                Id = reader.GetInt64(0),
+                Site = reader.GetString(1),
+                MeasuredAt = DateTime.Parse(reader.GetString(2), CultureInfo.InvariantCulture),
+                Count = reader.GetInt32(3),
+                Untitled = reader.GetInt32(4),
+                Priced = reader.GetInt32(5),
+                WithPhoto = reader.GetInt32(6),
+                WithLink = reader.GetInt32(7),
+                Suspect = reader.GetString(8)
+                    .Split('|', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(naam => Enum.TryParse<ListingField>(naam, out var veld) ? veld : (ListingField?)null)
+                    .OfType<ListingField>()
+                    .ToList(),
+                Warning = reader.GetString(9),
+                Reported = reader.GetInt32(10) != 0
+            });
+        }
+
+        return list;
+    }
+
+    /// <summary>
+    /// Bewaart een meting en ruimt de oudste van die site op, zodat er hoogstens
+    /// <paramref name="keep"/> overblijven. Blijft een site lang stuk, dan zouden de verdachte
+    /// metingen de laatste goede verdringen, en daarmee het normaal. Daarom blijven ook de
+    /// jongste <paramref name="keep"/> goede staan.
+    /// </summary>
+    public void AddFieldMeasurement(FieldMeasurement m, int keep)
+    {
+        using var connection = Open();
+        using var transaction = connection.BeginTransaction();
+
+        using (var insert = connection.CreateCommand())
+        {
+            insert.Transaction = transaction;
+            insert.CommandText = """
+                INSERT INTO fieldchecks
+                    (site, measuredAt, count, untitled, priced, withPhoto, withLink, suspect, warning, reported)
+                VALUES ($site, $at, $count, $untitled, $priced, $photo, $link, $suspect, $warning, $reported);
+                SELECT last_insert_rowid();
+                """;
+            insert.Parameters.AddWithValue("$site", m.Site);
+            insert.Parameters.AddWithValue("$at", m.MeasuredAt.ToString("o"));
+            insert.Parameters.AddWithValue("$count", m.Count);
+            insert.Parameters.AddWithValue("$untitled", m.Untitled);
+            insert.Parameters.AddWithValue("$priced", m.Priced);
+            insert.Parameters.AddWithValue("$photo", m.WithPhoto);
+            insert.Parameters.AddWithValue("$link", m.WithLink);
+            insert.Parameters.AddWithValue("$suspect", string.Join("|", m.Suspect));
+            insert.Parameters.AddWithValue("$warning", m.Warning);
+            insert.Parameters.AddWithValue("$reported", m.Reported ? 1 : 0);
+            m.Id = Convert.ToInt64(insert.ExecuteScalar());
+        }
+
+        using (var trim = connection.CreateCommand())
+        {
+            trim.Transaction = transaction;
+            trim.CommandText = """
+                DELETE FROM fieldchecks WHERE site = $site
+                    AND id NOT IN (SELECT id FROM fieldchecks WHERE site = $site ORDER BY id DESC LIMIT $keep)
+                    AND id NOT IN (SELECT id FROM fieldchecks WHERE site = $site AND suspect = ''
+                                   ORDER BY id DESC LIMIT $keep)
+                """;
+            trim.Parameters.AddWithValue("$site", m.Site);
+            trim.Parameters.AddWithValue("$keep", keep);
+            trim.ExecuteNonQuery();
+        }
+
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Per site de waarschuwing van haar laatste meting; een site die toen in orde was, zit er
+    /// niet in. Zo weet het scherm ook na een herstart nog dat een site geen prijzen meer geeft.
+    /// </summary>
+    public Dictionary<string, string> GetFieldWarnings()
+    {
+        var warnings = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT site, warning FROM fieldchecks
+            WHERE id IN (SELECT MAX(id) FROM fieldchecks GROUP BY site) AND warning <> ''
+            """;
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read()) warnings[reader.GetString(0)] = reader.GetString(1);
+
+        return warnings;
+    }
+
+    /// <summary>Onthoudt dat er over de lopende reeks van deze site een melding vertrokken is.</summary>
+    public void MarkFieldsReported(string site)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            "UPDATE fieldchecks SET reported = 1 WHERE id = (SELECT MAX(id) FROM fieldchecks WHERE site = $site)";
+        command.Parameters.AddWithValue("$site", site);
         command.ExecuteNonQuery();
     }
 

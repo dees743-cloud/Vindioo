@@ -52,6 +52,7 @@ await PrijswachtChecks.RunAsync();
 await RechtsklikChecks.RunAsync();
 await PrijslezerChecks.RunAsync();
 HerstelChecks.Run();
+await VeldChecks.RunAsync();
 await BladerChecks.RunAsync();
 DocsChecks.Run();
 ImportChecks.Run();

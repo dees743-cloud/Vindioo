@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -11,7 +12,7 @@ namespace Vindioo.Sources;
 /// Voert een SiteDefinition uit. Eén klasse die elke site aankan
 /// waarvoor een geldige beschrijving bestaat.
 /// </summary>
-public class GenericSource : ISearchSource, IBrowsableSource
+public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
 {
     private readonly SiteDefinition _def;
 
@@ -37,6 +38,23 @@ public class GenericSource : ISearchSource, IBrowsableSource
     }
 
     private readonly Regex? _idPattern;
+
+    /// <summary>
+    /// De kaarten zonder titel, voor de veldcontrole. Bestand tegen meerdere draden: bij de brug
+    /// worden drie pagina's tegelijk uitgelezen.
+    /// </summary>
+    private readonly ConcurrentDictionary<string, byte> _untitled = new();
+
+    public IReadOnlyCollection<string> UntitledIds => _untitled.Keys.ToList();
+
+    /// <summary>
+    /// Onthoudt een kaart zonder titel, maar enkel als er wel een link op staat. Zonder allebei
+    /// is het meestal geen zoekertje maar een advertentie of een leeg vakje dat nog laadt.
+    /// </summary>
+    private void NoteUntitled(Listing listing)
+    {
+        if (listing.Url.Length > 0) _untitled.TryAdd(listing.ExternalId, 0);
+    }
 
     /// <summary>
     /// Gezet wanneer deze bron de lijst met <b>veilingen</b> leest
@@ -830,6 +848,8 @@ public class GenericSource : ISearchSource, IBrowsableSource
 
             if (!string.IsNullOrWhiteSpace(listing.Title))
                 results.Add(listing);
+            else
+                NoteUntitled(listing);
         }
 
         MeldOvergeslagen(overgeslagen);
@@ -1206,6 +1226,8 @@ public class GenericSource : ISearchSource, IBrowsableSource
 
             if (!string.IsNullOrWhiteSpace(listing.Title))
                 results.Add(listing);
+            else
+                NoteUntitled(listing);
         }
 
         MeldOvergeslagen(overgeslagen);

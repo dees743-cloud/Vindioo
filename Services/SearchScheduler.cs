@@ -110,6 +110,17 @@ public class SearchScheduler
             if (outcome.JustBroken.Count > 0 && search.Schedule.NotifyOnNew)
                 meldingOk &= await Notifier.NotifyProblemAsync(search, outcome.JustBroken);
 
+            // En een site die wel zoekertjes geeft, maar plots zonder prijs of foto. Pas als de
+            // melding vertrok, geldt ze als verstuurd; anders volgt er bij de volgende beurt
+            // nog een poging.
+            if (outcome.FieldsToReport.Count > 0 && search.Schedule.NotifyOnNew)
+            {
+                if (await Notifier.NotifyFieldsAsync(outcome.FieldsToReport, outcome.FieldWarnings))
+                    foreach (var site in outcome.FieldsToReport) _history.MarkFieldsReported(site);
+                else
+                    meldingOk = false;
+            }
+
             Completed?.Invoke(search, outcome);
 
             // Blijft een site mislukken, dan zelf nieuwe selectors gaan zoeken en die als
@@ -160,7 +171,7 @@ public class SearchScheduler
             Status?.Invoke((outcome.New.Count > 0
                 ? $"'{search.Name}': {outcome.New.Count} nieuw van {outcome.All.Count}."
                 : $"'{search.Name}': niets nieuws sinds de vorige beurt ({outcome.All.Count} resultaten).") +
-                ookNog + mislukt + nietVanToepassing +
+                ookNog + mislukt + nietVanToepassing + FieldCheck.StatusLine(outcome.FieldWarnings.Keys) +
                 (meldingOk ? "" : " De melding kon nergens verstuurd worden; zie Meldingen en achtergrond."));
         }
         catch (Exception ex)

@@ -102,9 +102,38 @@ public class SiteTab : ObservableObject
         get => _errorText;
         set
         {
-            if (SetProperty(ref _errorText, value)) OnPropertyChanged(nameof(HasError));
+            if (!SetProperty(ref _errorText, value)) return;
+
+            OnPropertyChanged(nameof(HasError));
+            OnPropertyChanged(nameof(WarningText));
+            OnPropertyChanged(nameof(HasWarning));
         }
     }
 
     public bool HasError => _errorText.Length > 0;
+
+    /// <summary>
+    /// Wat de veldcontrole over deze site zegt, of leeg: ze geeft wel zoekertjes, maar plots
+    /// zonder prijs, titel, foto of link. Los van <see cref="ErrorText"/>, want de site is niet
+    /// mislukt - en dit gaat over de site zelf, niet over één zoekopdracht. Het blijft dus staan
+    /// tot een volgende meting goed is, ook als je iets anders zoekt.
+    /// </summary>
+    private string _fieldWarning = "";
+    public string FieldWarning
+    {
+        get => _fieldWarning;
+        set
+        {
+            if (!SetProperty(ref _fieldWarning, value)) return;
+
+            OnPropertyChanged(nameof(WarningText));
+            OnPropertyChanged(nameof(HasWarning));
+        }
+    }
+
+    /// <summary>De tekst achter het waarschuwingsteken op de tab: de fout, de veldcontrole, of allebei.</summary>
+    public string WarningText => string.Join(Environment.NewLine,
+        new[] { ErrorText, FieldWarning }.Where(t => t.Length > 0));
+
+    public bool HasWarning => WarningText.Length > 0;
 }

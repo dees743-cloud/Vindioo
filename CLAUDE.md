@@ -52,6 +52,7 @@ Models/
   SearchSchedule.cs  wanneer een zoekopdracht vanzelf draait
   CustomFilter.cs    een filter dat maar op één site bestaat, uit het sitebestand
   LinkTextOptions.cs de instellingen van de linkmotor, uit het sitebestand
+  FieldMeasurement.cs  één meting van de veldcontrole
   ListingSort.cs     de volgorde van de resultaten, met een eigen vergelijking
   BrowseOrder.cs     een volgorde om te bladeren (de site past ze toe), en wat er gebladerd wordt
   AuctionListOptions.cs  de lijst met veilingen van een site, uit het sitebestand
@@ -91,6 +92,7 @@ Services/
   FotoLader.cs       haalt de foto's voor kaarten en detailvenster, met de kopregels van de app
   Pricewatch.cs      wat kost het nieuw bij Tweakers
   PhotoAnalyzer.cs   laat een AI op deze pc naar een foto kijken
+  FieldCheck.cs      veldcontrole: hebben de zoekertjes van een site nog prijs, titel, foto, link
   SiteRepair.cs      zoekt zelf selectors voor een stukke site en legt ze als voorstel klaar
   DetailFetcher.cs   haalt van de pagina van een zoekertje wat niet op de zoekpagina staat
   DisplayDiagnostics.cs  zet in het logboek hoe er getekend wordt, voor een wit venster
@@ -134,9 +136,9 @@ dotnet publish Vindioo.csproj -c Release -r win-x64 --self-contained true -o C:\
 ```
 
 De controles drukken per stuk OK of FOUT af en eindigen met "ALLES OK" en het aantal. Draait
-Vindioo of Chrome-met-de-brug, dan vallen er controles weg en zeggen ze dat zelf (906 met allebei
-dicht, 904 met enkel Chrome-met-de-brug open, 853 met Vindioo open — gemeten 5 december 2026).
-**CI telt er 901**, en dat is geen fout: die runner staat op UTC en kent de overgang naar de
+Vindioo of Chrome-met-de-brug, dan vallen er controles weg en zeggen ze dat zelf (933 met enkel
+Chrome-met-de-brug open, gemeten 26 december 2026; met allebei dicht zijn het er twee meer, met
+Vindioo open zo'n vijftig minder). **CI telt er vijf minder**, en dat is geen fout: die runner staat op UTC en kent de overgang naar de
 wintertijd niet, dus vijf tijdzonecontroles slaan daar over. Publiceren kan enkel met Vindioo dicht.
 
 ## Regels die schade voorkomen
@@ -173,7 +175,7 @@ De uitleg per onderwerp staat in `docs/`. Lees enkel wat je nodig hebt — deze 
 | `docs/prijs.md` | `PriceIndicator`, `Pricewatch`, `LotPriceWindow` |
 | `docs/favorieten.md` | `FavoriteWatch`: staat een favoriet er nog, en wat kost het nu |
 | `docs/ai-foto.md` | `PhotoAnalyzer`, `PhotoInsightWindow`, Ollama |
-| `docs/herstel.md` | `SiteRepair`: zelf selectors zoeken voor een site die blijft mislukken, als voorstel |
+| `docs/herstel.md` | `FieldCheck` (plots geen prijs, titel, foto of link) en `SiteRepair` (zelf selectors zoeken voor een site die blijft mislukken) |
 | `docs/zoekertje.md` | `ListingDetailWindow`, `DetailFetcher`, de foto's van een advertentie |
 | `docs/brug.md` | `BridgeServer`, `ChromeLauncher`, `extension/`, Cloudflare, toestemmingsmuren |
 | `docs/sites.md` | `SiteDefinition`, de motoren, `SearchUrlBuilder`, selectors, eigen filters |

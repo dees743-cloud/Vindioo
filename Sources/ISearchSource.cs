@@ -28,6 +28,20 @@ public interface ISearchSource
 }
 
 /// <summary>
+/// Een bron die zegt welke kaarten ze wegliet omdat er geen titel op te lezen was. De
+/// veldcontrole (<see cref="Services.FieldCheck"/>) heeft dat nodig: zulke kaarten zitten niet in
+/// de resultaten, dus aan de resultaten zelf is een kapotte titelselector niet te zien.
+/// </summary>
+public interface IUntitledReporter
+{
+    /// <summary>
+    /// De id's van de weggelaten kaarten. Id's en geen teller, want bij de brug wordt dezelfde
+    /// pagina verschillende keren gelezen terwijl ze laadt.
+    /// </summary>
+    IReadOnlyCollection<string> UntitledIds { get; }
+}
+
+/// <summary>
 /// Een bron waarop je kan <b>bladeren</b>: zonder zoekwoord kijken wat er nieuw is, zoals je
 /// dat op de site zelf doet. Los van <see cref="ISearchSource"/>, want niet elke bron kan het
 /// (de linkmotor volgt links in plaats van een URL te bouwen), en of een site het kan staat

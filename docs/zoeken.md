@@ -279,7 +279,7 @@ gebruiker moet oplossen. De regel zit in `SavedSearch.RecordRun`. Staat melden a
 dat er een kanaal kan versturen, dan waarschuwt het venster van de zoekopdracht daarvoor.
 
 **Een site die stukgaat, geeft meestal geen fout maar een lege lijst.** De opmaak veranderde,
-de selector vindt niets, en de beurt "lukt". Daarom drie vangnetten, sinds september 2026:
+de selector vindt niets, en de beurt "lukt". Daarom vier vangnetten, drie sinds september 2026 en de veldcontrole sinds 26 december:
 
 - **Nul na veel.** Elke zoekopdracht onthoudt per site hoeveel zoekertjes die bij de laatste
   beurt zonder fout gaf (`SavedSearch.LastCounts`, in het JSON-blokje). Vindt een site nu
@@ -294,6 +294,8 @@ de selector vindt niets, en de beurt "lukt". Daarom drie vangnetten, sinds septe
   lijst, dan is het een ander soort antwoord - de fout van de site komt mee in de melding
   (Discogs: een verlopen opgeslagen zoekopdracht). Ontbreekt pas een dieper stuk, dan kan het
   een API zijn die een lege lijst weglaat, en blijft het "niets gevonden".
+- **Wel zoekertjes, maar plots zonder prijs, titel, foto of link.** Dat ziet geen van de andere
+  vangnetten, want de lijst is niet leeg. Zie de veldcontrole in [herstel.md](herstel.md).
 - **Een aangevinkte site die niet meer bestaat** (verwijderd, of een bestand met een andere
   naam) is een fout van die site. Vroeger viel ze stil weg.
 

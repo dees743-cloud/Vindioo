@@ -597,6 +597,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         UpdateSchedulerHint();
         UpdateEmptyHints();
+        VerversVeldwaarschuwingen();
 
         if (_tray is not null && outcome.New.Count > 0)
             _tray.SetTooltip($"Vindioo — {outcome.New.Count} nieuw bij '{search.Name}'");

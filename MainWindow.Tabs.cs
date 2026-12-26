@@ -67,6 +67,8 @@ public partial class MainWindow
             _tabs.Add(tab);
         }
 
+        VerversVeldwaarschuwingen();
+
         // De lijst in de popup toont ze allemaal, ook de uitgevinkte: dat is juist
         // waar je ze aanzet.
         SitesChoiceList.ItemsSource = _tabs.Where(t => !t.IsAll).ToList();
@@ -79,6 +81,27 @@ public partial class MainWindow
 
         var restored = previous is null ? null : _tabs.FirstOrDefault(t => t.Def?.Id == previous);
         SetActiveTab(restored ?? _tabs.FirstOrDefault());
+    }
+
+    /// <summary>
+    /// Zet op elke tab wat de veldcontrole bij de laatste meting van die site vond (zie
+    /// <see cref="FieldCheck"/>). Uit de databank, dus ook na een herstart en ook voor een beurt
+    /// waar niemand naar keek.
+    /// </summary>
+    private void VerversVeldwaarschuwingen()
+    {
+        try
+        {
+            var warnings = _history.GetFieldWarnings();
+
+            foreach (var tab in _tabs.Where(t => !t.IsAll))
+                tab.FieldWarning = warnings.GetValueOrDefault(tab.Name, "");
+        }
+        catch (Exception ex)
+        {
+            // Een extra: het mag het zoeken niet tegenhouden.
+            Log.Write($"veldcontrole: de waarschuwingen zijn onleesbaar - {ex.Message}");
+        }
     }
 
     /// <summary>Opent het tabblad van één site en toont enkel zijn resultaten.</summary>

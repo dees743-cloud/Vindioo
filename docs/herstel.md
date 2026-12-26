@@ -82,3 +82,47 @@ Wat er nog moet gebeuren:
    van verdubbelt.
 2. **Wat één poging kost.** De 50 cent komt van de gewone site-analyse in `AddSiteWindow`
    (zie [sites-toevoegen.md](sites-toevoegen.md)) en is hier niet apart gemeten.
+
+# De veldcontrole: wel zoekertjes, maar geen prijs
+
+`FieldCheck`, erbij op 26 december 2026. Alles hierboven let op sites die **niets** geven. Een site
+die haar opmaak half wijzigt, geeft nog evenveel zoekertjes, maar zonder prijs. Leboncoin deed dat:
+negen resultaten, geen fout, geen enkele prijs.
+
+De controle telt per site en per beurt hoeveel zoekertjes een titel, prijs, foto en link hebben, en
+vergelijkt met wat voor die site normaal is.
+
+**Ze doet geen enkel verzoek.** `SearchRunner` (zoek op `ControleerVelden`) geeft door wat er toch
+al binnenkwam, ook langs de brug. De fout bij leboncoin was enkel te zien in de aangemelde browser;
+een aparte controle als gast had niets gemerkt.
+
+| Regel | Waarde | Waarom |
+|---|---|---|
+| `MinCount` | 5 zoekertjes | met minder zegt een percentage niets, en wordt er niet gemeten |
+| `SmallDrop` | 50 punten lager, bij minder dan 20 zoekertjes | bij negen zoekertjes is één zoekertje al 11 punten |
+| `LargeDrop` | 30 punten lager, vanaf 20 zoekertjes | dan weegt toeval minder |
+| `NeverSeenFrom` | 0% bij minstens 10, zonder vorige meting | een site die al stuk was, heeft geen goed normaal |
+| `ReportAfter` | 2 metingen op rij | dezelfde regel als bij een site die mislukt |
+
+**Het normaal** is de middelste van de vorige goede metingen van die site, over alle zoekopdrachten
+heen. Verdachte metingen en 0% tellen niet mee, anders wordt "stuk" vanzelf het nieuwe normaal. Een
+site die een veld echt niet meer toont, krijg je stil door die selector in het sitebestand leeg te
+maken: zonder selector wordt het veld niet verwacht.
+
+**Wat je ziet:** het waarschuwingsteken op de tab van de site, een zin in de statusregel en, bij een
+geplande zoekopdracht met meldingen aan, één melding. Daarna blijft het stil tot de site weer goed
+is. De metingen staan in de tabel `fieldchecks`, de laatste twintig per site plus de laatste goede.
+
+**Het telt niet als mislukking.** `SearchOutcome.FieldWarnings` staat los van `SiteErrors`, dus
+`SiteRepair` gaat er niet van af. Dat is met opzet: een analyse kost geld.
+
+**Een kaart zonder titel** geeft de motor niet terug, dus aan de resultaten zelf is een kapotte
+titelselector niet te zien. Daarom zeggen de motoren welke kaarten ze weglieten (`IUntitledReporter`).
+
+**Wat ze niet ziet:** een prijs die er staat maar fout is, een daling die over veel beurten heel
+langzaam gaat, en bladeren (dat is een ander soort lijst en wordt niet gemeten).
+
+**Nagemeten** op de bewaarde resultaten van 3 december 2026, dertien sites: precies twee kregen een
+waarschuwing, leboncoin (0 van 337 met een prijs) en Vinted (0 van 960). Die twee waren dus toen al
+stuk. Tweakers Vraag & Aanbod gaf 7 van 11 met een prijs ("N.o.t.k." is geen bedrag) en kreeg er
+terecht geen. Nog niet nagemeten: een echte beurt door de brug.

@@ -826,6 +826,8 @@ public partial class MainWindow
                     ? " 1 site mislukte; zie het waarschuwingsteken op de tab."
                     : $" {mislukt} sites mislukten; zie het waarschuwingsteken op de tabs.";
 
+            message += FieldCheck.StatusLine(outcome.FieldWarnings.Keys);
+
             message += zonderTerm;
 
             // Stil bewaren is even verwarrend als stil vergeten, dus het staat erbij.
@@ -897,6 +899,7 @@ public partial class MainWindow
         }
 
         ZoekenGedaan();
+        VerversVeldwaarschuwingen();
 
         _resultsView.Refresh();
         ToonPagina();

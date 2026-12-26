@@ -18,12 +18,17 @@ namespace Vindioo.Sources;
 /// aanduiden - staat in het sitebestand (<see cref="LinkTextOptions"/>). Tot september
 /// 2026 heette deze klasse FacebookSource en stond dat allemaal in de code.
 /// </summary>
-public class LinkTextSource : ISearchSource
+public class LinkTextSource : ISearchSource, IUntitledReporter
 {
     private readonly SiteDefinition _def;
     private readonly LinkTextOptions _options;
     private readonly Regex? _idPattern;
     private readonly Regex? _locationPattern;
+
+    /// <summary>De kaarten zonder titel, voor de veldcontrole; zie <see cref="IUntitledReporter"/>.</summary>
+    private readonly HashSet<string> _untitled = new();
+
+    public IReadOnlyCollection<string> UntitledIds => _untitled;
 
     public LinkTextSource(SiteDefinition definition)
     {
@@ -112,7 +117,11 @@ public class LinkTextSource : ISearchSource
 
             var listing = ReadListing(link, id, href);
 
-            if (listing is null) zonderTitel++;
+            if (listing is null)
+            {
+                zonderTitel++;
+                _untitled.Add(id);
+            }
             else results.Add(listing);
 
             if (results.Count >= maxResults) break;

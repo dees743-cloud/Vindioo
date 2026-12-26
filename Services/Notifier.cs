@@ -145,6 +145,28 @@ public static class Notifier
     }
 
     /// <summary>
+    /// Meldt dat een site nog wel zoekertjes geeft, maar plots zonder prijs, titel, foto of link.
+    /// Pas na twee metingen op rij, en daarna niet opnieuw tot de site weer goed is
+    /// (<see cref="FieldCheck.ShouldReport"/>).
+    /// </summary>
+    public static async Task<bool> NotifyFieldsAsync(IReadOnlyList<string> sites,
+                                                     IReadOnlyDictionary<string, string> warnings)
+    {
+        if (sites.Count == 0) return true;
+
+        var settings = AppSettings.Current.Notify;
+
+        var titel = $"Vindioo: bij {string.Join(" en ", sites)} ontbreken gegevens";
+        var regels = sites.Select(site => $"{site}: {warnings.GetValueOrDefault(site, "")}").ToList();
+
+        return await Verstuur($"veldcontrole {string.Join(", ", sites)}", settings,
+            () => ShowTray(titel, string.Join(Environment.NewLine, regels)),
+            () => SendTelegramAsync(settings, titel, string.Join("\n", regels.Select(r => "• " + Escape(r)))),
+            () => SendEmailAsync(settings, titel,
+                "<ul>" + string.Concat(regels.Select(r => $"<li>{Escape(r)}</li>")) + "</ul>"));
+    }
+
+    /// <summary>
     /// Meldt dat er nieuwe selectors gevonden zijn voor een site die bleef mislukken, en waar
     /// het voorstel klaarstaat.
     ///
