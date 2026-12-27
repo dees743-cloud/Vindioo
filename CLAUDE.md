@@ -95,6 +95,8 @@ Services/
   FavoriteWatch.cs   staat een bewaarde favoriet nog te koop, en tegen welke prijs nu
   FotoLader.cs       haalt de foto's voor kaarten en detailvenster, met de kopregels van de app
   Pricewatch.cs      wat kost het nieuw bij Tweakers
+  ExchangeRates.cs   prijzen in een andere munt naar euro, met de koers van de ECB
+  RequestPace.cs     een pauze tussen twee verzoeken, voor een site die snel blokkeert
   PhotoAnalyzer.cs   laat een AI op deze pc naar een foto kijken
   FieldCheck.cs      veldcontrole: hebben de zoekertjes van een site nog prijs, titel, foto, link
   SiteRepair.cs      zoekt zelf selectors voor een stukke site en legt ze als voorstel klaar

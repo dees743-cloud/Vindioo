@@ -266,6 +266,13 @@ public class SiteDefinition
     public bool PlainRequest { get; set; }
 
     /// <summary>
+    /// Minstens zoveel seconden tussen twee verzoeken, voor een site die snel "te veel verzoeken" (429)
+    /// antwoordt. 0 is zonder pauze. Zo'n site krijgt ook minder pagina's (<see cref="PageLimit"/>) en
+    /// minder zoekwoorden per beurt van de jacht. Zie <c>Services.RequestPace</c>.
+    /// </summary>
+    public int PauseSeconds { get; set; }
+
+    /// <summary>
     /// In welke taal de verkopers hier schrijven: "nl", "fr", "de", "en", "it", "es" of "pt", en met
     /// komma's ertussen als het er meer zijn ("nl,it,es,pt" bij Vinted). Enkel nodig als het
     /// adres dat niet verraadt; leeg betekent dat <see cref="Services.RetroPc.Terms"/> het uit
@@ -461,6 +468,20 @@ public class SiteDefinition
     public bool PriceInCents { get; set; }
 
     /// <summary>
+    /// Waar op de <b>zoekpagina</b> het exacte sluitingstijdstip van een veiling staat. Allegro Lokalnie zet het
+    /// daar in een attribuut. Lukt het lezen, dan telt de kaart daarop af in plaats van de tekst uit
+    /// <see cref="TimeLeftSelector"/> te tonen. Leeg als de site het enkel op de kavelpagina zegt
+    /// (<see cref="DetailEndDateSelector"/>).
+    /// </summary>
+    public string EndDateSelector { get; set; } = "";
+
+    /// <summary>
+    /// De munt waarin deze site haar prijzen toont, als code van drie letters: "PLN" voor de Poolse
+    /// zloty. Vindioo rekent ze dan om naar euro (zie <c>Services.ExchangeRates</c>). Leeg is euro.
+    /// </summary>
+    public string Currency { get; set; } = "";
+
+    /// <summary>
     /// Telt deze site mee voor een prijsindicatie (rechtsklik op een foto, zie
     /// <c>PriceIndicator</c>)? Zet het aan bij sites met vraagprijzen van gewone verkopers.
     /// Een veilingsite hoort er niet bij: daar is de prijs een bod dat nog kan stijgen.
@@ -584,16 +605,16 @@ public class SiteDefinition
     /// </list>
     /// </summary>
     public int ResultLimit() =>
-        Engine == SiteEngine.LinkText ? 300 : AnswersDirectly() ? 2000 : 500;
+        Engine == SiteEngine.LinkText || PauseSeconds > 0 ? 300 : AnswersDirectly() ? 2000 : 500;
 
     /// <summary>
     /// Veiligheidsrem op het aantal pagina's per zoekopdracht, voor een site die blijft
     /// antwoorden. 20 voor een site die rechtstreeks antwoordt (2dehands: 20 x 100 = 2000),
     /// anders 10. Een site met kleine pagina's haalt de 2000 dus niet: Kleinanzeigen geeft
     /// er een dertigtal per pagina. Tachtig verzoeken na elkaar aan dezelfde site is precies
-    /// wat een robotbeveiliging opvalt.
+    /// wat een robotbeveiliging opvalt. 5 voor een site met een pauze (<see cref="PauseSeconds"/>).
     /// </summary>
-    public int PageLimit() => AnswersDirectly() ? 20 : 10;
+    public int PageLimit() => PauseSeconds > 0 ? 5 : AnswersDirectly() ? 20 : 10;
 
     /// <summary>
     /// Filters die alleen op deze site bestaan: brandstof, kilometerstand,

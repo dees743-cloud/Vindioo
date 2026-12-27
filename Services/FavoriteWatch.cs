@@ -141,7 +141,8 @@ public static class FavoriteWatch
         // weggegooid zodra bleek dat het in de toekomst lag, terwijl dat juist het nuttige geval
         // is: daarmee kan AuctionWatch waarschuwen voor ze sluit. Het kost niets extra - de
         // pagina is toch al gelezen.
-        var prijs = await PrijsAsync(def, html, ct);
+        var prijs = ExchangeRates.Steady(def, await PrijsAsync(def, html, ct),
+                                         favoriet.CurrentPrice, favoriet.NotifiedPrice, favoriet.Price);
         if (prijs is > 0)
             return new FavoriteStatus(FavoriteState.TeKoop, prijs, einde);
 
@@ -222,16 +223,27 @@ public static class FavoriteWatch
     internal static async Task<decimal?> PrijsAsync(SiteDefinition def, string html,
                                                     CancellationToken ct = default)
     {
+        // Lukt de koers niet, dan geen prijs in plaats van een bedrag in de verkeerde munt.
+        try
+        {
+            await ExchangeRates.EnsureAsync(def, ct);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Log.Write($"{def.Name} {ex.Message}");
+            return null;
+        }
+
         if (!string.IsNullOrWhiteSpace(def.DetailPriceSelector))
         {
             var tekst = await GenericSource.ReadFieldAsync(html, def.DetailPriceSelector, ct);
 
             // Een nul telt niet als prijs, net als elders in de app. PriceInCents blijft hier
             // buiten: die hoort bij de zoek-API van een site, niet bij haar advertentiepagina.
-            if (PriceParser.Parse(tekst) is { } uit && uit > 0) return uit;
+            if (PriceParser.Parse(tekst) is { } uit && uit > 0) return ExchangeRates.ToEuro(def, uit);
         }
 
-        return PrijsUitPagina(html);
+        return ExchangeRates.ToEuro(def, PrijsUitPagina(html));
     }
 
     // ---------- wat er zonder sitebestand van een advertentiepagina te lezen valt ----------

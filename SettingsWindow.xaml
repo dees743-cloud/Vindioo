@@ -231,6 +231,21 @@
                                             ToolTip="Waar de verzendkosten op de zoekpagina staan. De retro-pc-jacht telt ze bij de prijs, zodat een goedkope kaart met dure verzending geen koopje heet." />
                             </StackPanel>
                             <StackPanel Width="240" Margin="0,0,16,10">
+                                <TextBlock Text="Einde van een veiling (zoekpagina)" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
+                                <ui:TextBox Text="{Binding Def.EndDateSelector, UpdateSourceTrigger=PropertyChanged}"
+                                            ToolTip="Waar op de zoekpagina het exacte sluitingstijdstip van een veiling staat. De kaart telt daar dan op af." />
+                            </StackPanel>
+                            <StackPanel Width="240" Margin="0,0,16,10">
+                                <TextBlock Text="Munt (leeg is euro)" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
+                                <ui:TextBox Text="{Binding Def.Currency, UpdateSourceTrigger=PropertyChanged}"
+                                            ToolTip="Voor een site buiten de eurozone: de code van drie letters, bijvoorbeeld PLN voor de Poolse zloty. Vindioo rekent de prijzen dan om naar euro met de dagkoers van de Europese Centrale Bank." />
+                            </StackPanel>
+                            <StackPanel Width="240" Margin="0,0,16,10">
+                                <TextBlock Text="Pauze tussen verzoeken (seconden)" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
+                                <ui:TextBox Text="{Binding Def.PauseSeconds, UpdateSourceTrigger=PropertyChanged}"
+                                            ToolTip="Voor een site die 'te veel verzoeken' (429) antwoordt. 0 is zonder pauze. Met een pauze haalt Vindioo hoogstens vijf pagina's per zoekopdracht op." />
+                            </StackPanel>
+                            <StackPanel Width="240" Margin="0,0,16,10">
                                 <TextBlock Text="Opmerking over verzending" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
                                 <ui:TextBox Text="{Binding Def.ShippingNote, UpdateSourceTrigger=PropertyChanged}"
                                             ToolTip="Staat achter de plaats bij elk zoekertje van deze site, bijvoorbeeld 'verzending navragen' als de site zelf niet naar België verzendt." />

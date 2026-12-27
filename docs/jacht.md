@@ -56,12 +56,17 @@ Een echte beurt op de zes sites die rechtstreeks antwoordden (26 december 2026):
 meeste. Op Delcampe is het grotendeels papier (reclames, boeken over Windows 98), en zet je die
 site beter uit. De sites via de browser of de brug zijn nog niet op een echte beurt nagekeken.
 
+Allegro Lokalnie (`"pl"`, 27 december 2026), bruikbaar per opgehaalde pagina: "karta dźwiękowa isa" 36 van de 37,
+"karta graficzna agp" 60 van de 60, "karta isa" 57 van de 60, "płyta główna 486" 11 van de 13, "płyta główna
+socket 7" 50 van de 60, "stare podzespoły komputerowe" 51 van de 60 en "retro komputer" 34 van de 60. Weggelaten:
+"stary komputer" (6 van de 60) en "zestaw komputerów" (1 van de 60).
+
 ## Verkeer
 
 Per zoekwoord hoogstens 100 zoekertjes (`PerTerm`). Elke site krijgt elke beurt "awe64", "sound
 blaster" en "3dfx" (`EveryTurn`), en daarnaast de woorden die het langst wachten: tien op een site
 die rechtstreeks antwoordt (`TermsPerTurn`), twee via Playwright, de brug of de linkmotor
-(`TermsPerSlowTurn`). Tot 27 december 2026 kreeg een rechtstreekse site alles elke beurt, en gaf
+(`TermsPerSlowTurn`), of op een site met een pauze (`PauseSeconds`). Tot 27 december 2026 kreeg een rechtstreekse site alles elke beurt, en gaf
 Vinted telkens na het vijftiende woord een 429: "partij computers" en "lot computers" kwamen daar
 nooit aan bod. eBay gaf na vijftien pagina's in twee minuten een foutpagina. Na een halfuur lukte één zoekwoord, en een minuut later weigerde het opnieuw. Een zoekwoord kostte er toen drie pagina's, omdat de reclamekaart vooraan meetelde; nu één.
 

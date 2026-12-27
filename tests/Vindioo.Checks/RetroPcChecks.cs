@@ -79,6 +79,39 @@ public static class RetroPcChecks
             var zuidFout = zuidGoed.Where(t => RetroPc.Judge(t) is null).Concat(zuidRuis.Where(t => RetroPc.Judge(t) is not null)).ToList();
             Check.Dat(zuidFout.Count == 0, $"{zuidGoed.Length} goede titels en {zuidRuis.Length} keer ruis in het Italiaans, Spaans en Portugees ({string.Join(" / ", zuidFout)})");
 
+            // Echte titels van Allegro Lokalnie, 27 december 2026.
+            meer.SearchLanguage = "pl";
+            Check.Dat(RetroPc.Terms(meer).Contains("karta dźwiękowa isa") && !RetroPc.Terms(meer).Contains("isa kaart"), "Poolse woorden voor een Poolse site");
+            string[] poolsGoed =
+            {
+                "Karta dźwiękowa ISA", "Karta dzwiekowa AA1815B ISA", "Stara karta muzyczna Sound Blaster model 4171 ISA z 1997 roku", "Stara plyta główna na slot",
+                "Płyta pod 486 i 5x86 Gigabyte GA-5486AL retro", "Stare karty komputerowe ISA", "Zestaw starych procesorów 4szt", "Komputer retro AcerEntra Intel Pentium MMX"
+            };
+            string[] poolsRuis =
+            {
+                "Kraków Brama ulica Floriańska 1912r. 486v", "Podręcznik Windows 98 instrukcja, książka jak nowa - klucz", "mix starych płyt głównych do rafinacji i odzysku e-waste 4,34 kg",
+                "Złom komputerowy, Stare części komputerowe", "Głośniki komputerowe aktywne retro pc vintage lata 90-te", "Emergency - Gra komputerowa Fighters For Life - Windows 95 / 98 - PC",
+                "Retro Klawiatura 2N Nk-558 PS2 Windows 98", "Kupię stare karty graficzne AGP", "STARA KARTA TELEWIZYJNA AVERTV"
+            };
+            var poolsFout = poolsGoed.Where(t => RetroPc.Judge(t) is null).Concat(poolsRuis.Where(t => RetroPc.Judge(t) is not null)).ToList();
+            Check.Dat(poolsFout.Count == 0, $"{poolsGoed.Length} goede titels en {poolsRuis.Length} keer ruis in het Pools ({string.Join(" / ", poolsFout)})");
+
+            string?[] Stukken(params string[] titels) => titels.Select(t => RetroValue.Recognise(t)?.Name).ToArray();
+            Check.Dat(Stukken("Diamond Monster II 12MB PCI 3DFX Voodoo 2", "CREATIVE CT6670 3DFX VOODOO 2 12MB",
+                              "Karta do PC Pentium - PCI 3dfx Voodoo 2 Procomp G111 REV 1.0, 12MB PCI").All(n => n == "3dfx Voodoo 2") &&
+                      Stukken("Karta dźwiękowa Creative Sound Blaster AWE64 CT4380 ISA + kabel CD-Audio")[0] == "Sound Blaster AWE64" &&
+                      Stukken("Płyta główna Chicony CH-486S-20", "Płyta główna 486 Socket 3 SiS Green PC ISA VLB – retro komputer")[1] == "486-moederbord",
+                "Poolse titels van gewilde stukken worden herkend");
+            var poolsBij = new[]
+            {
+                "3dfx Voodoo 2 mostek SLI Żółty na PCB - RETRO", "Kabel VooDoo 2 3dfx VGA 30 cm", "Sound Blaster AWE64 GOLD,VALUE rozszerzenie pamięci 28MB - RETRO PC",
+                "Creative AWE64 GOLD, VALUE CT1950 rozbudowa pamięci 24MB - RETRO PC", "3dfx Voodoo 3 3000 uszkodzona", "Puste pudełko 3dfx Voodoo 3", "Kupię 3dfx Voodoo 5",
+                "Płyta główna Gigabyte GA-G33M-S2 + Core2Quad Q6600 s.775 nr 486"
+            }.Where(t => RetroValue.Recognise(t) is not null).ToList();
+            Check.Dat(poolsBij.Count == 0, $"een SLI-bruggetje, een kabel, extra geheugen of een lege doos is geen kaart ({string.Join(" / ", poolsBij)})");
+            Check.Dat(RetroValue.IsUntested("Stara karta, stan nieznany") && RetroValue.IsVague("Karta dźwiękowa ISA") && RetroValue.IsVague("Karta graficzna na złącze Agp"),
+                "ongetest en vaag ook in het Pools");
+
             string[] geenKaart =
             {
                 "CD-ROM instalacion Sound Blaster AWE64 original ISA", "Scatola vuota Sound Blaster AWE64", "3dfx Voodoo 3 solo caja", "Ventilador para 3dfx Voodoo 3",

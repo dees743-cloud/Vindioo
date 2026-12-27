@@ -52,7 +52,8 @@ public class LinkTextSource : ISearchSource, IUntitledReporter
     {
         // Deze bron levert in één keer: hij leest de pagina pas uit als de browser
         // klaar is, dus er valt niets tussentijds te melden via progress.
-        var url = SearchUrlBuilder.Build(_def, query, filters);
+        await ExchangeRates.EnsureAsync(_def, ct);
+        var url = SearchUrlBuilder.Build(_def, query, ExchangeRates.ForSite(_def, filters));
 
         // De gedeelde browser van deze zoekopdracht; niet zelf afsluiten. Er wordt
         // gewacht op de eerste link naar een zoekertje: dat is het enige vaste. Pagina's
@@ -166,7 +167,7 @@ public class LinkTextSource : ISearchSource, IUntitledReporter
         if (prijs >= 0)
         {
             listing.PriceLabel = lines[prijs];
-            listing.Price = ParsePrice(lines[prijs]);
+            listing.Price = ExchangeRates.ToEuro(_def, ParsePrice(lines[prijs]));
 
             // Wat voor de prijs staat, is een label van de site ("Zojuist geplaatst"), en
             // een tweede prijs erna is de oude, doorgestreepte. Geen van beide is een titel.

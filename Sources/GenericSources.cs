@@ -177,7 +177,16 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
     public Task<List<Listing>> SearchAsync(string query, int maxResults,
         SearchFilters? filters = null, IProgress<List<Listing>>? progress = null,
         CancellationToken ct = default) =>
-        HaalPaginasAsync(query, blader: null, maxResults, filters, progress, ct);
+        ZoekAsync(query, maxResults, filters, progress, ct);
+
+    /// <summary>Eerst de wisselkoers (enkel bij een site buiten de eurozone), dan zoeken.</summary>
+    private async Task<List<Listing>> ZoekAsync(string query, int maxResults, SearchFilters? filters,
+        IProgress<List<Listing>>? progress, CancellationToken ct)
+    {
+        await Services.ExchangeRates.EnsureAsync(_def, ct);
+        return await HaalPaginasAsync(query, blader: null, maxResults,
+                                      Services.ExchangeRates.ForSite(_def, filters), progress, ct);
+    }
 
     /// <summary>
     /// Bladeren: zonder zoekwoord, langs <see cref="SiteDefinition.BrowseUrlTemplate"/>, in de
@@ -185,16 +194,20 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
     /// volgorde achteraan (<see cref="BrowseOrder.FromBack"/>), dan begint het daar en gaat het
     /// terug; anders is het dezelfde paginalus als bij zoeken.
     /// </summary>
-    public Task<List<Listing>> BrowseAsync(int maxResults, SearchFilters? filters = null,
+    public async Task<List<Listing>> BrowseAsync(int maxResults, SearchFilters? filters = null,
         IProgress<List<Listing>>? progress = null, BrowseRequest? request = null,
         CancellationToken ct = default)
     {
         request ??= new BrowseRequest();
 
-        if (request.OverVeilingen) return BladerVeilingenAsync(request, maxResults, filters, progress, ct);
+        // Bij veilingen rekent de zoekopdracht eronder zelf om.
+        if (request.OverVeilingen) return await BladerVeilingenAsync(request, maxResults, filters, progress, ct);
 
         if (!_def.CanBrowse())
             throw new InvalidOperationException("heeft geen adres om te bladeren (BrowseUrlTemplate in het sitebestand).");
+
+        await Services.ExchangeRates.EnsureAsync(_def, ct);
+        filters = Services.ExchangeRates.ForSite(_def, filters);
 
         var sort = request.Sort;
         var volgorde = _def.BrowseOrderFor(sort);
@@ -204,8 +217,8 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         // Van achteren kan enkel met een selector voor de paginaknoppen; zonder valt het terug
         // op vooraan beginnen, zoals een site zonder paginaknoppen.
         return volgorde.FromBack && !string.IsNullOrWhiteSpace(_def.BrowseLastPageSelector)
-            ? BladerVanAchterAsync(volgorde, maxResults, filters, progress, ct)
-            : HaalPaginasAsync("", volgorde, maxResults, filters, progress, ct);
+            ? await BladerVanAchterAsync(volgorde, maxResults, filters, progress, ct)
+            : await HaalPaginasAsync("", volgorde, maxResults, filters, progress, ct);
     }
 
     /// <summary>
@@ -712,6 +725,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         }
 
         var http = _def.PlainRequest ? PlainHttp : Http;
+        await Services.RequestPace.WaitAsync(_def, url, ct);
         var response = await http.SendAsync(Verzoek(), ct);
 
         // Sommige sites sturen een eerste bezoek naar een tussenpagina op een ánder
@@ -790,8 +804,11 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
     /// nieuwe site: die telt met exact deze motor na wat de AI voorstelt, in plaats
     /// van het antwoord op zijn woord te geloven.
     /// </summary>
-    public Task<List<Listing>> ReadPageAsync(string content, CancellationToken ct = default) =>
-        ParseAsync(content, int.MaxValue, ct);
+    public async Task<List<Listing>> ReadPageAsync(string content, CancellationToken ct = default)
+    {
+        await Services.ExchangeRates.EnsureAsync(_def, ct);
+        return await ParseAsync(content, int.MaxValue, ct);
+    }
 
     /// <summary>
     /// Hoeveel resultaten de ItemSelector (HTML) of het pad ernaartoe (JSON) vindt,
@@ -884,11 +901,12 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
                 continue;
             }
 
-            listing.ShippingCost = ParsePrice(Pick(node, _def.ShippingSelector));
+            ZetEinde(listing, Pick(node, _def.EndDateSelector));
+            listing.ShippingCost = InEuro(ParsePrice(Pick(node, _def.ShippingSelector)));
             listing.IsReserved = ZegtJa(Pick(node, _def.ReservedSelector));
             var priceText = Pick(node, _def.PriceSelector);
             listing.PriceLabel = priceText;
-            listing.Price = ParsePrice(priceText);
+            ZetPrijs(listing, ParsePrice(priceText));
 
             var image = MakeAbsolute(Pick(node, _def.ImageSelector));
             if (!string.IsNullOrEmpty(image)) listing.ImageUrls.Add(image);
@@ -1270,12 +1288,13 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
                 continue;
             }
 
-            listing.ShippingCost = ParsePrice(Read(item, _def.ShippingSelector));
+            ZetEinde(listing, Read(item, _def.EndDateSelector));
+            listing.ShippingCost = InEuro(ParsePrice(Read(item, _def.ShippingSelector)));
             listing.IsReserved = ZegtJa(Read(item, _def.ReservedSelector));
             var priceText = Read(item, _def.PriceSelector);
             listing.PriceLabel = priceText;
             var price = ParsePrice(priceText);
-            listing.Price = _def.PriceInCents && price.HasValue ? price / 100m : price;
+            ZetPrijs(listing, _def.PriceInCents && price.HasValue ? price / 100m : price);
 
             var image = MakeAbsolute(Read(item, _def.ImageSelector));
             if (!string.IsNullOrEmpty(image)) listing.ImageUrls.Add(image);
@@ -1353,6 +1372,30 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
     /// want de linkmotor doet precies hetzelfde en die twee waren uit elkaar gegroeid.
     /// </summary>
     private static decimal? ParsePrice(string text) => PriceParser.Parse(text);
+
+    /// <summary>Het exacte einde van een veiling, als de zoekpagina het toont. Dan vervalt de tekst van de site.</summary>
+    private static void ZetEinde(Listing listing, string tekst)
+    {
+        if (Services.DetailFetcher.LeesDatum(tekst) is not { } einde) return;
+        listing.EndsAt = einde;
+        listing.TimeLeft = "";
+    }
+
+    private decimal? InEuro(decimal? bedrag) => Services.ExchangeRates.ToEuro(_def, bedrag);
+
+    /// <summary>
+    /// De prijs in euro. Bij een site in een andere munt komt het bedrag van de site zelf voor de plaats
+    /// te staan ("450 PLN · Wrocław"): daarover praat je met de verkoper, en zo is te zien dat de
+    /// europrijs omgerekend is.
+    /// </summary>
+    private void ZetPrijs(Listing listing, decimal? bedrag)
+    {
+        listing.Price = InEuro(bedrag);
+        if (bedrag is null || !Services.ExchangeRates.Applies(_def)) return;
+
+        var eigen = $"{bedrag.Value.ToString(bedrag.Value % 1 == 0 ? "N0" : "N2", CultureInfo.GetCultureInfo("nl-BE"))} {_def.Currency.Trim().ToUpperInvariant()}";
+        listing.Location = listing.Location.Length > 0 ? $"{eigen} · {listing.Location}" : eigen;
+    }
 
     private string MakeAbsolute(string url)
     {

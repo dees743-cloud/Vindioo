@@ -554,3 +554,35 @@ Wallapop verzendt enkel in en tussen Spanje, Italië en Portugal. De verzendkost
 is die voor binnen dat gebied: iemand die niet aangemeld is, krijgt hetzelfde bedrag. `ShippingSelector` blijft dus
 leeg, en `ShippingNote` ("verzending navragen") komt achter de plaats en achter een koopje te staan. De winst
 heet dan "winst vóór verzending".
+
+### Een site in een andere munt (`Currency`)
+
+Vindioo rekende tot 27 december 2026 niets om: 900 zloty zou als € 900 op het scherm staan. Met
+`"Currency": "PLN"` rekent `ExchangeRates` de prijzen om naar euro, met de dagkoers van de Europese Centrale
+Bank (24 december 2026: 1 euro is 4,4243 zloty, dus 900 zloty is € 203). Het bedrag van de site staat voor de plaats.
+
+- De koers wordt twaalf uur onthouden, en bewaard in `wisselkoersen.json`. Zonder net geldt de laatste
+  bewaarde. Was er nooit een, dan mislukt de site met een duidelijke fout: geen prijs is beter dan een foute.
+- Een prijsfilter in euro gaat omgerekend naar de site.
+- Een favoriet die minder dan 3% verschuift, telt als onveranderd. Anders meldt elke koersschommeling een prijsdaling.
+
+`EndDateSelector` leest het exacte einde van een veiling al op de zoekpagina.
+
+### Een site die snel "te veel verzoeken" zegt (`PauseSeconds`)
+
+`RequestPace` houdt zoveel seconden tussen twee verzoeken aan dezelfde host, wie ze ook vraagt. Zo'n site krijgt
+hoogstens vijf pagina's en 300 zoekertjes, vijf zoekwoorden per beurt van de jacht, en doet niet mee bij het
+opzoeken van vraagprijzen.
+
+### Allegro Lokalnie
+
+Gemeten op 27 december 2026.
+
+- **Allegro.pl** (winkels en particulieren) toont meteen een captcha, ook in een gewone Chrome.
+  **Allegro Lokalnie** (particulieren) antwoordde op een gewoon verzoek, en toont ook een deel van de
+  particuliere aanbiedingen van Allegro.pl: 10 van de 60 bij "sound blaster".
+- Zestien zoekpagina's gaven 829 zoekertjes, allemaal met prijs en foto.
+- Na een achttiental verzoeken, vijf seconden uit elkaar, kwam er een 429 met een captcha-pagina, en ruim tien
+  minuten later nog altijd. Een pauze alleen is dus geen garantie. Blijft het gebeuren, dan is de brug de weg.
+- De prijsfilter (`price_from`, `price_to`) is daardoor nog niet live nagemeten, en een rubriekfilter ontbreekt.
+- De zoekertjes tonen enkel verzending binnen Polen (InPost, koerier) of afhalen. Vandaar `ShippingNote`.

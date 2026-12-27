@@ -707,6 +707,7 @@ public static class DetailFetcher
         }
 
         var http = def.PlainRequest ? PlainHttp : Http;
+        await RequestPace.WaitAsync(def, url, ct);
         var antwoord = await http.SendAsync(Verzoek(), ct);
 
         // En dezelfde terugval als de zoekmotor: belandt het verzoek op een ánder domein, dan

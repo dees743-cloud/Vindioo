@@ -79,6 +79,12 @@ public static class RetroPc
     private static readonly string[] Portuguese =
         { "placa de som isa", "placa grafica agp" };
 
+    // Gemeten op Allegro Lokalnie, 27 december 2026. "Stary komputer" gaf vooral Commodores en Amiga's,
+    // "zestaw komputerów" enkel spul van nu.
+    private static readonly string[] Polish =
+        { "karta dźwiękowa isa", "karta isa", "karta graficzna agp", "płyta główna 486", "płyta główna socket 7",
+          "stare podzespoły komputerowe", "retro komputer" };
+
     /// <summary>
     /// De zoekwoorden voor een site, in haar taal. Die staat in het sitebestand
     /// (<see cref="SiteDefinition.SearchLanguage"/>) of volgt uit het adres: .fr, .de, en anders Nederlands.
@@ -106,6 +112,7 @@ public static class RetroPc
             "it" => Italian,
             "es" => Spanish,
             "pt" => Portuguese,
+            "pl" => Polish,
             _ => Dutch
         })).Concat(RetroValue.Products.Select(p => p.SearchTerm)).Distinct().ToList();
     }
@@ -132,9 +139,9 @@ public static class RetroPc
         Terms(site).Contains(listing.HuntTerm) && !doneNow.Contains(listing.HuntTerm) &&
         DateTime.Now - listing.HuntFoundAt < KeepFor;
 
-    /// <summary>Gaat deze site via een browser, en krijgt ze dus maar een paar zoekwoorden per beurt?</summary>
+    /// <summary>Gaat deze site via een browser, of vraagt ze een pauze tussen twee verzoeken? Dan krijgt ze maar een paar zoekwoorden per beurt.</summary>
     public static bool Rotates(SiteDefinition site) =>
-        site.UseBridge || site.NeedsBrowser || site.Engine == SiteEngine.LinkText;
+        site.UseBridge || site.NeedsBrowser || site.Engine == SiteEngine.LinkText || site.PauseSeconds > 0;
 
     /// <summary>
     /// De zoekopdracht zelf, klaar om te bewaren: elk uur, met melding, op elke site die een
@@ -215,7 +222,7 @@ public static class RetroPc
 
     /// <summary>Wie zelf zoekt of ophaalt, verkoopt niets.</summary>
     private static readonly Regex Wanted = R(
-        @"\b(gezocht|gevraagd|wanted|recherche|achète|gesucht|suche|inkoop|opkoop\w*|ik zoek|wij kopen|ik haal|inruilen|kopen wij|direct geld|gratis ophalen|hole|cerco|busco|procuro|compro|kostenlos(e abholung)?)\b");
+        @"\b(gezocht|gevraagd|wanted|recherche|achète|gesucht|suche|inkoop|opkoop\w*|ik zoek|wij kopen|ik haal|inruilen|kopen wij|direct geld|gratis ophalen|hole|cerco|busco|procuro|compro|kupi[ęe]|skup\w*|szukam|poszukuj[ęe]|kostenlos(e abholung)?)\b");
 
     /// <summary>Te nieuw. Eén zo'n woord in de titel beslist, ook als er "retro" bij staat.</summary>
     private static readonly Regex Modern = R(
@@ -259,11 +266,11 @@ public static class RetroPc
     private static readonly Regex Hardware = R(
         @"\b(pc'?s?|\w*computer(s|kast|behuizing|onderdelen)?|desktops?|laptops?|notebooks?|towers?|geheugen\w*|barrettes|\w*kaart(en)?|\w*moederbord(en)?|cartes?|\w*karten?|\w*cards?|" +
         @"mainboards?|motherboards?|cpu'?s?|processors?|vga|pci|isa|gpu'?s?|ordinateurs?|rechner|hardware|"+
-        @"sched[ae]|tarjetas?|placas?|ordenador(es)?|computador(es)?|port[aá]til(es|i)?|processor[ei]|procesador(es)?|processador(es)?)\b");
+        @"sched[ae]|tarjetas?|placas?|ordenador(es)?|computador(es)?|port[aá]til(es|i)?|processor[ei]|komputer\w*|kart[ay]?|p[łl]yt[ay] (g[łl][óo]wn\w+|pod)|procesor\w*|podzespo[łl]\w*|cz[ęe][śs]ci komputerow\w+|procesador(es)?|processador(es)?)\b");
 
     private static readonly Regex Old = R(
-        @"\b(oude?|oudere|ouwe|vintage|r[eé]tro|antieke?|ancien(ne)?s?|vieux|vieil(le)?s?|alte[rs]?|zolder\w*|kelder(vondst|opruiming)?|antigu?[oa]s?|vecchi[oae]?|viej[oa]s?|d['’]epoca|" +
-        @"(jaren|ann[eé]es|anni|a[nñ]os|anos) ['‘’]?[89]0|19[89]\d)\b");
+        @"\b(oude?|oudere|ouwe|vintage|r[eé]tro|antieke?|ancien(ne)?s?|vieux|vieil(le)?s?|alte[rs]?|zolder\w*|kelder(vondst|opruiming)?|antigu?[oa]s?|vecchi[oae]?|viej[oa]s?|d['’]epoca|star(y|a|e|ych)|zabytkow\w*|zabytek|" +
+        @"(jaren|ann[eé]es|anni|a[nñ]os|anos|lata?) ['‘’]?[89]0|19[89]\d)\b");
 
     private static readonly Regex ScreenReaderTail = R(
         @"\s*(Nieuw venster of tabblad|Wordt in een nieuw venster of op een nieuw tabblad geopend|Opens in a new window or tab|" +
@@ -278,27 +285,27 @@ public static class RetroPc
     private static readonly Regex Age = R(@"\b\d+ ?(jaar|jaren|maand(en)?|weken) oude?\b");
 
     private static readonly Regex Lot = R(
-        @"\b(lot(je)?|partij(tje)?|doos|dozen|bak|hoop|stapel|verzameling|collectie|restant|\w*opruiming|konvolut|sammlung|posten|bulk|diverse|allerlei|lott[oi]|lotes?)\b");
+        @"\b(lot(je)?|partij(tje)?|doos|dozen|bak|hoop|stapel|verzameling|collectie|restant|\w*opruiming|konvolut|sammlung|posten|bulk|diverse|allerlei|lott[oi]|lotes?|mix|partia|paczka|karton|zestaw)\b");
 
     /// <summary>Waar een lot over moet gaan. Zonder laptops: een partij daarvan is bijna altijd kantoorspul van gisteren.</summary>
     private static readonly Regex LotOf = R(
         @"\b(pc'?s|\w*computers?|(pc|computer)[- ]?(onderdelen|spullen|materiaal|gerei|kasten|hardware)|\w*kaarten|moederborden|" +
-        @"cartes (son|graphiques|m[eè]res)|ordinateurs?|grafikkarten|soundkarten|mainboards|motherboards|processors|schede|tarjetas|placas|ordenadores|computadores)\b");
+        @"cartes (son|graphiques|m[eè]res)|ordinateurs?|grafikkarten|soundkarten|mainboards|motherboards|processors|schede|tarjetas|placas|ordenadores|computadores|komputer(y|[óo]w)|kart(y)? (graficzn|d[źz]wi[ęe]kow|muzyczn|komputerow|isa|agp)\w*|p[łl]yt(y)? g[łl][óo]wn\w+|podzespo[łl]\w*|cz[ęe][śs]ci komputerow\w+)\b");
 
     /// <summary>Hoort bij een computer, maar is er geen.</summary>
     private static readonly Regex Paper = R(
         @"\((19|20)\d\d\)\s*$|\b(\w*boek(en|je)?|handleiding(en)?|manuals?|manuale|notice|d[eé]butants|marabout|handbook|\w*handbuch|guide|magazines?|tijdschrift(en)?|livres?|rivist[ae]|revistas?|libr[oi]s?|livros?|manuales|manuais|b[uü]ch(er)?|cursus|poster|" +
         @"muismat|stickers?|t-?shirt|\w*kabels?|cables?|cd-?roms?|dvd|big ?box|speelkaart\w*|orakel\w*|pok[eé]mon|oracle|kaartspel\w*|catalog\w*|" +
-        @"\w*printer|stampant[ei]|impresoras?|impressoras?|tastier[ae]|teclados?|altavoces|colunas|casse (pc|audio|acustiche)|(?<!\bcon )cav[oi]|\w*toetsenbord(en)?|souris|enceintes?|haut[- ]parleurs?|racing wheel|ledlamp\w*|\w*speakers?|\w*lautsprecher|\w*voedingen|power supply|punch cards?|keyboard|joysticks?|muis|mouse)\b");
+        @"\w*printer|stampant[ei]|impresoras?|impressoras?|tastier[ae]|teclados?|altavoces|colunas|casse (pc|audio|acustiche)|(?<!\bcon )cav[oi]|\w*toetsenbord(en)?|souris|enceintes?|haut[- ]parleurs?|racing wheel|ksi[ąa][żz]k\w*|instrukcj\w*|podr[ęe]cznik\w*|czasopism\w*|gazet\w*|naklejk\w*|plakat\w*|podk[łl]adk\w*|klawiatur\w*|myszk?a?|g[łl]o[śs]nik\w*|s[łl]uchawk\w*|drukark\w*|figurk\w*|kurs|przewodnik\w*|[ćc]wiczenia|praca zbiorowa|w obrazkach|komputer [śs]wiat|cd-action|multimedialn\w*|telewizyjn\w*|encyklopedi\w*|p[łl]yt[ay]? cd|ledlamp\w*|\w*speakers?|\w*lautsprecher|\w*voedingen|power supply|punch cards?|keyboard|joysticks?|muis|mouse)\b");
 
     /// <summary>Spellen en programma's, tenzij er ook een toestel bij staat ("retro game pc").</summary>
     private static readonly Regex Software = R(
-        @"\b(games?|\w*spi?el(en|len|letjes)?|jeux?|gioco|giochi|juegos?|jogos?|videogioc\w*|videojuegos?|spiele?|software|licentie|oem|diskettes?|floppy(['‘’]?s| disk\w*)?|disquettes?)\b");
+        @"\b(games?|\w*spi?el(en|len|letjes)?|jeux?|gioco|giochi|juegos?|jogos?|videogioc\w*|videojuegos?|spiele?|software|licentie|oem|diskettes?|floppy(['‘’]?s| disk\w*)?|disquettes?|gr[ay]|gier|oprogramowanie|dyskiet\w+)\b");
 
-    private static readonly Regex GamesForPc = R(@"\b(jeux?|gioco|giochi)( vid[eé]os?)?( sur)? pc\b|\bgame for dos|\bpc[- ]?(games?|spi?el\w*|cd\w*)\b(?! ?(pc|computer))|\bvoor (de )?pc\b|\bcomputer ?spel\w*");
+    private static readonly Regex GamesForPc = R(@"\b(jeux?|gioco|giochi)( vid[eé]os?)?( sur)? pc\b|\bgame for dos|\bpc[- ]?(games?|spi?el\w*|cd\w*)\b(?! ?(pc|computer))|\bgr[ay] komputerow\w+\b(?!.*\b(kart|p[łl]yt)).*|\bgr[ay] (retro |na )?pc\b|\bpc gra\b|\bvoor (de )?pc\b|\bcomputer ?spel\w*");
 
     private static readonly Regex Device = R(
-        @"\b(pc'?s?|computers?|laptops?|desktops?|\w*kaart(en)?|\w*moederbord(en)?|set|motherboard|ordinateurs?|rechner|sched[ae]|tarjetas?|placas?|ordenador(es)?|computador(es)?)\b");
+        @"\b(pc'?s?|computers?|laptops?|desktops?|\w*kaart(en)?|\w*moederbord(en)?|set|motherboard|ordinateurs?|rechner|sched[ae]|tarjetas?|placas?|ordenador(es)?|computador(es)?|komputer\w*|kart[ay]?|p[łl]yt[ay] g[łl][óo]wn\w+)\b");
 
     /// <summary>Geluid van nu: een usb-kastje of een mengpaneel.</summary>
     private static readonly Regex ModernAudio = R(
@@ -308,7 +315,7 @@ public static class RetroPc
     /// <summary>Auto's en ander spul waar "computer" of een los getal in voorkomt.</summary>
     private static readonly Regex OtherGoods = R(
         @"\b(motormanagement|ecu|boordcomputer|fiets\w*|duik\w*|audi|bmw|volkswagen|vw|opel|renault|ford|skoda|citro[eë]n|peugeot|volvo|" +
-        @"mercedes|toyota|commodore|amiga|macintosh|apple|nintendo|playstation|console|radiocassette|telefoon|horloge|calculator|zakjapanner|[ée]checs|speelgoed|" +
+        @"mercedes|toyota|commodore|amiga|atari|z[łl]om|e-?waste|rafinacj\w*|odzysk\w*|macintosh|apple|nintendo|playstation|console|radiocassette|telefoon|horloge|calculator|zakjapanner|[ée]checs|speelgoed|" +
         @"postkaart\w*|postcards?|feldpost|litho\w*|ansicht\w*|wwi+|pc ~?1[89]\d\ds?|cartolina|promocard|filament|boombox|porcelain|borsa|\w*bril|camera|\w*advertenties|\d+-pc|pc-[xw]\w*\d+|\w*lampe?|cpsm|cpa|publicit[eé]|pochette|flamme|assurances|photo|gommes?|pins|tour eiffel|laptoptas\w*)\b");
 
     /// <summary>
