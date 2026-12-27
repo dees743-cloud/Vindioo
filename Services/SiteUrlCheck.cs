@@ -50,6 +50,11 @@ public static class SiteUrlCheck
         // opvragen, langs de controle op de zoek-URL heen.
         Voeg(def.BrowseUrlTemplate);
 
+        // En die voor wat al verkocht is: de retro-pc-jacht haalt ze op, ook via de brug.
+        Voeg(def.SoldSearchUrlTemplate);
+        if (!string.IsNullOrWhiteSpace(def.SoldSearchUrlTemplate))
+            Voeg(Bouw(() => Sources.SearchUrlBuilder.Build(def.SoldSite(), "test", null, 2)));
+
         // En de GEBOUWDE url, niet alleen het sjabloon. Een vast fragment of een PageTemplate
         // dat met een @ begint, maakt alles ervoor tot gebruikersnaam en de host erna de echte
         // bestemming. Nagemeten op 18 oktober 2026: sjabloon "https://www.2dehands.be" komt

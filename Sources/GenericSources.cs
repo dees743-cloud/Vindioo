@@ -287,7 +287,11 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             Services.Log.Write($"{_def.Name}: pagina {page} -> {Services.Log.Url(url, sjabloon)}");
 
             var content = await FetchAsync(url, browser, maxResults, progress, vervolgpagina: page > 1, ct);
-            var listings = await ParseAsync(content, maxResults, ct);
+
+            // Een handvol extra lezen: bij eBay is de eerste kaart reclame zonder titel. Met precies
+            // honderd kaarten bleven er 99 over, en voor die ene haalde de app bij elk zoekwoord nog twee
+            // pagina's van 2 MB op (27 december 2026). Wat te veel is, valt hieronder weg.
+            var listings = await ParseAsync(content, maxResults > int.MaxValue - 10 ? maxResults : maxResults + 10, ct);
 
             if (page == 1)
             {

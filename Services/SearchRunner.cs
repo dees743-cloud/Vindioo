@@ -471,7 +471,9 @@ public class SearchRunner
                         alles.TryAdd(l.Key, l);
                     }
 
+                    // Een gewild stuk is altijd goed: "Roland sound canvas sc 88" zegt nergens dat het bij een pc hoort.
                     var goed = binnen.Where(l => RetroPc.Judge(l.Title, l.Description) is not null ||
+                                                RetroValue.Recognise(l.Title) is not null ||
                                                 RetroGames.Recognise(l.Title, l.Description) is not null).ToList();
 
                     foreach (var l in goed) (l.HuntTerm, l.HuntFoundAt) = (woord, DateTime.Now);

@@ -44,7 +44,7 @@ blaster" en "3dfx" (`EveryTurn`), en daarnaast de woorden die het langst wachten
 die rechtstreeks antwoordt (`TermsPerTurn`), twee via Playwright, de brug of de linkmotor
 (`TermsPerSlowTurn`). Tot 27 december 2026 kreeg een rechtstreekse site alles elke beurt, en gaf
 Vinted telkens na het vijftiende woord een 429: "partij computers" en "lot computers" kwamen daar
-nooit aan bod. eBay gaf na vijftien pagina's in twee minuten een foutpagina, en een kwartier later nog altijd.
+nooit aan bod. eBay gaf na vijftien pagina's in twee minuten een foutpagina. Na een halfuur lukte één zoekwoord, en een minuut later weigerde het opnieuw. Een zoekwoord kostte er toen drie pagina's, omdat de reclamekaart vooraan meetelde; nu één.
 
 Wat die andere woorden vonden, blijft staan tot hun woord opnieuw aan de
 beurt was, hoogstens twee dagen (`RetroPc.Stays`). Tot 26 december 2026 verdween het na één beurt: na

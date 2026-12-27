@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Vindioo.Models;
 using Vindioo.Services;
+using Vindioo.Sources;
 
 namespace Vindioo.Checks;
 
@@ -137,11 +138,12 @@ public static class RetroPcChecks
 
             aanbod["3dfx"] = new[] { "3dfx voodoo 2", "3dfx t-shirt" };
             aanbod["vlb"] = new[] { "Geforce agp videokaart", "3dfx voodoo 2" };
+            aanbod["matrox"] = new[] { "Roland sc 55 module sound canvas original" };
             stuk = "486";
 
             var o1 = await runner.RunAsync(z);
             var titels1 = o1.All.Select(l => l.Title).OrderBy(t => t).ToList();
-            Check.Dat(titels1.SequenceEqual(new[] { "3dfx voodoo 2", "Geforce agp videokaart" }),
+            Check.Dat(titels1.SequenceEqual(new[] { "3dfx voodoo 2", "Geforce agp videokaart", "Roland sc 55 module sound canvas original" }),
                 $"enkel wat de moeite is, en elk maar één keer ({string.Join(", ", titels1)})");
             Check.Dat(o1.ToReport.Count == 0, "de eerste beurt meldt niets");
             Check.Dat(!z.HuntTermsDone["JachtSite"].Contains("486"), "een zoekwoord dat mislukte, telt niet als gedaan");
@@ -233,6 +235,19 @@ public static class RetroPcChecks
         Check.Dat(beurt.All.Single(l => l.Title == kaart).BargainText.StartsWith("Sound Blaster AWE64 Gold"),
             $"een vage titel van € 10 wordt een koopje dankzij de beschrijving ({beurt.All.Single(l => l.Title == kaart).BargainText})");
         Check.Dat(paginas == 1 && history.GetReadPages().Count(p => p.Key.StartsWith("TrageSite")) == 1, $"met één pagina, en maar één keer ({paginas})");
+
+        // Zoals eBay: een grote pagina, met vooraan een reclamekaart zonder titel.
+        var opgehaald = 0;
+        site.Antwoord = _ =>
+        {
+            Interlocked.Increment(ref opgehaald);
+            return "<html><body><div class='item'></div>" + string.Concat(Enumerable.Range(1, 60).Select(i =>
+                $"<div class='item'><a class='t' href='/k/{i}'>kaart {i}</a><span class='p'>€ 10</span></div>")) + new string('x', 70_000) + "</body></html>";
+        };
+        var metPaginas = site.Site("ReclameSite");
+        metPaginas.PageTemplate = "&p={page}";
+        var kaarten = await SourceFactory.Create(metPaginas).SearchAsync("x", 25, null, null, default);
+        Check.Dat(kaarten.Count == 25 && opgehaald == 1, $"een reclamekaart vooraan kost geen extra pagina's ({kaarten.Count} zoekertjes, {opgehaald} pagina)");
     }
     private static void Stukken()
     {

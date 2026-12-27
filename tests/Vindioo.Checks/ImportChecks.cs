@@ -121,6 +121,19 @@ public static class ImportChecks
             Check.Dat(store.Import(apenstaart, out var reden2) is null && reden2.Contains("127.0.0.1"),
                 $"een volgorde die de URL naar een ander adres buigt, wordt geweigerd ({reden2})");
 
+            // De URL voor wat al verkocht is, gaat ook via je eigen Chrome.
+            var verkocht = Schrijf("verkocht-router.json", new
+            {
+                Name = "Proefsite verkocht bij de router",
+                BaseUrl = "https://www.voorbeeld.be",
+                SearchUrlTemplate = "https://www.voorbeeld.be/q/{query}/",
+                SoldSearchUrlTemplate = "https://192.168.1.1/verkocht?q={query}",
+                ItemSelector = "div.item"
+            });
+
+            Check.Dat(store.Import(verkocht, out var redenV) is null && redenV.Contains("eigen netwerk"),
+                $"en een verkoop-URL naar je eigen netwerk ook ({redenV})");
+
             // En een gewoon bestand met volgordes komt binnen, met de volgorde als tekst gelezen -
             // zo staat ze in het sitebestand.
             var gewoon = Schrijf("blader-gewoon.json", new
