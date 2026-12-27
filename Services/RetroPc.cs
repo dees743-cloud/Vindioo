@@ -30,7 +30,7 @@ public static class RetroPc
     /// kost een zoekwoord 2 tot 14 seconden, en alles elk uur zou te veel verkeer zijn vanuit je
     /// eigen browser. Op 27 december 2026 gaf eBay na vijftien pagina's kort na elkaar een foutpagina.
     /// </summary>
-    public const int TermsPerSlowTurn = 3;
+    public const int TermsPerSlowTurn = 2;
 
     /// <summary>
     /// En zoveel een site die rechtstreeks antwoordt. Tot 27 december 2026 kreeg die elke beurt alle

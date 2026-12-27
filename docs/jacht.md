@@ -6,8 +6,10 @@ retro-pc's. Alles staat in `Services/RetroPc.cs`; de knop is `HuntButton_Click`.
 
 ## Twee helften
 
-1. **Breed zoeken** (`Terms`). Vijftien tot zeventien zoekwoorden, in de taal van de site (`.fr`, `.de`, anders
-   Nederlands). Ook vage, want wie een doos oude kaarten verkoopt, weet niet wat erin zit.
+1. **Breed zoeken** (`Terms`). Een twintigtal zoekwoorden in de taal van de site (`.fr`, `.de`, anders
+   Nederlands), ook vage, want wie een doos oude kaarten verkoopt, weet niet wat erin zit. Daarachter
+   de naam van elk gewild stuk (`RetroValue.Products`): wat aan die lijst toegevoegd wordt, wordt
+   vanzelf ook gezocht.
 2. **Streng oordelen** (`Judge`). Vaste regels op titel en beschrijving, geen AI. De volgorde telt:
    eerst wat het zeker niet is, dan wat het zeker wel is, dan de vage titels.
 
@@ -21,6 +23,12 @@ Nagemeten op 1303 echte titels van 2dehands en Marktplaats in hun computerrubrie
 over. De zoekwoorden "geluidskaart", "socket 7", "videokaarten" en "computer onderdelen" leverden
 samen 495 zoekertjes en geen enkel dat een ander woord niet ook vond; die staan er dus niet in.
 
+Op 27 december 2026 zo'n 75 andere woorden gemeten, telkens wat ze opleverden bovenop de bestaande.
+Op Marktplaats: "matrox" 20 nieuwe, "tnt2" 15, "vintage pc" 13, "oude computeronderdelen" 13, "retro
+hardware" 12. Op kleinanzeigen: "tnt2" 23, "486 mainboard" 21, "socket 7" 19, "matrox" 17, "vlb"
+15, "mainboard slot 1" 15, "radeon 9800" 14. "simm" en "edo ram" gaven er op Marktplaats elk 23, maar
+dat is los geheugen, en dat is zelden iets waard. "olivetti", "tulip", "crt monitor" en "zip drive": bijna niets.
+
 Zonder rubriek is "486" vooral een autotype. Heeft een site een keuzefilter met "Computer..."
 erin, dan zet `CreateSearch` dat aan. De app kent daarbij geen enkele site bij naam.
 
@@ -31,11 +39,15 @@ site beter uit. De sites via de browser of de brug zijn nog niet op een echte be
 
 ## Verkeer
 
-Per zoekwoord hoogstens 100 zoekertjes (`PerTerm`). Een site die rechtstreeks antwoordt krijgt
-alle woorden elke beurt. Een site via Playwright, de brug of de linkmotor krijgt elke beurt
-"awe64", "sound blaster" en "3dfx" (`EveryTurn`), en daarnaast twee andere (`TermsPerSlowTurn`), wat
-het langst wacht eerst. Wat die andere woorden vonden, blijft staan tot hun woord opnieuw aan de
-beurt was, hoogstens een dag (`RetroPc.Stays`). Tot 26 december 2026 verdween het na één beurt: na
+Per zoekwoord hoogstens 100 zoekertjes (`PerTerm`). Elke site krijgt elke beurt "awe64", "sound
+blaster" en "3dfx" (`EveryTurn`), en daarnaast de woorden die het langst wachten: tien op een site
+die rechtstreeks antwoordt (`TermsPerTurn`), twee via Playwright, de brug of de linkmotor
+(`TermsPerSlowTurn`). Tot 27 december 2026 kreeg een rechtstreekse site alles elke beurt, en gaf
+Vinted telkens na het vijftiende woord een 429: "partij computers" en "lot computers" kwamen daar
+nooit aan bod. eBay gaf na vijftien pagina's in twee minuten een foutpagina, en een kwartier later nog altijd.
+
+Wat die andere woorden vonden, blijft staan tot hun woord opnieuw aan de
+beurt was, hoogstens twee dagen (`RetroPc.Stays`). Tot 26 december 2026 verdween het na één beurt: na
 drie beurten toonde de lijst van leboncoin enkel nog wat de laatste drie woorden vonden.
 
 ## Koopjes
@@ -43,8 +55,10 @@ drie beurten toonde de lijst van leboncoin enkel nog wat de laatste drie woorden
 Sinds 26 december 2026 meldt een jacht niet meer wat nieuw is, maar wat **goedkoop** is
 (`RetroValue`, `RetroWatch`). Drie soorten:
 
-- **Een gewild stuk aan hoogstens de helft** van de mediaan elders. De lijst (`Products`) komt van
-  de eigenaar: 3dfx, de populaire Sound Blasters, en enkele kaarten en moederborden van toen.
+- **Een gewild stuk aan hoogstens de helft** van wat het opbrengt. De lijst (`Products`) komt van
+  de eigenaar: 3dfx, de populaire Sound Blasters, en enkele kaarten en moederborden van toen. Op 27
+  december 2026 aangevuld met wat er op eBay duur verkocht was en Vindioo niet herkende (Roland, AdLib,
+  Game Blaster, Vortex 2, Pro Audio Spectrum, Yamaha XG).
 - **Een topstuk zonder prijs** (3dfx, AWE64 Gold, Gravis), enkel als het er net bijkwam.
 - **Een set computers** tot € 50 (`SetMaximum`). Daar bestaat geen marktprijs voor.
 
@@ -52,6 +66,23 @@ Sinds 26 december 2026 meldt een jacht niet meer wat nieuw is, maar wat **goedko
 2dehands en Marktplaats hadden samen maar nul tot drie prijzen voor de meeste stukken. Met alle
 rechtstreekse sites van de jacht erbij: Voodoo 2 zes prijzen (mediaan € 215), Voodoo 1 elf
 (€ 125), AWE64 Gold vijf (€ 300). De mediaan zelf rekent `PriceIndicator.Reeks` uit.
+
+**Verkoopprijzen gaan voor.** Een vraagprijs is wat iemand hoopt. Heeft een site een
+`SoldSearchUrlTemplate`, dan zoekt `LookupSoldAsync` op wat er echt verkocht is: één stuk per
+beurt, elk om de twee weken, bewaard in `marketprices` onder "(verkocht)". De mediaan van 738
+verkopen op eBay (december 2026): Voodoo 5 € 474, Gravis € 426, MT-32 € 249, AWE64 Gold € 238,
+Voodoo 2 € 224, Voodoo 3 € 169, Vortex 2 € 169, Sound Canvas € 162, Banshee € 140, AWE32 € 113, AWE64
+€ 62, Sound Blaster 16 € 50. Bij minder dan tien verkopen telt het laagste kwart (`SoldValue`), en er moet
+minstens € 30 tussen kost en opbrengst zitten (`MinimumGain`). Voor een AWE64 vroeg men elders € 90 tot 100: een "koopje" van € 45 is
+er dus geen. Bij "beste voorstel geaccepteerd" toont eBay de vraagprijs, dus de echte ligt iets lager.
+
+**De prijs tot bij je thuis** (`RetroWatch.Cost`): met de verzending als de site die toont
+(`ShippingSelector`), en 21 % btw op het geheel als het van buiten de EU komt. Een AWE64 van
+€ 14,43 uit Engeland kostte zo € 40, en was volgens de verkoper "Not Working". Eventuele andere
+invoerkosten zitten er niet in. Wat "untested" is, krijgt "ongetest" op de kaart.
+
+**Een label kan ook weer weg**: kost een gemeld stuk meer dan drie kwart van wat het opbrengt, dan
+is het geen koopje meer. Met die marge, anders komt en gaat het label van beurt tot beurt.
 
 **Verkeer.** De prijs van een stuk wordt één keer per week opgezocht, hoogstens vier stukken per
 beurt, en enkel als er een te koop staat. Vraagprijzen blijven negentig dagen meetellen, zodat
@@ -91,8 +122,11 @@ Ollama uit, dan wacht het zoekertje; bij een spel op volledig scherm slaat de be
 25 en op Vinted twee van de 100: luidsprekers, stempels en naaimachines. "Creative ct" (hun
 modelnummers) gaf er op kleinanzeigen 19 van de 25, "creative isa" op Vinted 24 van de 100.
 
-**eBay geeft geen beschrijving**: het sitebestand heeft geen `DetailDescriptionSelector`, dus daar
-beslist de titel alleen.
+**eBay**: de beschrijving zit in een iframe op een andere host en is niet te lezen. De staat en de
+opmerking van de verkoper staan wel op de pagina, en dat volstaat voor "werkt niet". Het adres van
+een zoekertje draagt er per zoekopdracht andere kenmerken; daarom telt enkel het nummer als identiteit
+(`GenericSource.SchoonAdres`). Voordien stond dezelfde kaart er tot drie keer, en werd ze elke beurt
+opnieuw gemeld: 423 zoekertjes waren er 370.
 
 **Waar je ze ziet.** De koopjes staan altijd bovenaan, welke volgorde er ook gekozen is en ook met
 "Enkel nieuwe" aan (`ListingComparer.BargainsFirst`), en de zoekopdracht krijgt een groen bolletje
@@ -115,8 +149,8 @@ verouderen: wie ze ververst, past ook de datum hierboven aan.
 ## Vertrekpunt
 
 Het vertrekpunt geldt hier **per zoekwoord en per site** (`SavedSearch.HuntTermsDone`): de eerste
-keer dat een woord lukt, brengt het zijn hele voorraad mee, en dat telt niet als "net bijgekomen". Voor
-een site die roteert, staat de controle op "verdacht leeg" uit: 0 voor "3dfx" na 40 voor
+keer dat een woord lukt, brengt het zijn hele voorraad mee, en dat telt niet als "net bijgekomen". Bij
+een jacht staat de controle op "verdacht leeg" uit: 0 voor "3dfx" na 40 voor
 "pentium" zegt niets.
 
 ## Grens

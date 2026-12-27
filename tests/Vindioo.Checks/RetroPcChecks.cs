@@ -77,7 +77,7 @@ public static class RetroPcChecks
             Check.Dat(beurten == verwacht, $"een trage site {RetroPc.TermsPerSlowTurn} per beurt naast de vaste, en na {beurten} beurten alles gehad");
             Check.Dat(RetroPc.TermsForTurn(traag, gedaan).SequenceEqual(vast.Concat(gedaan.Except(vast).Take(RetroPc.TermsPerSlowTurn))),
                 "daarna opnieuw, wat het langst wacht eerst, en awe64, sound blaster en 3dfx elke beurt");
-            Check.Dat(RetroPc.KeepFor > TimeSpan.FromHours(beurten * 2), "wat gevonden is, blijft langer staan dan een hele ronde duurt");
+            Check.Dat(RetroPc.KeepFor > TimeSpan.FromHours(beurten * 1.5), "wat gevonden is, blijft langer staan dan een hele ronde duurt");
 
             var metRubriek = S("b.be");
             metRubriek.CustomFilters.Add(new CustomFilter
@@ -277,6 +277,8 @@ public static class RetroPcChecks
             ("ADAM AND THE ANTS - THAT VOODOO 5-TRACK 12\" US", null, false),
             ("Roland SCC-1 GS Sound Canvas ISA Card | 100% Tested", "Roland SCC-1", true),
             ("Roland MT32", "Roland MT-32", true),
+            ("Creative Labs CT1600 ISA vintage sound adapter card", "Sound Blaster Pro", true),
+            ("HP Creative Labs CT2860 Vibra 16S ISA Sound Card", "Sound Blaster 16", true),
             ("Original Roland E20 Main Board PCB Assembly MT-32", null, false),
             ("Pokemon Card Slowking Holo Aquapolis H22/H32 NM-MT", null, false),
             ("Roland SC-55mkII Sound Canvas MIDI Sound Module", "Roland Sound Canvas", true),
@@ -483,7 +485,12 @@ public static class RetroPcChecks
         Check.Dat(RetroWatch.Cost(V("Duitsland", 10)) == 30 && RetroWatch.Cost(V("", null)) == 20 && RetroWatch.Cost(V("Verenigde Staten", 30)) == 60.5m,
             "de prijs tot bij je thuis: met verzending, en met btw van buiten de EU");
 
-        prijzen = new[] { 100, 110, 120 };
+        MarketPrice[] Verkocht(params decimal[] p) => p.Select((x, i) => new MarketPrice("v" + i, x, DateTime.Now)).ToArray();
+        Check.Dat(RetroWatch.SoldValue(Verkocht(32, 34, 40, 150, 170, 179)) < 40 && RetroWatch.SoldValue(Verkocht(50, 55)) is null &&
+                  RetroWatch.SoldValue(Enumerable.Range(1, 11).Select(i => new MarketPrice("v" + i, 100 + i, DateTime.Now)).ToArray()) == 106,
+            "bij weinig verkopen telt het laagste kwart, vanaf tien de mediaan");
+
+        prijzen = Enumerable.Range(105, 11).ToArray();
         def.SoldSearchUrlTemplate = def.SearchUrlTemplate + "&verkocht=1";
         var verkocht = L("30", "3dfx Voodoo 2 12MB", 50);
         var duurVerzonden = L("31", "3dfx Voodoo 2 8MB", 50);

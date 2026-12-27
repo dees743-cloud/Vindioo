@@ -46,9 +46,9 @@ public static class RetroWatch
 
     /// <summary>
     /// Zoveel stukken per beurt opzoeken bij wat al verkocht is, en elk om de twee weken. Weinig, want
-    /// eBay gaf op 27 december 2026 na vijftien zulke pagina's een foutpagina.
+    /// eBay gaf op 27 december 2026 na vijftien zulke pagina's een foutpagina, en een kwartier later nog altijd.
     /// </summary>
-    public const int SoldLookupsPerTurn = 2;
+    public const int SoldLookupsPerTurn = 1;
 
     private static readonly TimeSpan SoldHoudbaar = TimeSpan.FromDays(14);
 
@@ -68,6 +68,17 @@ public static class RetroWatch
         var som = (listing.Price ?? 0) + (listing.ShippingCost ?? 0);
         return Math.Round(OutsideEu.IsMatch(listing.Location) ? som * (1 + ImportShare) : som, 2);
     }
+
+    /// <summary>
+    /// Wat een stuk opbrengt, uit wat er verkocht is. Bij minder dan tien verkopen het laagste kwart in plaats van de
+    /// mediaan: van de Audigy 2 ZS stonden er zes, van € 32 tot € 179, en met de mediaan heetten er
+    /// ineens zes van € 20 tot € 30 een koopje.
+    /// </summary>
+    public static decimal? SoldValue(IReadOnlyList<MarketPrice>? prijzen) =>
+        Median(prijzen, "") is { } r ? (r.Count >= 10 ? r.Median : r.Low) : null;
+
+    /// <summary>Zoveel moet er minstens tussen kost en opbrengst zitten, anders is doorverkopen de moeite niet.</summary>
+    public const decimal MinimumGain = 30;
 
     /// <summary>Onder deze naam staan de verkoopprijzen van een stuk, naast de vraagprijzen, in dezelfde tabel.</summary>
     public static string SoldKey(RetroProduct product) => product.Name + " (verkocht)";
@@ -123,7 +134,7 @@ public static class RetroWatch
                 // En wat met de verzending erbij, of tegen een echte verkoopprijs, geen koopje blijkt. Met
                 // een marge, zodat een label niet van de ene beurt op de andere komt en gaat.
                 if (blijft && RetroValue.Recognise(listing.Title) is { } stuk && RetroValue.HasPrice(listing, Site(listing)) &&
-                    Reference(stuk, history, listing.Key) is { } waarde && Cost(listing) > waarde.Median * Share * 1.5m) blijft = false;
+                    Reference(stuk, history, listing.Key) is { } waarde && Cost(listing) > waarde * Share * 1.5m) blijft = false;
 
                 listing.BargainText = blijft ? eerder : "";
                 if (!blijft) history.RemoveBargain(listing.Key);
@@ -262,7 +273,7 @@ public static class RetroWatch
                 kandidaten.Any(l => RetroValue.HasPrice(l, Site(l))))
             {
                 verkochtOpgezocht++;
-                if (await LookupSoldAsync(product, search, sites, ct) is { } vers)
+                if (await LookupSoldAsync(product, search, outcome, sites, ct) is { } vers)
                 {
                     vers = vers.Concat((verkocht?.Prices ?? new()).Where(p => DateTime.Now - p.SeenAt < Onthouden)).DistinctBy(p => p.Key).ToList();
                     history.SaveMarketPrices(SoldKey(product), vers);
@@ -271,7 +282,7 @@ public static class RetroWatch
                 else verkochtOpgezocht = SoldLookupsPerTurn;
             }
 
-            var opbrengst = Median(history.GetMarketPrices(SoldKey(product))?.Prices, "");
+            var opbrengst = SoldValue(history.GetMarketPrices(SoldKey(product))?.Prices);
 
             foreach (var listing in kandidaten)
             {
@@ -281,7 +292,7 @@ public static class RetroWatch
                 {
                     var kost = Cost(listing);
                     var reden = opbrengst is { } o
-                        ? kost <= o.Median * Share ? $"verkocht voor ± {PriceRange.Euro(o.Median)}" : null
+                        ? kost <= o * Share && o - kost >= MinimumGain ? $"verkocht voor ± {PriceRange.Euro(o)}" : null
                         : Reason(product, kost, prijzen, listing.Key);
                     if (reden is null) continue;
 
@@ -293,7 +304,7 @@ public static class RetroWatch
                 else if (product.Top && nieuw.Contains(listing.Key) && !RetroValue.IsAuction(listing, Site(listing)))
                 {
                     listing.BargainText = $"{product.Name}, zonder prijs" +
-                                          (opbrengst is { } o ? $": verkocht voor ± {PriceRange.Euro(o.Median)}" :
+                                          (opbrengst is { } o ? $": verkocht voor ± {PriceRange.Euro(o)}" :
                                            markt is { } m ? $": elders ± {PriceRange.Euro(m.Median)}" : "");
                 }
                 else continue;
@@ -343,8 +354,8 @@ public static class RetroWatch
     }
 
     /// <summary>De waarde van een stuk uit wat al bewaard is: de verkoopprijs, en anders de vraagprijs.</summary>
-    private static PriceRange? Reference(RetroProduct product, HistoryStore history, string eigen) =>
-        Median(history.GetMarketPrices(SoldKey(product))?.Prices, "") ?? Median(history.GetMarketPrices(product.Name)?.Prices, eigen);
+    private static decimal? Reference(RetroProduct product, HistoryStore history, string eigen) =>
+        SoldValue(history.GetMarketPrices(SoldKey(product))?.Prices) ?? Median(history.GetMarketPrices(product.Name)?.Prices, eigen)?.Median;
 
     /// <summary>De mediaan van de andere zoekertjes, zonder uitschieters. Null bij te weinig prijzen.</summary>
     public static PriceRange? Median(IReadOnlyList<MarketPrice>? prijzen, string eigen)
@@ -412,7 +423,7 @@ public static class RetroWatch
     /// (<see cref="SiteDefinition.SoldSearchUrlTemplate"/>). Null als er geen zo'n site is of als ze niets gaf.
     /// </summary>
     private static async Task<List<MarketPrice>?> LookupSoldAsync(RetroProduct product, SavedSearch search,
-        IReadOnlyList<SiteDefinition> sites, CancellationToken ct)
+        SearchOutcome outcome, IReadOnlyList<SiteDefinition> sites, CancellationToken ct)
     {
         var actief = search.ActiveSites.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var binnen = new List<Listing>();
@@ -421,6 +432,8 @@ public static class RetroWatch
         try
         {
             foreach (var def in sites.Where(s => actief.Contains(s.Name) && s.SoldSearchUrlTemplate.Trim() != "" &&
+                                                 // Weigerde ze daarnet al, dan niet nog eens aandringen.
+                                                 !outcome.SiteErrors.ContainsKey(s.Name) &&
                                                  (!s.UseBridge || BridgeServer.Instance.ExtensionAlive)))
             {
                 try

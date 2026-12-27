@@ -124,7 +124,8 @@ public static class SitesChecks
 
             history.MarkSeen(zoek.Id, new[] { a, b, c, ander, volg + "?_skw=awe64&hash=1", volg + "?_skw=voodoo&hash=2" });
             history.AddFavorite(new Listing { Source = "AV", ExternalId = "https://x/nl/kavel/2/b?fi=MQ", Title = "B", Url = "https://x/nl/kavel/2/b?fi=MQ" });
-            history.SaveOutcome(zoek.Id, new[] { new Listing { Source = "AV", ExternalId = "https://x/nl/kavel/1/a?fi=MQ", Title = "A" } });
+            history.SaveOutcome(zoek.Id, new[] { new Listing { Source = "AV", ExternalId = "https://x/nl/kavel/1/a?fi=MQ", Title = "A" },
+                                              new Listing { Source = "AV", ExternalId = "https://x/nl/kavel/1/a?fi=Mg", Title = "A" } });
 
             var sites = new[]
             {
@@ -137,7 +138,7 @@ public static class SitesChecks
                 $"al gezien: omgezet, dubbels samengevoegd, en zonder patroon enkel wat achter het nummer van het zoekertje hing ({string.Join(", ", history.GetSeenKeys(zoek.Id))})");
             Check.Dat(history.GetFavoriteKeys().Contains("AV:2") && history.GetFavorites().Any(f => f.ExternalId == "2"),
                 "favorieten: sleutel en id omgezet");
-            Check.Dat(history.GetOutcome(zoek.Id).Single().ExternalId == "1", "bewaarde resultaten: omgezet");
+            Check.Dat(history.GetOutcome(zoek.Id).Single().ExternalId == "1", "bewaarde resultaten: omgezet, en een dubbel is weg");
             Check.Dat(eerste > 0 && history.ApplyIdPatterns(sites) == 0, "een tweede keer verandert niets");
         }
 

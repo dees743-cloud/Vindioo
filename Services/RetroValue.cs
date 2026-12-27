@@ -37,7 +37,7 @@ public static class RetroValue
         new("AdLib", "adlib sound card", R(@"^(?!.*\b(compat\w*|kompat\w*|diy|kit|sergey)).*\bad-?lib\b.*\b(gold|isa|music synth\w*|\w*(card|kaart|karte)|carte|scheda)\b"), Top: true),
         new("Creative Game Blaster", "creative game blaster", R(@"\bcreative\b.*\b(game ?blaster|music system)\b|\bct-?1300a?\b"), Top: true),
         new("Roland MT-32", "roland mt-32", R(@"^(?!.*\b(emulator|raspberry|munt|mt-?32-?pi|main ?board|pcb|knobs?|buttons?)\b).*(\broland\b.*\b(mt-?32|cm-?32l|lapc-?i|lapc-?1)\b|\b(mt-?32|cm-?32l|lapc-?i)\b.*\b(roland|midi)\b)")),
-        new("Roland Sound Canvas", "roland sc-55", R(@"\b(roland|sound ?canvas)\b.*\bsc ?-?(55|88)\w*|\bsc ?-?(55|88)\w*.*\b(roland|sound ?canvas)\b")),
+        new("Roland Sound Canvas", "roland sc-55", R(@"\b(roland|sound ?canvas)\b.*\bsc ?-?(33|50|55|88)\w*|\bsc ?-?(33|50|55|88)\w*.*\b(roland|sound ?canvas)\b")),
         new("Aureal Vortex 2", "aureal vortex 2", R(@"\baureal\b.*\bvortex ?2\b|\bvortex ?2\b.*\baureal\b|\bau8830\b|\bmonster sound mx300\b")),
         new("Yamaha XG-kaart", "yamaha db50xg", R(@"\b(db|sw)-?(50|51|60|1000) ?-?xg\b")),
         new("Pro Audio Spectrum", "pro audio spectrum", R(@"\bpro ?audio ?spectrum\b(?!.*\b(analy[sz]\w*|meter)\b)")),
@@ -45,8 +45,8 @@ public static class RetroValue
         new("Sound Blaster AWE32", "awe32", R(@"\bawe[ -]?32\b|\b32 awe\b|\bct-?(2760|39[089]0)\b")),
         new("Sound Blaster 32", "sound blaster 32", R(@"\bsound ?blaster ?-?32\b|\bct-?36[0-7]0\b")),
         new("Sound Blaster 1.x of 2.0", "sound blaster 2.0", R(@"\bsound ?blaster ?(1\.[05]|2\.0)\b|\bct-?13[25]0b?\b")),
-        new("Sound Blaster Pro", "sound blaster pro isa", R(@"\bsound ?blaster ?pro\b(?!.*\b(gaming|extern\w*|usb|sb\d{4}|ae-?\d|h\d)\b)")),
-        new("Sound Blaster 16", "sound blaster 16 isa", R(@"\bsound ?blaster ?-?16\b(?!.*\bpci\b)")),
+        new("Sound Blaster Pro", "sound blaster pro isa", R(@"\bct-?(1330a?|1600|2600)\b|\bsound ?blaster ?pro\b(?!.*\b(gaming|extern\w*|usb|sb\d{4}|ae-?\d|h\d)\b)")),
+        new("Sound Blaster 16", "sound blaster 16 isa", R(@"\bsound ?blaster ?-?16\b(?!.*\bpci\b)|\bct-?(17[4-7]0|22\d0|2770|2[89]\d0|41\d0)\b")),
         new("Creative Wave Blaster", "wave blaster", R(@"\bwave ?blaster\b(?! ?(header|connector|aansluiting|anschlu\w*|port))|\bct-?19[01]0\b")),
         new("Sound Blaster Audigy 2 ZS", "audigy 2 zs", R(@"\baudigy ?2 ?zs\b(?!.*\b(extern\w*|hub|notebook|pcmcia)\b)")),
         new("GeForce 256", "geforce 256", R(@"\bgeforce ?256\b(?! ?mb)")),
@@ -85,7 +85,7 @@ public static class RetroValue
     private static readonly Regex Extra = R(
         @"l[uü]fter\w*|\w*k[uü]hler\b|k[uü]hlung|\bkoeler|koeling|\bcooler\b|\bcooling\b|heat ?sink|\bfans?\b|ventilat\w+|ventirad|dissipat\w+|radiateur|koelblok|" +
         @"\bbrackets?\b|\bslotblech|beugel|\bmounts?\b|\bhouder|\bholder|\bshroud|" +
-        @"\b(cavo|c[aâ]bles?|kabel|cabo|nappe)\b|\w+kabel\b|adapter|adaptateur|" +
+        @"\b(cavo|c[aâ]bles?|kabel|cabo|nappe)\b|\w+kabel\b|adapter(?! card)|adaptateur|" +
         @"\bdrivers?\b|treiber\w*|pilotes?\b|software|logiciel|dis(k|qu)ett\w*|floppy|floppies|\bdis[ck]s?\b|\b(install\w*|original|driver|treiber)[- ]?(cd|dis[ck])|\bcd(-?rom)?s?\b");
 
     /// <summary>Hier staat de kaart zelf: haar geheugen, of het woord kaart in een van de talen.</summary>

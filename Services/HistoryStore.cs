@@ -467,6 +467,10 @@ public class HistoryStore
                 if (NieuweSleutel(voorvoegsel + externId) is { } nieuw)
                     Schrijf("UPDATE outcome SET externalId = $id WHERE rowid = $rij", rij, nieuw, nieuw[voorvoegsel.Length..]);
 
+            // Twee bewaarde resultaten die hetzelfde zoekertje blijken: enkel het eerste blijft.
+            Schrijf("DELETE FROM outcome WHERE source = $id AND rowid > $rij AND rowid NOT IN " +
+                    "(SELECT MIN(rowid) FROM outcome GROUP BY searchId, source, externalId)", 0, "", site.Name);
+
             transaction.Commit();
         }
 
