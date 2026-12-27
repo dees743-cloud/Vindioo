@@ -44,6 +44,10 @@ internal static class ScriptJsonChecks
         Klopt(gewoon, "__NEXT_DATA__");
         Check.Dat(gewoon[0].ImageUrls.SequenceEqual(new[] { "https://f.test/1?rule=klein" }) && gewoon[1].ImageUrls.Count == 0,
             "::append plakt iets achter een adres, en niets achter een lege waarde");
+        Check.Dat((await GenericSource.ReadFieldsAsync("<script id='f'>\"https://f.test/1?rule=auto\",\"https://f.test/2?rule=auto\"</script>",
+                "script#f::match(\"(https://f\\.test/[^\"]+)\\?rule=auto\")::append(?rule=jpeg)"))
+                .SequenceEqual(new[] { "https://f.test/1?rule=jpeg", "https://f.test/2?rule=jpeg" }),
+            "::append werkt ook achter ::match, op elke foto");
         Check.Dat(GenericSource.CountItems(def, inhoud) == 3, "en het natellen van een site leest hetzelfde blok");
         Check.Dat(site.Koppen.All(k => k.Contains("text/html")), "er wordt om een webpagina gevraagd, niet om JSON");
 

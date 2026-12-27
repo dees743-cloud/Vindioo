@@ -586,7 +586,7 @@ Drie dingen die daarbij horen:
 
 - `attributes.attribute.[name=PRICE].values` neemt uit een lijst het element met die naam.
 - `::append(tekst)`, helemaal achteraan, plakt iets achter een waarde. De foto's van Subito geven 400 zonder
-  `?rule=...` erachter.
+  `?rule=...` erachter. Achter een `::match(...)` mag ook.
 - `{filter:categorie}` in de zoek-URL is de plaats van de eigen filter met die sleutel. OLX wil zijn rubriek in het
   pad en zijn prijs erachter. Niets gekozen geeft het `EmptyFragment`.
 
@@ -603,8 +603,11 @@ Gemeten op 27 december 2026. Alle drie: `ShippingNote`, want verzending naar Bel
 | Jacht, wat de moeite was | niet gemeten | 220 uit 13 zoekwoorden | 108 (Polen) en 71 (Portugal) uit 5 |
 
 - **Subito** antwoordt de app met 403 "Access Denied" (Akamai), terwijl dezelfde pagina met `curl` wel kwam. Dat
-  omzeilen we niet: de site gaat via de brug, in je eigen Chrome. De selectors zijn nagekeken op bewaarde pagina's,
-  **de weg via de brug zelf nog niet**. Een prijsfilter kent de site enkel binnen een rubriek in het pad.
+  omzeilen we niet: de site gaat via de brug, in je eigen Chrome. Via de brug
+  gaf "awe64" 7 zoekertjes in 1,5 s. Een prijsfilter kent de site enkel binnen een rubriek in het pad.
+- **De foto's van Subito vragen we als `...-jpeg`, niet als `...-auto`.** Bij `auto` kiest de fotoserver zelf, en
+  onthoudt hij dat voor iedereen: 21 van 25 foto's kwamen als AVIF, wat WPF hier niet kan uitpakken, wat we ook
+  in `Accept` zetten. Met `jpeg` waren het er 25 van 25. De veldcontrole ziet dit niet: die telt adressen.
 - **Willhaben** zet een Z achter een plaatselijke tijd (11:24 was echt 11:24 in Wenen). `::match(^([^Z]+))` knipt ze eraf.
 - **OLX** weigert zijn zoek-API (`/api/v1/offers`) met 403, maar de gewone zoekpagina niet. Die is wel 2 tot 4 MB groot.
   Zonder `created_at:desc` staat het nieuwste niet vooraan.
