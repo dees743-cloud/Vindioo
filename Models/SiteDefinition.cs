@@ -313,6 +313,12 @@ public class SiteDefinition
 
     /// <summary>De verzendkosten op de zoekpagina ("+EUR 18,00 verzendkosten"). Leeg als de site ze niet toont.</summary>
     public string ShippingSelector { get; set; } = "";
+
+    /// <summary>
+    /// Waar op de zoekpagina staat dat een zoekertje al gereserveerd of verkocht is. Staat er iets, en is het
+    /// niet "false" of 0, dan is het bezet (<see cref="Listing.IsReserved"/>). Leeg als de site het daar niet toont.
+    /// </summary>
+    public string ReservedSelector { get; set; } = "";
     public string DateSelector { get; set; } = "";
     public string UrlSelector { get; set; } = "";
     public string ImageSelector { get; set; } = "";
@@ -424,6 +430,9 @@ public class SiteDefinition
     /// wat er mankeert of wat er precies bij zit.
     /// </summary>
     public string DetailDescriptionSelector { get; set; } = "";
+
+    /// <summary>Zoals <see cref="ReservedSelector"/>, maar op de pagina van het zoekertje zelf.</summary>
+    public string DetailReservedSelector { get; set; } = "";
 
     /// <summary>
     /// De zoek-URL voor wat al <b>verkocht</b> is, met {query}. De kaartjes moeten dezelfde zijn als op

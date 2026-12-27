@@ -292,6 +292,8 @@ public static class RetroPcChecks
             ("ADAM AND THE ANTS - THAT VOODOO 5-TRACK 12\" US", null, false),
             ("Roland SCC-1 GS Sound Canvas ISA Card | 100% Tested", "Roland SCC-1", true),
             ("Roland MT32", "Roland MT-32", true),
+            ("Carte graphique 3dfx Voodoo1 2000 AGP 16 Mo – Biostar – Rétrogaming", "3dfx Voodoo 3", false),
+            ("NEC Versa S/50C G8RFA Mainboard i486DX2 50MHz Japan", null, false),
             ("Creative Labs CT1600 ISA vintage sound adapter card", "Sound Blaster Pro", true),
             ("HP Creative Labs CT2860 Vibra 16S ISA Sound Card", "Sound Blaster 16", true),
             ("Original Roland E20 Main Board PCB Assembly MT-32", null, false),
@@ -515,14 +517,48 @@ public static class RetroPcChecks
         uitkomst.All.AddRange(new[] { verkocht, duurVerzonden, ongetest });
         var voorVerkocht = gevraagd;
         await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
-        Check.Dat(verkocht.BargainText == "3dfx Voodoo 2: verkocht voor ± € 110", $"een echte verkoopprijs gaat voor de vraagprijzen ('{verkocht.BargainText}')");
+        Check.Dat(verkocht.BargainText == "3dfx Voodoo 2: verkocht voor ± € 110, winst tot € 60", $"een echte verkoopprijs gaat voor de vraagprijzen ('{verkocht.BargainText}')");
         Check.Dat(duurVerzonden.BargainText == "", "met dure verzending is het geen koopje");
-        Check.Dat(ongetest.BargainText == "3dfx Voodoo 2: verkocht voor ± € 110, met verzending ± € 40, ongetest", $"en 'untested' staat erbij ('{ongetest.BargainText}')");
+        Check.Dat(ongetest.BargainText == "3dfx Voodoo 2: verkocht voor ± € 110, met verzending ± € 40, winst tot € 70, ongetest", $"en 'untested' staat erbij ('{ongetest.BargainText}')");
         await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
         Check.Dat(gevraagd == voorVerkocht + 1, $"de verkoopprijs wordt één keer opgezocht ({gevraagd - voorVerkocht})");
         Check.Dat(history.GetBargains().ContainsKey(verkocht.Key) && !history.GetBargains().ContainsKey(goedkoop.Key),
             "en een oud koopje van € 90 verliest zijn label nu het stuk maar € 110 opbrengt");
         def.SoldSearchUrlTemplate = "";
+
+        // Wie al een koper heeft, verliest zijn label; komt hij weer vrij, dan telt hij opnieuw.
+        verkocht.IsReserved = true;
+        await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
+        Check.Dat(verkocht.BargainText == "" && !history.GetBargains().ContainsKey(verkocht.Key), "een gereserveerd zoekertje is geen koopje meer");
+        verkocht.IsReserved = false;
+        await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
+        Check.Dat(verkocht.IsBargain, "en komt het weer vrij, dan wel");
+
+        // Een site die het pas op de pagina zelf zegt.
+        def.DetailReservedSelector = ".bezet";
+        var gewoonAntwoord = site.Antwoord;
+        site.Antwoord = adres => adres.Contains("/bezet/")
+            ? "<html><body><p class='bezet'>Achat en cours</p>" + new string('x', 70_000) + "</body></html>" : gewoonAntwoord!(adres);
+        var bezet = L("33", "3dfx Voodoo 2 12MB bezet", 40);
+        bezet.Url = def.BaseUrl + "/bezet/33";
+        uitkomst.All.Add(bezet);
+        await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
+        Check.Dat(bezet.BargainText == "" && !history.GetBargains().ContainsKey(bezet.Key), $"ook als enkel de pagina het zegt ('{bezet.BargainText}')");
+        site.Antwoord = gewoonAntwoord;
+        def.DetailReservedSelector = "";
+
+        // Het veld zelf: tekst in HTML, en true of false in JSON.
+        var gereserveerd = site.Site("BezetSite");
+        gereserveerd.ReservedSelector = ".vlag";
+        site.Antwoord = _ => "<html><body><div class='item'><a class='t' href='/k/1'>vrij</a></div>" +
+                             "<div class='item'><a class='t' href='/k/2'>weg</a><i class='vlag'>Gereserveerd</i></div>" + new string('x', 70_000) + "</body></html>";
+        var html = await SourceFactory.Create(gereserveerd).SearchAsync("x", 20, null, null, default);
+        gereserveerd.Kind = SiteKind.Json;
+        (gereserveerd.ItemSelector, gereserveerd.TitleSelector, gereserveerd.UrlSelector, gereserveerd.ReservedSelector) = ("lijst", "naam", "link", "reserved");
+        site.Antwoord = _ => """{"lijst":[{"naam":"vrij","link":"/k/1","reserved":false},{"naam":"weg","link":"/k/2","reserved":true}]}""";
+        var uitJson = await SourceFactory.Create(gereserveerd).SearchAsync("y", 20, null, null, default);
+        Check.Dat(new[] { html, uitJson }.All(r => r.Count == 2 && r.Single(l => l.IsReserved).Title == "weg"), "gereserveerd wordt gelezen, uit HTML en uit JSON");
+        site.Antwoord = gewoonAntwoord;
 
         // Wat vroeger ten onrechte gemeld is, verliest zijn label zodra de regel strenger wordt.
         var houder = L("20", "+++ 3Dfx Voodoo 2 - Lüfterhalterung zur Kühlung +++", 5);

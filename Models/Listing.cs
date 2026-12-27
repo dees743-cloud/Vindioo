@@ -78,6 +78,9 @@ public class Listing : ObservableObject
     /// </summary>
     public decimal? ShippingCost { get; set; }
 
+    /// <summary>Al gereserveerd of verkocht volgens de zoekpagina (<see cref="SiteDefinition.ReservedSelector"/>).</summary>
+    public bool IsReserved { get; set; }
+
     /// <summary>
     /// Hoelang er bij een veiling nog geboden kan worden, zoals de site het schrijft
     /// ("Nog 3 dagen"). Leeg bij een gewoon zoekertje. Wordt niet bewaard bij een

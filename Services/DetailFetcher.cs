@@ -383,6 +383,9 @@ public static class DetailFetcher
         /// dezelfde foto, 260 px in plaats van 960, en die moet weg.
         /// </summary>
         public IReadOnlyList<string> PaginaFotos { get; init; } = Array.Empty<string>();
+
+        /// <summary>De pagina zegt dat het al gereserveerd of verkocht is (<see cref="SiteDefinition.DetailReservedSelector"/>).</summary>
+        public bool Bezet { get; init; }
     }
 
     /// <summary>
@@ -409,7 +412,8 @@ public static class DetailFetcher
         var leest = !string.IsNullOrWhiteSpace(def.DetailImagesSelector) ||
                     !string.IsNullOrWhiteSpace(def.DetailSellerSelector) ||
                     !string.IsNullOrWhiteSpace(def.DetailPostedSelector) ||
-                    !string.IsNullOrWhiteSpace(def.DetailDescriptionSelector);
+                    !string.IsNullOrWhiteSpace(def.DetailDescriptionSelector) ||
+                    !string.IsNullOrWhiteSpace(def.DetailReservedSelector);
 
         if (!leest)
             return new ListingDetails(fotos, "", "", "",
@@ -465,7 +469,9 @@ public static class DetailFetcher
 
             var uitkomst = new ListingDetails(volledig, verkoper, sinds, beschrijving)
             {
-                PaginaFotos = volledig
+                PaginaFotos = volledig,
+                Bezet = !string.IsNullOrWhiteSpace(def.DetailReservedSelector) &&
+                        GenericSource.ZegtJa(await GenericSource.ReadFieldAsync(html, def.DetailReservedSelector, ct))
             };
 
             OnthoudenDetails[listing.Url] = uitkomst;

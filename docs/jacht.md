@@ -81,6 +81,18 @@ er dus geen. Bij "beste voorstel geaccepteerd" toont eBay de vraagprijs, dus de 
 € 14,43 uit Engeland kostte zo € 40, en was volgens de verkoper "Not Working". Eventuele andere
 invoerkosten zitten er niet in. Wat "untested" is, krijgt "ongetest" op de kaart.
 
+**Winst tot.** Staat er een verkoopprijs, dan zet de kaart erbij wat er hoogstens overblijft: de verkoopprijs min
+de prijs tot bij je thuis. "Tot", want wat het verkopen zelf kost, verschilt per site en zit er niet in.
+
+**Andere bronnen voor verkoopprijzen** (27 december 2026): AmiBay heeft een verkooparchief, maar met vrije tekst,
+veel stukken per onderwerp en vaak "elders verkocht". Bruikbaar om zelf na te kijken, niet om automatisch te lezen.
+
+**Al gereserveerd of verkocht** (27 december 2026). `ReservedSelector` leest het op de zoekpagina,
+`DetailReservedSelector` op de pagina van het zoekertje; zo een zoekertje is geen koopje, en een gemeld
+koopje verliest zijn label. Komt het weer vrij, dan telt het opnieuw. Aanleiding: twee nagekeken koopjes van
+leboncoin, een AWE64 Gold van € 10 en een Voodoo 2 van € 90, hadden allebei al een koper ("Achat en cours").
+Voor kleinanzeigen is er nog geen selector: op de 175 bewaarde kaarten stond er nergens "Reserviert".
+
 **Een label kan ook weer weg**: kost een gemeld stuk meer dan drie kwart van wat het opbrengt, dan
 is het geen koopje meer. Met die marge, anders komt en gaat het label van beurt tot beurt.
 
@@ -94,8 +106,7 @@ prijs tot € 50 (`TopMaximum`).
 Son Soundblaster" heette. Een site zoekt ook in de beschrijving, dus "awe64" als zoekwoord vindt
 hem; daarna leest `RetroWatch` van zo'n vage titel (`RetroValue.IsVague`) tot € 60 de pagina, vier
 per beurt en elke pagina één keer (tabel `readpages`). Bij Vinted is de titel vaak enkel het merk
-("3DFx") en staat het model in de link; `RetroPc.FullTitle` plakt die woorden erbij. Of een
-zoekertje al bezet is, weet Vindioo niet.
+("3DFx") en staat het model in de link; `RetroPc.FullTitle` plakt die woorden erbij.
 
 **Voor iets een koopje heet, leest `RetroWatch` de beschrijving** (`RetroValue.Denies`), één pagina
 per koopje. Een "soundblaster awe64" van € 5 op Vinted was enkel de driver-cd.

@@ -28,7 +28,7 @@ public static class RetroValue
         new("3dfx Voodoo 4", "voodoo 4 4500", R(@"\bvoodoo ?4\b(?![.,]\d)|\bvoodoo ?4500\b"), Top: true),
         new("Sound Blaster AWE64 Gold", "awe64 gold", R(@"\bawe[ -]?64\b.*\bgold\b|\bgold\b.*\bawe[ -]?64\b|\bawe[ -]?64gold\b|\bct-?4390\b"), Top: true),
         new("3dfx Voodoo 2", "3dfx voodoo 2", R(@"\bvoodoo ?(2|ii)\b(?![.,]\d)|\bmonster 3d ?(2|ii)\b|\bvoodoo dragon ?2\b"), Top: true),
-        new("3dfx Voodoo 3", "3dfx voodoo 3", R(@"\bvoodoo ?(3|iii)\b|\bvoodoo ?3[05]00\b"), Top: true),
+        new("3dfx Voodoo 3", "3dfx voodoo 3", R(@"\bvoodoo ?(3|iii)\b|\bvoodoo ?1? ?(2000|3[05]00)\b"), Top: true),
         new("3dfx Voodoo 1", "3dfx voodoo", R(@"\bvoodoo ?(1|graphics)\b(?![.,]\d)|\bmonster 3d\b(?! ?(2|ii)\b)|\bmaxi ?gamer 3d\b(?! ?(2|ii)\b)"), Top: true),
         new("3dfx Voodoo Banshee", "voodoo banshee", R(@"\b(voodoo|3dfx|3d ?blaster)\b.*\bbanshee\b"), Top: true),
         new("3dfx Voodoo Rush", "voodoo rush", R(@"\bvoodoo rush\b"), Top: true),
@@ -53,7 +53,7 @@ public static class RetroValue
         new("GeForce 3", "geforce 3 ti", R(@"\bgeforce ?3\b")),
         new("GeForce 4 Ti", "geforce 4 ti", R(@"\bgeforce ?4 ?ti\b")),
         new("Radeon 9800", "radeon 9800 agp", R(@"\bradeon ?9800")),
-        new("486-moederbord", "486 mainboard", R(@"\b[i8]*486\w*\b.*\b(moederbord|motherboard|mainboard)\b|\b(moederbord|motherboard|mainboard)\b.*\b[i8]*486")),
+        new("486-moederbord", "486 mainboard", R(@"^(?!.*\b(versa|laptop|notebook|thinkpad|toshiba)\b).*(\b[i8]*486\w*\b.*\b(moederbord|motherboard|mainboard)\b|\b(moederbord|motherboard|mainboard)\b.*\b[i8]*486)")),
         new("386-moederbord", "386 mainboard", R(@"\b[i8]*386\w*\b.*\b(moederbord|motherboard|mainboard)\b|\b(moederbord|motherboard|mainboard)\b.*\b[i8]*386"))
     };
 

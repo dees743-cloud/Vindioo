@@ -124,6 +124,14 @@ public static class RetroWatch
         foreach (var listing in outcome.All.OrderBy(l => l.HuntTerm != RetroPc.EveryTurn[0])
                                            .ThenBy(l => l.Price ?? decimal.MaxValue).ToList())
         {
+            // Wie al een koper heeft, is geen koopje meer. Komt het weer vrij, dan telt het opnieuw.
+            if (listing.IsReserved)
+            {
+                listing.BargainText = "";
+                if (bekend.ContainsKey(listing.Key)) history.RemoveBargain(listing.Key);
+                continue;
+            }
+
             if (bekend.TryGetValue(listing.Key, out var eerder))
             {
                 // Een strengere regel haalt ook weg wat er vroeger doorglipte.
@@ -194,6 +202,7 @@ public static class RetroWatch
                 sets++;
 
                 var pagina = await DetailFetcher.DetailsAsync(listing, sites, ct);
+                if (pagina.Bezet) continue;
                 if (RetroValue.DeniesSet(listing.Title, pagina.Beschrijving is { Length: > 0 } tekst ? tekst : listing.Description))
                 {
                     Log.Write($"retro-koopjes: '{listing.Title.Trim()}' toch niet - de beschrijving zegt stuk of modern");
@@ -212,7 +221,7 @@ public static class RetroWatch
         if (!RetroPhoto.ScreenIsBusy())
         {
             var kijken = outcome.All
-                .Where(l => !bekend.ContainsKey(l.Key) && !l.IsBargain && RetroValue.WorthPhoto(l.Title) &&
+                .Where(l => !bekend.ContainsKey(l.Key) && !l.IsBargain && !l.IsReserved && RetroValue.WorthPhoto(l.Title) &&
                             gelezen.GetValueOrDefault(l.Key, "") == "" && RetroValue.RecogniseDescription(l.Description) is null &&
                             stukken.All(s => s.Listing.Key != l.Key) &&
                             (RetroValue.HasPrice(l, Site(l)) ? l.Price <= VagueMaximum
@@ -297,7 +306,9 @@ public static class RetroWatch
                     if (reden is null) continue;
 
                     listing.BargainText = $"{product.Name}: {reden}" +
-                                          (kost > listing.Price ? $", met verzending ± {PriceRange.Euro(kost)}" : "");
+                                          (kost > listing.Price ? $", met verzending ± {PriceRange.Euro(kost)}" : "") +
+                                          // "Tot": wat verkopen zelf kost, verschilt per site en zit er niet in.
+                                          (opbrengst is { } w ? $", winst tot {PriceRange.Euro(w - kost)}" : "");
                 }
                 // Een topstuk zonder prijs: enkel als het er net bijkwam, anders krijg je de
                 // hele voorraad "bieden" in één keer.
@@ -314,6 +325,15 @@ public static class RetroWatch
                 if (gelezen.GetValueOrDefault(listing.Key) == Denied) { listing.BargainText = ""; continue; }
 
                 var details = await DetailFetcher.DetailsAsync(listing, sites, ct);
+
+                // Niet onthouden als "geen koopje": een reservering kan nog afspringen.
+                if (details.Bezet)
+                {
+                    Log.Write($"retro-koopjes: '{listing.Title.Trim()}' is al gereserveerd of verkocht");
+                    listing.BargainText = "";
+                    continue;
+                }
+
                 if (RetroValue.Denies(product, details.Beschrijving is { Length: > 0 } b ? b : listing.Description))
                 {
                     Log.Write($"retro-koopjes: '{listing.Title.Trim()}' toch niet - de beschrijving zegt iets anders");

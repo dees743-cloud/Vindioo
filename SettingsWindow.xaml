@@ -231,6 +231,16 @@
                                             ToolTip="Waar de verzendkosten op de zoekpagina staan. De retro-pc-jacht telt ze bij de prijs, zodat een goedkope kaart met dure verzending geen koopje heet." />
                             </StackPanel>
                             <StackPanel Width="240" Margin="0,0,16,10">
+                                <TextBlock Text="Gereserveerd (zoekpagina)" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
+                                <ui:TextBox Text="{Binding Def.ReservedSelector, UpdateSourceTrigger=PropertyChanged}"
+                                            ToolTip="Waar op de zoekpagina staat dat een zoekertje al gereserveerd of verkocht is. De retro-pc-jacht meldt het dan niet als koopje." />
+                            </StackPanel>
+                            <StackPanel Width="240" Margin="0,0,16,10">
+                                <TextBlock Text="Gereserveerd (op de pagina zelf)" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
+                                <ui:TextBox Text="{Binding Def.DetailReservedSelector, UpdateSourceTrigger=PropertyChanged}"
+                                            ToolTip="Hetzelfde, maar op de pagina van het zoekertje. Voor een site die het pas daar toont." />
+                            </StackPanel>
+                            <StackPanel Width="240" Margin="0,0,16,10">
                                 <TextBlock Text="Zoek-URL voor verkochte zoekertjes" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
                                 <ui:TextBox Text="{Binding Def.SoldSearchUrlTemplate, UpdateSourceTrigger=PropertyChanged}"
                                             ToolTip="Enkel voor een site die toont wat er al verkocht is. Met {query}, zoals de gewone zoek-URL. De retro-pc-jacht vergelijkt dan met echte verkoopprijzen in plaats van met vraagprijzen." />

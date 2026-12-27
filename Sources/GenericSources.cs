@@ -846,6 +846,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             }
 
             listing.ShippingCost = ParsePrice(Pick(node, _def.ShippingSelector));
+            listing.IsReserved = ZegtJa(Pick(node, _def.ReservedSelector));
             var priceText = Pick(node, _def.PriceSelector);
             listing.PriceLabel = priceText;
             listing.Price = ParsePrice(priceText);
@@ -1048,6 +1049,10 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         }
     }
 
+    /// <summary>Een ja/nee-veld: tekst als "Gereserveerd" is ja; leeg, "false" en 0 zijn nee.</summary>
+    internal static bool ZegtJa(string waarde) =>
+        waarde.Trim() is { Length: > 0 } w && w != "0" && !w.Equals("false", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Leest één veld uit. Schrijf "a@href" of "img@src" om een attribuut te nemen
     /// in plaats van de tekst. Hang er "::replace(oud,nieuw)" achter om in de
@@ -1227,6 +1232,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             }
 
             listing.ShippingCost = ParsePrice(Read(item, _def.ShippingSelector));
+            listing.IsReserved = ZegtJa(Read(item, _def.ReservedSelector));
             var priceText = Read(item, _def.PriceSelector);
             listing.PriceLabel = priceText;
             var price = ParsePrice(priceText);
@@ -1291,6 +1297,8 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         {
             JsonValueKind.String => value.GetString() ?? "",
             JsonValueKind.Number => value.ToString(),
+            // "reserved": true bij 2dehands. False blijft leeg, zoals een veld dat er niet is.
+            JsonValueKind.True => "true",
             JsonValueKind.Array => value.EnumerateArray().FirstOrDefault().ToString(),
             _ => ""
         };
