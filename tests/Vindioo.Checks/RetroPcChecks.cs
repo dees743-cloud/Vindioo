@@ -320,7 +320,10 @@ public static class RetroPcChecks
             "Creative Labs Sound Blaster Pro floppy disks 3,5\" set van 2", "3DFX VOODOO 2 SLI (LOGO #4 ORAGNE - SHORT W/FANS)",
             "Voodoo 3 3000 koeler", "Heatsink and fan for 3dfx Voodoo 3 16MB", "Ventilateur pour carte graphique Voodoo 3", "Lüfter für 3dfx Voodoo 5 Grafikkarte",
             "Ventola dissipatore Voodoo 3", "Sound Blaster AWE64 driver cd", "Treiber CD Sound Blaster 16", "Disquettes Sound Blaster Pro", "Lege doos 3dfx Voodoo 3",
-            "Voodoo 3 3000 nur OVP", "3dfx Voodoo 2 boîte vide", "Sound Blaster AWE32 mode d'emploi", "Voodoo 5 5500 box only, no card", "3dfx Voodoo3 Voodoo4 Voodoo5 art print", "3dfx Voodoo 2 SLI Kabel", "3Dfx Voodoo 4 4800 und Voodoo 5 5500 Slotblenden"
+            "Voodoo 3 3000 nur OVP", "3dfx Voodoo 2 boîte vide", "Sound Blaster AWE32 mode d'emploi", "Voodoo 5 5500 box only, no card", "3dfx Voodoo3 Voodoo4 Voodoo5 art print", "3dfx Voodoo 2 SLI Kabel", "3Dfx Voodoo 4 4800 und Voodoo 5 5500 Slotblenden",
+            // Gemeld op 27 december 2026: een muismat met "winst tot € 457", en een losse installatieschijf.
+            "3dfx Voodoo5 6000 AGP Retro PC - Gaming Mouse Pad 9.5\" x 7.75\" Vintage Graphics", "3dfx Voodoo2 STB BlackMagic 3D - Retro PC Mouse Pad - 9.5\" x 7.75\"",
+            "Voodoo3 3dfx Version 1.3 Graphics Card Software Install Disc Only"
         };
         string[] weleenkaart =
         {

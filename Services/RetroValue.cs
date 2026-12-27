@@ -70,7 +70,10 @@ public static class RetroValue
         @"advertisement|advertentie|\bpublicit[eéà]\w*|\bwerbung\b|\bwerbeanzeige|brochure|folder|\bprospe[ck]t\w*|magazine|" +
         // versiering en namaak
         @"poster|sticker|aufkleber|autocollant|\blogo\b|coasters?\b|onderzetter|untersetzer|dessous de verre|sleutelhanger|keychain|schl[uü]sselanh[aä]nger|porte-?cl[eé]s?|" +
+        @"mouse ?(pad|mat)|muismat|mau[sz]pad|mausmatte|tapis de souris|tappetino|alfombrilla|desk ?mat|" +
         @"\bmugs?\b|\btasse\b|magnee?t|t-?shirt|\bpins?\b(?! ?(header|isa|simm))|replica|\bkein\b|\bklo+n\b|\bclone\b|" +
+        // enkel de schijf, ook als er "Graphics Card" in de titel staat
+        @"\b(dis[ck]s?|cds?|software|drivers?|floppy|floppies|disquettes?|disketten?) (only|alleen|seule?s?|leer)\b|\b(only|nur|enkel|alleen|seulement) (the |de |die |le )?(dis[ck]s?|cds?|software|drivers?|treiber)\b|" +
         // enkel de doos, of alles behalve de kaart
         @"\b(lege|empty|leere?|vide) (doos|box|ovp|karton|verpackung|bo[iî]te)\b|\b(doos|box|ovp|karton|bo[iî]te) (alleen|only|vide|leer|seule)\b|\b(enkel|alleen|only|nur|seulement) (de |die |the |la )?(doos|box|ovp|karton|verpackung|bo[iî]te)\b|" +
         @"\b(zonder|ohne|sans|without) (de |die |the |la )?(kaart|karte|carte|card)\b|" +
