@@ -133,6 +133,43 @@ public static class PaginaChecks
                 "ook in PageTemplate: pagina 1 zonder, pagina 2 vanaf 24");
         }
 
+        Check.Groep("Pagineren met een sleutel (NextPageSelector), zoals Wallapop");
+        {
+            using var site = new Proefsite();
+            var gevraagd = new List<string>();
+            string Blad(string volgende, params int[] nummers) =>
+                "{\"data\":{\"items\":[" + string.Join(",", nummers.Select(n => $"{{\"naam\":\"kaart {n}\",\"slug\":\"kaart-{n}\",\"stad\":\"Sevilla\"}}")) +
+                "]},\"meta\":{" + (volgende == "" ? "" : $"\"next\":\"{volgende}\"") + "}}";
+
+            // Eerst leeg, dan een handvol, weer leeg, en dan pas de rest: zo antwoordt Wallapop echt.
+            site.Antwoord = adres =>
+            {
+                gevraagd.Add(adres);
+                return adres.Contains("sleutel=a+/=") ? Blad("b", 1, 2) : adres.Contains("sleutel=b") ? Blad("c") :
+                       adres.Contains("sleutel=c") ? Blad("", 3, 4, 5) : Blad("a+/=");
+            };
+
+            var def = site.Site("Sleutelsite");
+            def.Kind = SiteKind.Json;
+            (def.ItemSelector, def.TitleSelector, def.UrlSelector, def.LocationSelector) = ("data.items", "naam", "slug", "stad");
+            (def.PriceSelector, def.PageTemplate, def.ShippingNote) = ("", "", "verzending navragen");
+            (def.NextPageSelector, def.NextPageTemplate) = ("meta.next", def.BaseUrl + "/zoek?sleutel={next}");
+
+            var alles = await SourceFactory.Create(def).SearchAsync("x", 100, null, null, default);
+            Check.Dat(alles.Count == 5 && gevraagd.Count == 4, $"een lege pagina is niet het einde, een ontbrekende sleutel wel ({alles.Count} in {gevraagd.Count} verzoeken)");
+            Check.Dat(alles.All(l => l.Location == "Sevilla · verzending navragen" && l.ShippingCost is null),
+                "achter de plaats staat dat je de verzending moet navragen, zonder verzonnen kost");
+
+            gevraagd.Clear();
+            var twee = await SourceFactory.Create(def).SearchAsync("x", 2, null, null, default);
+            Check.Dat(twee.Count == 2 && gevraagd.Count == 2, "genoeg is genoeg: geen verzoek te veel");
+
+            gevraagd.Clear();
+            site.Antwoord = adres => { gevraagd.Add(adres); return Blad("eeuwig"); };
+            var niets = await SourceFactory.Create(def).SearchAsync("x", 100, null, null, default);
+            Check.Dat(niets.Count == 0 && gevraagd.Count == def.PageLimit(), $"een site die altijd een sleutel geeft, stopt bij de rem ({gevraagd.Count})");
+        }
+
         // ---------------------------------------------------------------------------
         Check.Groep("Pagina's op het scherm: de laatste rij staat vol");
         {

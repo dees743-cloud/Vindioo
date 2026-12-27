@@ -231,6 +231,11 @@
                                             ToolTip="Waar de verzendkosten op de zoekpagina staan. De retro-pc-jacht telt ze bij de prijs, zodat een goedkope kaart met dure verzending geen koopje heet." />
                             </StackPanel>
                             <StackPanel Width="240" Margin="0,0,16,10">
+                                <TextBlock Text="Opmerking over verzending" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
+                                <ui:TextBox Text="{Binding Def.ShippingNote, UpdateSourceTrigger=PropertyChanged}"
+                                            ToolTip="Staat achter de plaats bij elk zoekertje van deze site, bijvoorbeeld 'verzending navragen' als de site zelf niet naar België verzendt." />
+                            </StackPanel>
+                            <StackPanel Width="240" Margin="0,0,16,10">
                                 <TextBlock Text="Gereserveerd (zoekpagina)" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
                                 <ui:TextBox Text="{Binding Def.ReservedSelector, UpdateSourceTrigger=PropertyChanged}"
                                             ToolTip="Waar op de zoekpagina staat dat een zoekertje al gereserveerd of verkocht is. De retro-pc-jacht meldt het dan niet als koopje." />

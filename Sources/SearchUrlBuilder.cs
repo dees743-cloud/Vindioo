@@ -33,6 +33,10 @@ public static class SearchUrlBuilder
     public static string BuildBrowse(SiteDefinition def, SearchFilters? filters, int page = 1, BrowseOrder? order = null) =>
         Bouw(def, BrowseTemplate(def, order), "", filters, page);
 
+    /// <summary>De URL van een volgende pagina bij een site die met een sleutel pagineert (<see cref="SiteDefinition.NextPageSelector"/>).</summary>
+    public static string BuildNext(SiteDefinition def, string key) =>
+        def.NextPageTemplate.Replace("{next}", Uri.EscapeDataString(key), StringComparison.Ordinal);
+
     /// <summary>De URL waar het om gaat: die van het zoeken, of die van het bladeren.</summary>
     public static string Template(SiteDefinition def, bool browse) =>
         browse ? def.BrowseUrlTemplate : def.SearchUrlTemplate;

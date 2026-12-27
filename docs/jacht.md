@@ -32,6 +32,9 @@ Samen 15 gewilde stukken, waaronder een AWE64 van € 29. "Lotto computer" (8 va
 "placa base antigua" (elk een 22-tal) vielen af. Op eBay niet gemeten: dat gaf meteen een foutpagina.
 Wel stonden er al Italiaanse titels tussen de AWE64's van een bewaarde pagina.
 
+Wallapop (`"es,it,pt"`, 27 december 2026): 38 van de 48 woorden gaven samen 1678 zoekertjes, allemaal met prijs, foto
+en link. "Tarjeta grafica agp" 95 van 100 bruikbaar, "placa de som isa" 91, "tarjeta de sonido isa" 87 van 99.
+
 **Een nieuwe site doet vanzelf mee** (`AddNewSites`, 26 december 2026): bij de volgende beurt van
 een bestaande jacht, en in haar instellingenvenster. Wat je zelf uitvinkte, blijft uit.
 

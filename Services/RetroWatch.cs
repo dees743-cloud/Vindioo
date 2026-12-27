@@ -308,7 +308,8 @@ public static class RetroWatch
                     listing.BargainText = $"{product.Name}: {reden}" +
                                           (kost > listing.Price ? $", met verzending ± {PriceRange.Euro(kost)}" : "") +
                                           // "Tot": wat verkopen zelf kost, verschilt per site en zit er niet in.
-                                          (opbrengst is { } w ? $", winst tot {PriceRange.Euro(w - kost)}" : "");
+                                          // Verzendt de site niet hierheen, dan weten we die kost niet: zeg het erbij.
+                                          (opbrengst is { } w ? $", winst {(Site(listing)?.ShippingNote is { Length: > 0 } ? "vóór verzending " : "")}tot {PriceRange.Euro(w - kost)}" : "");
                 }
                 // Een topstuk zonder prijs: enkel als het er net bijkwam, anders krijg je de
                 // hele voorraad "bieden" in één keer.
@@ -343,6 +344,7 @@ public static class RetroWatch
                 }
 
                 if (RetroValue.IsUntested(listing.Title + " " + listing.Description + " " + details.Beschrijving)) listing.BargainText += ", ongetest";
+                if (Site(listing)?.ShippingNote is { Length: > 0 } opmerking) listing.BargainText += $", {opmerking}";
                 if (vanFoto.Contains(listing.Key)) listing.BargainText += " (gelezen op de foto)";
                 gevonden.Add(listing);
             }

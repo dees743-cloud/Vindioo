@@ -536,6 +536,10 @@ public static class RetroPcChecks
             (instellingen.Tray, instellingen.Telegram, instellingen.Email) = (tray, telegram, email);
         }
 
+        Check.Dat(new[] { "MIDI Forge Minuet Expansão 8MB Creative AWE64", "Actualização CMS para Sound Blaster 2.0 CT1350B" }.All(t => RetroValue.Recognise(t) is not { } p || !RetroValue.IsComparable(p, t)) &&
+                  RetroValue.Recognise("Placa de Som Creative Sound Blaster CT4180") is { } kaartPt && RetroValue.IsComparable(kaartPt, "Placa de Som Creative Sound Blaster CT4180"),
+            "een uitbreiding voor een kaart is de kaart niet, een Portugese kaart wel");
+
         // Verkoopprijzen gaan voor vraagprijzen, en verzending en invoer tellen mee.
         Listing V(string plaats, decimal? verzending) => new() { Price = 20, Location = plaats, ShippingCost = verzending };
         Check.Dat(RetroWatch.Cost(V("Duitsland", 10)) == 30 && RetroWatch.Cost(V("", null)) == 20 && RetroWatch.Cost(V("Verenigde Staten", 30)) == 60.5m,
@@ -572,6 +576,15 @@ public static class RetroPcChecks
         verkocht.IsReserved = false;
         await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
         Check.Dat(verkocht.IsBargain, "en komt het weer vrij, dan wel");
+
+        // Een site die niet naar België verzendt: de winst is die vóór verzending, en dat staat erbij.
+        def.ShippingNote = "verzending navragen";
+        var verweg = L("34", "3dfx Voodoo 2 12MB ver weg", 50);
+        uitkomst.All.Add(verweg);
+        await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
+        Check.Dat(verweg.BargainText == "3dfx Voodoo 2: verkocht voor ± € 110, winst vóór verzending tot € 60, verzending navragen",
+            $"zonder bekende verzendkost geen beloofde winst ('{verweg.BargainText}')");
+        def.ShippingNote = "";
 
         // Een site die het pas op de pagina zelf zegt.
         def.DetailReservedSelector = ".bezet";

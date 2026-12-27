@@ -533,3 +533,24 @@ Een sitebestand is bedoeld om door te geven. Dat is de kracht ervan - en de rede
 
 Nagemeten in `ImportChecks`: veertien controles, van `http://` tot `file:///` tot een Id die uit
 de sitesmap probeert te breken.
+
+### Pagineren met een sleutel (`NextPageSelector`)
+
+Wallapop kent geen paginanummers: elk antwoord bevat de sleutel van het volgende (`meta.next_page`).
+`NextPageSelector` wijst die aan, `NextPageTemplate` is het adres met `{next}`. **Een lege pagina is hier niet het
+einde**, enkel een ontbrekende sleutel. Gemeten op 27 december 2026: "awe64" gaf 0, 0, 0, 1, 21 en 0
+zoekertjes. `newest` geeft per antwoord maar een stukje tijd (zestien verzoeken voor dezelfde 22), dus het
+bestand vraagt `most_relevance`. De rem van 20 pagina's blijft gelden.
+
+De API wil de kopregel `X-DeviceOS`, anders 403. Ook met die kopregel kwam er 403 na 38 zoekwoorden in
+veertig seconden; een paar minuten later antwoordde ze weer. Een beurt van de jacht vraagt er dertien.
+
+Zoeken gaat naar `api.wallapop.com`, de zoekertjes staan op `es.wallapop.com`. Daarom aanvaardt
+`SiteUrlCheck` een basisadres op een andere host, maar enkel als de zoekhost `api.` plus dezelfde site is.
+
+### Een site die niet naar België verzendt (`ShippingNote`)
+
+Wallapop verzendt enkel in en tussen Spanje, Italië en Portugal. De verzendkost op de pagina ("Enviar a 8650")
+is die voor binnen dat gebied: iemand die niet aangemeld is, krijgt hetzelfde bedrag. `ShippingSelector` blijft dus
+leeg, en `ShippingNote` ("verzending navragen") komt achter de plaats en achter een koopje te staan. De winst
+heet dan "winst vóór verzending".

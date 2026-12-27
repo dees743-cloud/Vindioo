@@ -76,6 +76,8 @@ public static class RetroValue
         @"\b(dis[ck]s?|cds?|software|drivers?|floppy|floppies|disquettes?|disketten?) (only|alleen|seule?s?|leer)\b|\b(only|nur|enkel|alleen|seulement) (the |de |die |le )?(dis[ck]s?|cds?|software|drivers?|treiber)\b|" +
         // hetzelfde in het Italiaans, Spaans en Portugees
         @"\bmanual(es)?\b|manuais|istruzioni|instrucciones|pubblicit[aà]|publicidad|pegatina|adesiv[oi]|autocolante|portachiavi|llavero|porta-?chaves|" +
+        // een uitbreiding of opwaardering VOOR een kaart (Wallapop, 27 december 2026)
+        @"\bmidi forge\b|\bactuali[zs]a[cç]\w*|" +
         @"\b(scatola|caja|caixa) (vuota|vac[ií]a|vazia)\b|\b(solo|s[oó]lo|apenas|s[oó]) (la |a )?(scatola|caja|caixa|cd|disco|dischetti)\b|\b(senza|sin|sem) (la |a )?(scheda|tarjeta|placa)\b|" +
         // enkel de doos, of alles behalve de kaart
         @"\b(lege|empty|leere?|vide) (doos|box|ovp|karton|verpackung|bo[iî]te)\b|\b(doos|box|ovp|karton|bo[iî]te) (alleen|only|vide|leer|seule)\b|\b(enkel|alleen|only|nur|seulement) (de |die |the |la )?(doos|box|ovp|karton|verpackung|bo[iî]te)\b|" +

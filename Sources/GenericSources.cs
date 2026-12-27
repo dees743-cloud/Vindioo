@@ -276,17 +276,24 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         // antwoorden. 20 bij een site die rechtstreeks antwoordt, anders 10.
         var maxPages = _def.PageLimit();
 
+        // Bij een site zonder paginanummers: de sleutel van de volgende pagina, uit het vorige antwoord.
+        var opSleutel = _def.PagesByKey();
+        var sleutel = "";
+
         for (var page = 1; page <= maxPages; page++)
         {
-            var url = Url(query, filters, page, blader);
+            var url = sleutel.Length > 0 ? SearchUrlBuilder.BuildNext(_def, sleutel) : Url(query, filters, page, blader);
 
             // De zoek-URL in het logboek: dat is de snelste manier om na te gaan of de
             // filters er wel echt in terechtkomen. Zonder de waarden die een plaats
             // verraden: de app verwijst de gebruiker bij een fout zélf naar dit logboek,
             // en dit is een openbare repo die issues uitnodigt (zie Log.Url).
-            Services.Log.Write($"{_def.Name}: pagina {page} -> {Services.Log.Url(url, sjabloon)}");
+            // Een sleutel zegt niets en kan een plaats verraden: die komt er niet in.
+            Services.Log.Write($"{_def.Name}: pagina {page} -> " +
+                               (sleutel.Length > 0 ? "met de sleutel van de vorige" : Services.Log.Url(url, sjabloon)));
 
             var content = await FetchAsync(url, browser, maxResults, progress, vervolgpagina: page > 1, ct);
+            if (opSleutel) sleutel = VolgendeSleutel(content);
 
             // Een handvol extra lezen: bij eBay is de eerste kaart reclame zonder titel. Met precies
             // honderd kaarten bleven er 99 over, en voor die ene haalde de app bij elk zoekwoord nog twee
@@ -312,7 +319,12 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             if (page > 1)
                 Services.Log.Write($"{_def.Name}: pagina {page} -> {fresh.Count} nieuwe resultaten");
 
-            if (fresh.Count == 0) break;
+            if (fresh.Count == 0)
+            {
+                // Met een sleutel zegt een lege pagina niets: enkel zonder sleutel is het gedaan.
+                if (sleutel.Length > 0) continue;
+                break;
+            }
 
             // Niet meer teruggeven dan gevraagd.
             if (all.Count + fresh.Count > maxResults)
@@ -327,6 +339,14 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             if (fresh.Count > 0) progress?.Report(fresh);
 
             if (all.Count >= maxResults) break;
+
+            // De stopregels hieronder rekenen op pagina's die even vol zijn, en dat zijn ze hier niet.
+            if (opSleutel)
+            {
+                if (sleutel.Length == 0) break;
+                continue;
+            }
+
             if (!SearchUrlBuilder.SupportsPaging(_def, sjabloon)) break;   // site kent geen paginering
 
             // Een eerste pagina met maar een handvol zoekertjes is de enige. Geen enkele site
@@ -404,6 +424,25 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
 
         return all;
     }
+
+    /// <summary>De sleutel van de volgende pagina (<see cref="SiteDefinition.NextPageSelector"/>), of leeg als dit de laatste was.</summary>
+    private string VolgendeSleutel(string content)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(content);
+            return Read(doc.RootElement, _def.NextPageSelector);
+        }
+        catch (JsonException)
+        {
+            // Geen JSON: ParseJson klaagt daar zelf over, met een duidelijkere melding.
+            return "";
+        }
+    }
+
+    /// <summary>De plaats, met erachter wat er voor deze hele site over de verzending te weten valt.</summary>
+    private string MetVerzending(string plaats) =>
+        string.Join(" · ", new[] { plaats, _def.ShippingNote }.Where(deel => !string.IsNullOrWhiteSpace(deel)));
 
     /// <summary>
     /// Haalt een reeks pagina's tegelijk op en geeft ze terug in paginavolgorde, per pagina
@@ -833,7 +872,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
                 Source = _def.Name,
                 Title = Services.RetroPc.WithoutScreenReaderTail(Pick(node, _def.TitleSelector)),
                 Description = Pick(node, _def.DescriptionSelector),
-                Location = Pick(node, _def.LocationSelector),
+                Location = MetVerzending(Pick(node, _def.LocationSelector)),
                 TimeLeft = Pick(node, _def.TimeLeftSelector),
                 Seller = Pick(node, _def.SellerSelector),
                 Url = MakeAbsolute(Pick(node, _def.UrlSelector))
@@ -1219,7 +1258,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
                 Source = _def.Name,
                 Title = Read(item, _def.TitleSelector),
                 Description = Read(item, _def.DescriptionSelector),
-                Location = Read(item, _def.LocationSelector),
+                Location = MetVerzending(Read(item, _def.LocationSelector)),
                 TimeLeft = Read(item, _def.TimeLeftSelector),
                 Seller = Read(item, _def.SellerSelector),
                 Url = MakeAbsolute(Read(item, _def.UrlSelector))

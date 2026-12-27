@@ -234,6 +234,8 @@ public class SiteDefinition
         kopie.Filters = new Dictionary<string, string>();
         kopie.CustomFilters = new List<CustomFilter>();
         kopie.PageTemplate = "";
+        kopie.NextPageSelector = "";
+        kopie.NextPageTemplate = "";
         kopie.BrowseUrlTemplate = "";
         kopie.BrowseOrders = new List<BrowseOrder>();
         return kopie;
@@ -314,6 +316,13 @@ public class SiteDefinition
 
     /// <summary>De verzendkosten op de zoekpagina ("+EUR 18,00 verzendkosten"). Leeg als de site ze niet toont.</summary>
     public string ShippingSelector { get; set; } = "";
+
+    /// <summary>
+    /// Een korte opmerking over de verzending die voor élk zoekertje van deze site geldt, bv.
+    /// "verzending navragen" bij Wallapop: die site verzendt zelf niet naar België, dus dat spreek je af met
+    /// de verkoper. Ze staat achter de plaats, en een koopje toont zijn winst dan "vóór verzending".
+    /// </summary>
+    public string ShippingNote { get; set; } = "";
 
     /// <summary>
     /// Waar op de zoekpagina staat dat een zoekertje al gereserveerd of verkocht is. Staat er iets, en is het
@@ -535,6 +544,21 @@ public class SiteDefinition
     /// geeft (limit=200 gaf een 400). Leeg (0) bij sites met {page}.
     /// </summary>
     public int PageSize { get; set; }
+
+    /// <summary>
+    /// Voor een JSON-API zonder paginanummers: het pad naar de sleutel van de volgende pagina, bv.
+    /// "meta.next_page" bij Wallapop. Die sleutel komt op de plaats van {next} in
+    /// <see cref="NextPageTemplate"/>. Zolang er een sleutel is, gaat het verder - ook na een lege pagina:
+    /// Wallapop begint vaak met drie lege antwoorden (gemeten op 27 december 2026).
+    /// </summary>
+    public string NextPageSelector { get; set; } = "";
+
+    /// <summary>Het volledige adres van een volgende pagina, met {next}. Zie <see cref="NextPageSelector"/>.</summary>
+    public string NextPageTemplate { get; set; } = "";
+
+    /// <summary>Pagineert deze site met een sleutel in plaats van met een nummer?</summary>
+    public bool PagesByKey() =>
+        Kind == SiteKind.Json && !string.IsNullOrWhiteSpace(NextPageSelector) && NextPageTemplate.Contains("{next}");
 
     // ---------- hoeveel de app van een site ophaalt ----------
 

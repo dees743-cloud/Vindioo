@@ -325,6 +325,19 @@ public static class ImportChecks
             Check.Dat(!SiteUrlCheck.IsVeilig(Site(pageTemplate: "@10.0.0.5/x"), out var reden2),
                 $"en via PageTemplate net zo goed ('{reden2}')");
 
+            // Een volgende pagina met een sleutel is een volledig adres, en wordt dus ook nagekeken.
+            var sleutel = Site();
+            sleutel.NextPageTemplate = "https://127.0.0.1:8731/?p={next}";
+            Check.Dat(!SiteUrlCheck.IsVeilig(sleutel, out _), "en via NextPageTemplate ook");
+
+            // Zoeken op api.site.com met de zoekertjes op es.site.com mag; elke andere combinatie niet.
+            SiteDefinition Api(string zoek, string basis) { var s = Site(); (s.SearchUrlTemplate, s.BaseUrl) = (zoek, basis); return s; }
+            Check.Dat(SiteUrlCheck.IsVeilig(Api("https://api.wallapop.com/x?q={query}", "https://es.wallapop.com/item"), out _) &&
+                      !SiteUrlCheck.IsVeilig(Api("https://api.wallapop.com/x?q={query}", "https://es.andere.com"), out _) &&
+                      !SiteUrlCheck.IsVeilig(Api("https://zoek.wallapop.com/x?q={query}", "https://es.wallapop.com"), out _) &&
+                      !SiteUrlCheck.IsVeilig(Api("https://api.com/x?q={query}", "https://bank.com"), out _),
+                "een api-adres van dezelfde site mag, een andere site niet");
+
             // Wat NIET mag gebeuren: een werkend bestand weigeren. Bij AlleVeilingen zitten de
             // fragmenten in een JSON-blok en beginnen ze met een aanhalingsteken, dus de regel
             // "een fragment moet met ? of & beginnen" zou dat bestand kapotmaken.

@@ -63,6 +63,9 @@ public static class SiteUrlCheck
         // en dat is de poort van de brug zelf.
         Voeg(Gebouwd(def));
 
+        // En het adres van een volgende pagina met een sleutel: een volledig adres op zich.
+        Voeg(def.NextPageTemplate);
+
         // En elke gebouwde bladerURL, één per volgorde: de waarde van een volgorde komt
         // letterlijk in de URL (BrowseOrder.Value), dus daarmee kan hetzelfde @-kunstje.
         foreach (var blader in GebouwdBladeren(def)) Voeg(blader);
@@ -194,6 +197,10 @@ public static class SiteUrlCheck
     ///
     /// <para>Nagemeten op 18 oktober 2026: bij alle vijftien sitebestanden was de host al
     /// dezelfde, dus deze regel weigert niets wat vandaag werkt.</para>
+    ///
+    /// <para>Eén uitzondering sinds 27 december 2026: zoeken op <c>api.site.com</c> met de zoekertjes op
+    /// een ander voorvoegsel van diezelfde site. Wallapop zoekt op api.wallapop.com en toont op
+    /// es.wallapop.com. Enkel "api." mag, en de rest van de naam moet exact gelijk zijn.</para>
     /// </summary>
     private static bool BasisHoortBijZoekhost(SiteDefinition def, out string reden)
     {
@@ -207,6 +214,14 @@ public static class SiteUrlCheck
             return true;   // onbruikbaar adres: daar klaagt IsVeiligAdres al over
 
         if (string.Equals(basis.Host, zoek.Host, StringComparison.OrdinalIgnoreCase)) return true;
+
+        if (zoek.Host.StartsWith("api.", StringComparison.OrdinalIgnoreCase))
+        {
+            var site = zoek.Host[4..];
+            var punt = basis.Host.IndexOf('.');
+            if (site.Contains('.') && punt > 0 &&
+                string.Equals(basis.Host[(punt + 1)..], site, StringComparison.OrdinalIgnoreCase)) return true;
+        }
 
         reden = $"het basisadres wijst naar '{basis.Host}' en de zoek-URL naar '{zoek.Host}'";
         return false;
@@ -345,7 +360,8 @@ public static class SiteUrlCheck
              .Replace("{filters}", "")
              .Replace("{value}", "x")
              .Replace("{id}", "1")
-             .Replace("{sort}", "1");
+             .Replace("{sort}", "1")
+             .Replace("{next}", "1");
 
     private static string Kort(string tekst) => tekst.Length <= 60 ? tekst : tekst[..57] + "...";
 }
