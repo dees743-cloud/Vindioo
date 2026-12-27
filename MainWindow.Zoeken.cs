@@ -481,7 +481,7 @@ public partial class MainWindow
     /// </summary>
     private bool ZichtbaarInHuidigeTab(object item) =>
         item is Listing listing && HoortInHuidigeTab(listing) &&
-        (!_enkelNieuw || listing.IsNew || listing.IsBargain);
+        (!_enkelNieuw || listing.IsNew || listing.IsBargain || listing.IsLot);
 
     /// <summary>
     /// Staat de schakelaar "Enkel nieuwe" aan? Dan toont de lijst enkel wat je nog niet

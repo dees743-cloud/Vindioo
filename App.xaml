@@ -143,6 +143,8 @@
             <SolidColorBrush x:Key="NewBadgeBrush" Color="{StaticResource AccentColor}" />
             <!-- Het label van een retro-koopje op de foto: groen, met witte tekst (contrast 5,0). -->
             <SolidColorBrush x:Key="BargainBadgeBrush" Color="#15803D" />
+            <!-- Een lot om zelf te bekijken: amber, zodat het niet op een koopje lijkt. Wit erop: 5,0. -->
+            <SolidColorBrush x:Key="LotBadgeBrush" Color="#B45309" />
 
             <SolidColorBrush x:Key="StarBrush" Color="#FBBF24" />
 

@@ -56,6 +56,26 @@ Een echte beurt op de zes sites die rechtstreeks antwoordden (26 december 2026):
 meeste. Op Delcampe is het grotendeels papier (reclames, boeken over Windows 98), en zet je die
 site beter uit. De sites via de browser of de brug zijn nog niet op een echte beurt nagekeken.
 
+## Loten om zelf te bekijken
+
+Gevraagd op 27 december 2026, met een voorbeeld van Wallapop: "Lote componentes PC retro para revisar",
+€ 0, "escucho ofertas", één foto met een tiental kaarten. Wie zoiets verkoopt, weet niet wat hij heeft.
+Tot dan kwam zo'n lot soms binnen, maar kreeg het nooit een label: er is geen stuk om mee te vergelijken.
+
+`RetroValue.IsVagueLot` herkent ze aan de titel: een woord voor een hoop, een woord voor kaarten of
+onderdelen, en iets dat zegt dat het oud is. Geheugen, processors, kabels, voedingen, netwerkkaarten en
+"defekt" vallen af. Het label heet "LOT, zelf bekijken" (amber, `Listing.IsLot`) en is met opzet **geen koopje**: geen
+winstbedrag, en het telt niet mee in het bolletje. In de lijst staan ze onder de koopjes.
+
+Tot € 75 (`LotMaximum`) of zonder prijs, geen veilingen, vier per beurt (`LotsPerTurn`), want elk kost een
+pagina. Leest het model op de foto's een gewilde naam, dan staat die erbij: "misschien met een ...".
+
+Gemeten op zes sites: 83 loten, 73 tot € 75 of zonder prijs. Per zoekwoord, wat het toevoegde: "konvolut
+grafikkarten" 15, "konvolut karten pc" 8, "konvolut pc teile" 5, "lote componentes pc retro" 8, "lote tarjetas pc" 7, "lotto schede pc" 7 (en 10
+op Vinted), "lotto componenti pc" 4, "lote placas pc" 4. In het Nederlands is de oogst klein: "partij
+videokaarten" 2, "lot pc onderdelen" en "partij pc onderdelen" elk 1. De Franse en Engelse woorden ("lot cartes
+pc", "lot composants pc", "pc cards lot") zijn niet gemeten: leboncoin en eBay gaan via de brug.
+
 ## Verkeer
 
 Per zoekwoord hoogstens 100 zoekertjes (`PerTerm`). Elke site krijgt elke beurt "awe64", "sound

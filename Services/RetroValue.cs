@@ -251,6 +251,42 @@ public static class RetroValue
     public static bool IsAuction(Listing listing, SiteDefinition? site) =>
         PriceIndicator.IsVeiling(listing, site) || listing.EndsAt is not null || listing.TimeLeft.Length > 0;
 
+    // ---------- een lot kaarten van wie niet weet wat het is ----------
+
+    private static readonly Regex Heaped = R(
+        @"\b(lot(je|s)?|partij(tje)?|doos|dozen|bak|kist|hoop|stapel|verzameling|collectie|restant\w*|konvolut|sammlung|posten|kiste|karton|bulk|bundle|bundel|" +
+        @"lott[oi]|stock|lotes?|pack|scatola|caja|caixa|diverse|allerlei|verschiedene|vari[eo]?|varios|varias|v[aá]rias|divers(es)?)\b");
+
+    private static readonly Regex LooseCards = R(
+        @"\b(\w*kaarten|\w*onderdelen|\w*karten|\w*teile|cards|hardware|components?|componenten|komponenten|parts|sched[ae]|componenti|pezzi|tarjetas|placas|componentes|piezas|pe[cç]as|" +
+        @"cartes|composants|pi[eè]ces|moederborden|mainboards|motherboards)\b");
+
+    /// <summary>Losse spullen waar geen gewilde kaart tussen zit: geheugen, kabels, netwerkkaarten, processors.</summary>
+    private static readonly Regex NotCards = R(
+        @"\w*geheugen\w*|\bmemor\w*|m[eé]moire|speicher\w*|\b(s|d)imm\w*|\bs?d?ram\b|barrettes?|\w*netwerk\w*|netzwerk\w*|r[eé]seau|network|\bethernet|\blan\b|\bwifi|\bred\b|\brede\b|\brete\b|" +
+        @"\bcpu'?s?\b|processor\w*|prozessor\w*|procesador\w*|processador\w*|\w*kabels?\b|\bc[aâ]bles?|\bcavi\b|ventilat\w*|l[uü]fter|ventol[ae]|\bfans?\b|\bhdd|harde schij\w*|festplatte\w*|discos? duros?|" +
+        @"pcmcia|lector(es)?\b|\w*netzteil\w*|voeding\w*|alimentat\w*|alimentation|\bfuentes?\b|laufwerk\w*|\bsata\b|\busb\b|hard disk|modems?\b|m[oó]dem|controller|paralel\w*|parallel\w*|defekt|" +
+        @"phenom|fotograf\w*|\bpci-?e(xpress)?\b(?!.*\b(agp|isa)\b)(?<!\b(agp|isa)\b.*)|laptop|notebook|port[aá]til\w*|\bcd|\bdvd|floppy|dis[kc]ett\w*|disquet\w*|\bgames?\b|spiele|jeux|juegos|giochi|tastatur\w*|toetsenbord\w*|teclado\w*|\bhp\b|\bdell\b|server");
+
+    private static readonly Regex OldStuff = R(
+        @"\b(oude?|ouwe|vintage|r[eé]tro\w*|anciens?|anciennes?|vieux|vieilles?|alte[rsn]?|antigu?[oa]s?|vecchi[oae]?|viej[oa]s?|isa|agp|vlb|[234]86|pentium|ms-?dos|windows (3\.1|9[58]))\b|\b(jaren|ann[eé]es|anni|a[nñ]os|anos) ['‘’]?[89]0");
+
+    /// <summary>
+    /// Een hoop oude kaarten waarvan de titel niet zegt welke: "Lote componentes PC retro para
+    /// revisar", op 27 december 2026 op Wallapop, voor € 0 en met één foto van een tiental kaarten. Wie
+    /// zoiets verkoopt, weet vaak niet wat erin zit. Dat is geen koopje, wel het bekijken waard.
+    /// </summary>
+    /// <param name="oud">Staat al vast dat het oud is, dan hoeft de tekst dat niet meer te zeggen.</param>
+    public static bool IsVagueLot(string title, string description = "", bool oud = false)
+    {
+        if (string.IsNullOrWhiteSpace(title) || Wanted.IsMatch(title) || NotCards.IsMatch(title) || Accessory.IsMatch(title)) return false;
+        if (!Heaped.IsMatch(title) || !LooseCards.IsMatch(title) || IsComputerSet(title)) return false;
+
+        // Oud moet het zeker zijn, in de titel of anders in de beschrijving; en de rest van de regels
+        // van de jacht gelden ook (geen Core i5, geen boek).
+        return (oud || OldStuff.IsMatch(title) || OldStuff.IsMatch(description)) && RetroPc.Judge(title, description) is not null;
+    }
+
     // ---------- een set computers ----------
 
     private const string Computers = @"(pc'?s|pcs|\w*computers|laptops|desktops|rechner|ordinateurs|ordenadores|computadores)";

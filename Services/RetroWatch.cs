@@ -95,6 +95,15 @@ public static class RetroWatch
     /// <summary>Boven dit bedrag is een kaart met een vage titel geen pagina waard.</summary>
     public const decimal VagueMaximum = 60;
 
+    /// <summary>
+    /// Boven dit bedrag is een lot zonder uitleg geen gok meer waard. Gemeten op 27 december 2026: van
+    /// 83 loten op zes sites stonden er 73 eronder of zonder prijs.
+    /// </summary>
+    public const decimal LotMaximum = 75;
+
+    /// <summary>Zoveel loten krijgen er per beurt hun label: elk kost één pagina, en meer meldingen lees je niet.</summary>
+    public const int LotsPerTurn = 4;
+
     private static readonly TimeSpan Houdbaar = TimeSpan.FromDays(7);
 
     /// <summary>
@@ -137,7 +146,8 @@ public static class RetroWatch
                 // Een strengere regel haalt ook weg wat er vroeger doorglipte.
                 var blijft = RetroValue.Recognise(listing.Title) is not null || RetroValue.IsComputerSet(listing.Title) ||
                              RetroGames.Recognise(listing.Title, listing.Description) is not null ||
-                             eerder.Contains(": winkel ±") || RetroValue.Products.Any(p => p.Name == gelezen.GetValueOrDefault(listing.Key));
+                             eerder.Contains(": winkel ±") ||
+                             (eerder.StartsWith(Listing.LotLabel) && RetroValue.IsVagueLot(listing.Title, listing.Description, oud: true)) || RetroValue.Products.Any(p => p.Name == gelezen.GetValueOrDefault(listing.Key));
 
                 // En wat met de verzending erbij, of tegen een echte verkoopprijs, geen koopje blijkt. Met
                 // een marge, zodat een label niet van de ene beurt op de andere komt en gaat.
@@ -348,6 +358,42 @@ public static class RetroWatch
                 if (vanFoto.Contains(listing.Key)) listing.BargainText += " (gelezen op de foto)";
                 gevonden.Add(listing);
             }
+        }
+
+        // Wat overblijft aan loten waarvan niemand zegt wat erin zit. Geen koopje, want er is niets om mee
+        // te vergelijken: het label zegt enkel dat je zelf de foto's moet bekijken. Een lot zonder prijs
+        // ("€ 0", "bieden", "VB") telt mee, dat zijn net de verkopers die er geen idee van hebben.
+        var loten = outcome.All
+            .Where(l => l.BargainText == "" && !l.IsReserved && !bekend.ContainsKey(l.Key) && gelezen.GetValueOrDefault(l.Key) != Denied &&
+                        !RetroValue.IsAuction(l, Site(l)) && (l.Price ?? 0) <= LotMaximum && RetroValue.IsVagueLot(l.Title, l.Description))
+            .OrderByDescending(l => nieuw.Contains(l.Key)).ThenBy(l => l.Price ?? 0).Take(LotsPerTurn).ToList();
+
+        foreach (var listing in loten)
+        {
+            var pagina = await DetailFetcher.DetailsAsync(listing, sites, ct);
+            // Lukt het lezen niet, dan telt de titel: liever een lot te veel dan een gemist.
+            if (pagina.Bezet) continue;
+
+            var tekst = pagina.Beschrijving is { Length: > 0 } b ? b : listing.Description;
+            if (!RetroValue.IsVagueLot(listing.Title, tekst, oud: true))
+            {
+                history.AddReadPage(listing.Key, Denied);
+                continue;
+            }
+
+            // Leest het model een gewilde naam op de foto's, dan is dat een aanwijzing om eerst te kijken.
+            var gezien = stukken.Where(s => s.Listing.Key == listing.Key).Select(s => s.Product.Name).FirstOrDefault();
+            if (gezien is null && !gelezen.ContainsKey(listing.Key) && !vanFoto.Contains(listing.Key) && !RetroPhoto.ScreenIsBusy() &&
+                await RetroPhoto.ReadAsync(listing, sites, ct) is { } namen)
+            {
+                gezien = RetroValue.RecognisePhoto(namen)?.Name;
+                history.AddReadPage(listing.Key, gezien ?? PhotoRead);
+            }
+
+            listing.BargainText = Listing.LotLabel + (gezien is null ? "" : $", misschien met een {gezien}") +
+                                  (RetroValue.IsUntested(listing.Title + " " + tekst) ? ", ongetest" : "") +
+                                  (Site(listing)?.ShippingNote is { Length: > 0 } opmerking ? $", {opmerking}" : "");
+            gevonden.Add(listing);
         }
 
         if (gevonden.Count == 0) return true;

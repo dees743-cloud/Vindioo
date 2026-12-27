@@ -267,7 +267,8 @@ public class HistoryStore
         using var command = connection.CreateCommand();
         command.CommandText =
             "SELECT id, name, query, sites, minPrice, maxPrice, lastRun, config, newCount, lastViewed, " +
-            "(SELECT COUNT(*) FROM outcome o JOIN bargains b ON b.key = o.source || ':' || o.externalId WHERE o.searchId = searches.id) " +
+            "(SELECT COUNT(*) FROM outcome o JOIN bargains b ON b.key = o.source || ':' || o.externalId WHERE o.searchId = searches.id " +
+            $"AND b.note NOT LIKE '{Listing.LotLabel}%') " +
             "FROM searches ORDER BY name";
 
         using var reader = command.ExecuteReader();
