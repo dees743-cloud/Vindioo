@@ -117,6 +117,9 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         "mc_cid", "mc_eid", "srsltid", "_ga", "_gl", "li_fat_id"
     };
 
+    /// <summary>Negen cijfers of meer als laatste stuk van het pad: een nummer dat maar één keer bestaat.</summary>
+    private static readonly Regex NummerAchteraan = new(@"/\d{9,}/?$", RegexOptions.Compiled);
+
     /// <summary>
     /// Een link zonder volgparameters en zonder het stuk achter <c>#</c>, voor sites waar de
     /// link zélf de identiteit is (geen <see cref="SiteDefinition.IdPattern"/>).
@@ -142,6 +145,11 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         var delen = zonderHek.Split('?', 2);
 
         if (delen.Length == 1) return zonderHek;
+
+        // Eindigt het pad op het nummer van het zoekertje, dan zegt de rest niets meer over wélk
+        // zoekertje het is. eBay hangt daar per zoekopdracht andere kenmerken achter: dezelfde
+        // kaart stond er drie keer, en was elke beurt opnieuw "nieuw" (27 december 2026).
+        if (NummerAchteraan.IsMatch(delen[0])) return delen[0];
 
         var houden = delen[1]
             .Split('&', StringSplitOptions.RemoveEmptyEntries)
@@ -833,6 +841,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
                 continue;
             }
 
+            listing.ShippingCost = ParsePrice(Pick(node, _def.ShippingSelector));
             var priceText = Pick(node, _def.PriceSelector);
             listing.PriceLabel = priceText;
             listing.Price = ParsePrice(priceText);
@@ -1213,6 +1222,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
                 continue;
             }
 
+            listing.ShippingCost = ParsePrice(Read(item, _def.ShippingSelector));
             var priceText = Read(item, _def.PriceSelector);
             listing.PriceLabel = priceText;
             var price = ParsePrice(priceText);

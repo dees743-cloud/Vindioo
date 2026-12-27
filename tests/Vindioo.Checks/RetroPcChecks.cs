@@ -57,13 +57,16 @@ public static class RetroPcChecks
             engels.SearchLanguage = "en";
             Check.Dat(RetroPc.Terms(engels).Contains("isa sound card") && !RetroPc.Terms(engels).Contains("isa kaart") &&
                       RetroPc.Terms(S("a.com")).Contains("isa kaart"), "Engels als het sitebestand dat zegt, en anders blijft een .com Nederlands");
-            Check.Dat(RetroPc.TermsForTurn(S("a.be"), new[] { "486" }).Count == RetroPc.Terms(S("a.be")).Count,
-                "een site die rechtstreeks antwoordt, krijgt ze elke beurt allemaal");
+            Check.Dat(RetroPc.TermsForTurn(S("a.be"), new[] { "486" }).Count == RetroPc.EveryTurn.Count + RetroPc.TermsPerTurn &&
+                      !RetroPc.TermsForTurn(S("a.be"), new[] { "486" }).Contains("486"),
+                "een site die rechtstreeks antwoordt, krijgt er dertien per beurt, wat al gedaan is het laatst");
+            Check.Dat(RetroValue.Products.All(p => RetroPc.Terms(S("a.de")).Contains(p.SearchTerm)) &&
+                      RetroPc.Terms(S("a.de")).Distinct().Count() == RetroPc.Terms(S("a.de")).Count, "elk gewild stuk is vanzelf ook een zoekwoord, zonder dubbels");
 
             var traag = S("a.be", brug: true);
             var gedaan = new List<string>();
             var beurten = 0;
-            while (gedaan.Distinct().Count() < RetroPc.Terms(traag).Count && beurten < 20)
+            while (gedaan.Distinct().Count() < RetroPc.Terms(traag).Count && beurten < 40)
             {
                 var nu = RetroPc.TermsForTurn(traag, gedaan);
                 gedaan = gedaan.Except(nu).Concat(nu).ToList();
@@ -133,7 +136,7 @@ public static class RetroPcChecks
             z.Id = history.Add(z);
 
             aanbod["3dfx"] = new[] { "3dfx voodoo 2", "3dfx t-shirt" };
-            aanbod["agp"] = new[] { "Geforce agp videokaart", "3dfx voodoo 2" };
+            aanbod["vlb"] = new[] { "Geforce agp videokaart", "3dfx voodoo 2" };
             stuk = "486";
 
             var o1 = await runner.RunAsync(z);
@@ -142,25 +145,27 @@ public static class RetroPcChecks
                 $"enkel wat de moeite is, en elk maar één keer ({string.Join(", ", titels1)})");
             Check.Dat(o1.ToReport.Count == 0, "de eerste beurt meldt niets");
             Check.Dat(!z.HuntTermsDone["JachtSite"].Contains("486"), "een zoekwoord dat mislukte, telt niet als gedaan");
-            Check.Dat(o1.Errors.Count == 0 && gevraagd.Last() == RetroPc.Terms(def).Last(),
+            Check.Dat(o1.Errors.Count == 0 && gevraagd.Last() == RetroPc.TermsForTurn(def, Array.Empty<string>()).Last(),
                 "en het houdt de andere zoekwoorden niet tegen");
 
             stuk = "";
             aanbod["486"] = new[] { "486dx2 moederbord" };
             aanbod["3dfx"] = new[] { "3dfx voodoo 2", "3dfx voodoo 5" };
             var o2 = await runner.RunAsync(z);
-            Check.Dat(gevraagd.Distinct().Count() == RetroPc.Terms(def).Count, "alle zoekwoorden zijn gevraagd");
             Check.Dat(o2.New.Any(l => l.Title == "486dx2 moederbord"), "wat een later zoekwoord meebrengt, is wel nieuw in de lijst");
             Check.Dat(o2.ToReport.Select(l => l.Title).SequenceEqual(new[] { "3dfx voodoo 5" }),
                 $"maar de melding gaat enkel over wat er echt bijkwam ({string.Join(", ", o2.ToReport.Select(l => l.Title))})");
 
             aanbod["486"] = new[] { "486dx2 moederbord", "486sx laptop" };
-            var o3 = await runner.RunAsync(z);
-            Check.Dat(o3.ToReport.Select(l => l.Title).SequenceEqual(new[] { "486sx laptop" }), "en vanaf dan meldt ook dat zoekwoord");
+            var rondes = 0;
+            SearchOutcome o3;
+            do o3 = await runner.RunAsync(z); while (o3.ToReport.Count == 0 && ++rondes < 10);
+            Check.Dat(gevraagd.Distinct().Count() == RetroPc.Terms(def).Count, $"alle zoekwoorden komen aan de beurt ({rondes + 1} beurten verder)");
+            Check.Dat(o3.ToReport.Select(l => l.Title).SequenceEqual(new[] { "486sx laptop" }), "en komt 486 opnieuw aan de beurt, dan meldt ook dat zoekwoord");
 
-            history.AddBargain(o3.ToReport[0].Key, "proef");
+            history.AddBargain(o2.ToReport[0].Key, "proef");
             var metLabel = await runner.RunAsync(z);
-            Check.Dat(metLabel.All.Single(l => l.BargainText != "").Title == "486sx laptop", "wat al als koopje gemeld is, draagt zijn label meteen");
+            Check.Dat(metLabel.All.Single(l => l.BargainText != "").Title == "3dfx voodoo 5", "wat al als koopje gemeld is, draagt zijn label meteen");
 
             stuk = "/s";
             var voor = gevraagd.Count;
@@ -219,10 +224,10 @@ public static class RetroPcChecks
         Check.Dat(geluid.HuntTerm == "awe64" && bord.HuntTerm == "486", "bij elk zoekertje blijft bewaard welk zoekwoord het vond");
 
         var traag = new SiteDefinition { Name = "TrageSite", BaseUrl = def.BaseUrl, UseBridge = true };
-        Check.Dat(RetroPc.Stays(bord, traag, new[] { "awe64" }) && !RetroPc.Stays(bord, traag, new[] { "486" }) && !RetroPc.Stays(bord, def, new[] { "awe64" }),
-            "het blijft staan tot dat zoekwoord opnieuw aan de beurt was, en enkel op een trage site");
+        Check.Dat(RetroPc.Stays(bord, traag, new[] { "awe64" }) && !RetroPc.Stays(bord, traag, new[] { "486" }) && RetroPc.Stays(bord, def, new[] { "awe64" }),
+            "het blijft staan tot dat zoekwoord opnieuw aan de beurt was");
         bord.HuntFoundAt = DateTime.Now - RetroPc.KeepFor;
-        Check.Dat(!RetroPc.Stays(bord, traag, new[] { "awe64" }), "en niet langer dan een dag");
+        Check.Dat(!RetroPc.Stays(bord, traag, new[] { "awe64" }), "en niet langer dan twee dagen");
 
         await RetroWatch.CheckAsync(z, beurt, history, new[] { def }, false);
         Check.Dat(beurt.All.Single(l => l.Title == kaart).BargainText.StartsWith("Sound Blaster AWE64 Gold"),
@@ -261,7 +266,25 @@ public static class RetroPcChecks
             ("Geforce2 gts voodoo5 retro", null, false),
             ("AWE 64 Gold - Soundkarte - Soundblaster ISA", "Sound Blaster AWE64 Gold", true),
             ("Creative Labs CT4500 ISA geluidskaart", "Sound Blaster AWE64", true),
-            ("Carte son Creative CT2760 ISA", "Sound Blaster AWE32", true)
+            ("Carte son Creative CT2760 ISA", "Sound Blaster AWE32", true),
+
+            // Verkocht op eBay in december 2026, of daar te koop.
+            ("Matrox Millennium II 4MB One of the best video cards to pair with 3dfx Voodoo 1", null, false),
+            ("3DFX Creative CT6670 Voodoo 2 12MB SLI Pair", "3dfx Voodoo 2", true),
+            ("VSA-100 Chip for 3Dfx Voodoo4/5 Repair", null, false),
+            ("P&D 30+5 Pin VGA Adapter Kabel kompatibel mit 3dfx Voodoo 3", null, false),
+            ("3dfx Voodoo III 3000 16MB SDRAM AGP graphics card", "3dfx Voodoo 3", true),
+            ("ADAM AND THE ANTS - THAT VOODOO 5-TRACK 12\" US", null, false),
+            ("Roland SCC-1 GS Sound Canvas ISA Card | 100% Tested", "Roland SCC-1", true),
+            ("Roland MT32", "Roland MT-32", true),
+            ("Original Roland E20 Main Board PCB Assembly MT-32", null, false),
+            ("Pokemon Card Slowking Holo Aquapolis H22/H32 NM-MT", null, false),
+            ("Roland SC-55mkII Sound Canvas MIDI Sound Module", "Roland Sound Canvas", true),
+            ("Genuine Vintage 1990 Adlib ISA Sound Card - OPL2 8 bit DOS", "AdLib", true),
+            ("Vintage Audio Magician Plus 8-Bit ISA Sound Card AdLib Compatible", null, false),
+            ("1988 Creative Music System (C/MS) / Game Blaster (CT-1300A) 8-bit ISA", "Creative Game Blaster", true),
+            ("Pro Analog Audio Spectrum Analyzer VU Meter", null, false),
+            ("Diamond Monster Sound MX300 Aureal Vortex 2 PCI", "Aureal Vortex 2", true)
         };
 
         var fout = gevallen.Where(g => RetroValue.Recognise(g.Titel)?.Name != g.Stuk ||
@@ -455,12 +478,36 @@ public static class RetroPcChecks
             (instellingen.Tray, instellingen.Telegram, instellingen.Email) = (tray, telegram, email);
         }
 
+        // Verkoopprijzen gaan voor vraagprijzen, en verzending en invoer tellen mee.
+        Listing V(string plaats, decimal? verzending) => new() { Price = 20, Location = plaats, ShippingCost = verzending };
+        Check.Dat(RetroWatch.Cost(V("Duitsland", 10)) == 30 && RetroWatch.Cost(V("", null)) == 20 && RetroWatch.Cost(V("Verenigde Staten", 30)) == 60.5m,
+            "de prijs tot bij je thuis: met verzending, en met btw van buiten de EU");
+
+        prijzen = new[] { 100, 110, 120 };
+        def.SoldSearchUrlTemplate = def.SearchUrlTemplate + "&verkocht=1";
+        var verkocht = L("30", "3dfx Voodoo 2 12MB", 50);
+        var duurVerzonden = L("31", "3dfx Voodoo 2 8MB", 50);
+        duurVerzonden.ShippingCost = 30;
+        var ongetest = L("32", "3dfx Voodoo 2 PCI untested", 30);
+        ongetest.ShippingCost = 10;
+        uitkomst.All.AddRange(new[] { verkocht, duurVerzonden, ongetest });
+        var voorVerkocht = gevraagd;
+        await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
+        Check.Dat(verkocht.BargainText == "3dfx Voodoo 2: verkocht voor ± € 110", $"een echte verkoopprijs gaat voor de vraagprijzen ('{verkocht.BargainText}')");
+        Check.Dat(duurVerzonden.BargainText == "", "met dure verzending is het geen koopje");
+        Check.Dat(ongetest.BargainText == "3dfx Voodoo 2: verkocht voor ± € 110, met verzending ± € 40, ongetest", $"en 'untested' staat erbij ('{ongetest.BargainText}')");
+        await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
+        Check.Dat(gevraagd == voorVerkocht + 1, $"de verkoopprijs wordt één keer opgezocht ({gevraagd - voorVerkocht})");
+        Check.Dat(history.GetBargains().ContainsKey(verkocht.Key) && !history.GetBargains().ContainsKey(goedkoop.Key),
+            "en een oud koopje van € 90 verliest zijn label nu het stuk maar € 110 opbrengt");
+        def.SoldSearchUrlTemplate = "";
+
         // Wat vroeger ten onrechte gemeld is, verliest zijn label zodra de regel strenger wordt.
         var houder = L("20", "+++ 3Dfx Voodoo 2 - Lüfterhalterung zur Kühlung +++", 5);
         history.AddBargain(houder.Key, "3dfx Voodoo 2: elders ± € 200");
         uitkomst.All.Add(houder);
         await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
-        Check.Dat(houder.BargainText == "" && !history.GetBargains().ContainsKey(houder.Key) && history.GetBargains().ContainsKey(goedkoop.Key),
+        Check.Dat(houder.BargainText == "" && !history.GetBargains().ContainsKey(houder.Key) && history.GetBargains().ContainsKey(verkocht.Key),
             "een oude valse treffer verliest zijn label, een echte houdt het");
 
         // De titel en de beschrijving zeggen niets, de foto wel.
@@ -483,14 +530,14 @@ public static class RetroPcChecks
 
         var z2 = new SavedSearch { Query = "x" };
         z2.Id = history.Add(z2);
-        history.SaveOutcome(z2.Id, new[] { goedkoop });
-        Check.Dat(history.GetOutcome(z2.Id)[0].BargainText == goedkoop.BargainText, "het label overleeft een herstart");
+        history.SaveOutcome(z2.Id, new[] { verkocht });
+        Check.Dat(history.GetOutcome(z2.Id)[0].BargainText == verkocht.BargainText, "het label overleeft een herstart");
         Check.Dat(history.GetAll().Single(s => s.Id == z2.Id) is { BargainCount: 1, BargainLabel: "1 koopje" },
             "en het bolletje bij de zoekopdracht telt het");
 
         // Zoals de eigenaar het had: 690 zoekertjes op laagste prijs, en de koopjes ertussen.
-        var opPrijs = new[] { L("a", "x", 1), L("b", "y", 5), goedkoop, L("c", "z", 200), set };
-        Check.Dat(string.Join(",", ListingComparer.BargainsFirst(opPrijs).Select(l => l.ExternalId)) == "1,5,a,b,c",
+        var opPrijs = new[] { L("a", "x", 1), L("b", "y", 5), verkocht, L("c", "z", 200), set };
+        Check.Dat(string.Join(",", ListingComparer.BargainsFirst(opPrijs).Select(l => l.ExternalId)) == "30,5,a,b,c",
             "koopjes staan bovenaan in elke volgorde, en de rest blijft staan zoals het stond");
     }
 }

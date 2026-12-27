@@ -214,6 +214,14 @@ public class SiteDefinition
         return kopie;
     }
 
+    /// <summary>Deze site, maar dan voor wat al verkocht is (<see cref="SoldSearchUrlTemplate"/>).</summary>
+    public SiteDefinition SoldSite()
+    {
+        var kopie = ZonderZoekfilters();
+        kopie.SearchUrlTemplate = SoldSearchUrlTemplate;
+        return kopie;
+    }
+
     /// <summary>
     /// Een kopie zonder wat enkel bij de zoek-URL hoort: de URL-stijl, de filters, de
     /// paginering en de bladerURL. Ondiep gekopieerd, en daarom krijgen de lijsten die hier
@@ -302,6 +310,9 @@ public class SiteDefinition
     public string DescriptionSelector { get; set; } = "";
     public string PriceSelector { get; set; } = "";
     public string LocationSelector { get; set; } = "";
+
+    /// <summary>De verzendkosten op de zoekpagina ("+EUR 18,00 verzendkosten"). Leeg als de site ze niet toont.</summary>
+    public string ShippingSelector { get; set; } = "";
     public string DateSelector { get; set; } = "";
     public string UrlSelector { get; set; } = "";
     public string ImageSelector { get; set; } = "";
@@ -413,6 +424,13 @@ public class SiteDefinition
     /// wat er mankeert of wat er precies bij zit.
     /// </summary>
     public string DetailDescriptionSelector { get; set; } = "";
+
+    /// <summary>
+    /// De zoek-URL voor wat al <b>verkocht</b> is, met {query}. De kaartjes moeten dezelfde zijn als op
+    /// de gewone zoekpagina. Een vraagprijs is wat iemand hoopt te krijgen; hiermee weet de
+    /// retro-pc-jacht wat een stuk echt opbracht. Leeg bij een site die dat niet toont.
+    /// </summary>
+    public string SoldSearchUrlTemplate { get; set; } = "";
 
     /// <summary>
     /// Een API die het exacte sluitingstijdstip voor veel zoekertjes tegelijk geeft. Zie

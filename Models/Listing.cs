@@ -72,6 +72,13 @@ public class Listing : ObservableObject
     public string Location { get; set; } = "";
 
     /// <summary>
+    /// Verzendkosten volgens de zoekpagina, of null als de site er niets over zegt
+    /// (<see cref="SiteDefinition.ShippingSelector"/>). Een kaart van € 10 uit Amerika kost er
+    /// vaak € 30 aan verzending bij, en dan is het geen koopje meer.
+    /// </summary>
+    public decimal? ShippingCost { get; set; }
+
+    /// <summary>
     /// Hoelang er bij een veiling nog geboden kan worden, zoals de site het schrijft
     /// ("Nog 3 dagen"). Leeg bij een gewoon zoekertje. Wordt niet bewaard bij een
     /// favoriet of bij de resultaten van een vorige beurt: dat zou een oude tekst zijn
@@ -504,6 +511,8 @@ public class Listing : ObservableObject
             OnPropertyChanged(nameof(PriceLabel));
             aangevuld = true;
         }
+
+        ShippingCost ??= later.ShippingCost;
 
         if (string.IsNullOrWhiteSpace(Location) && !string.IsNullOrWhiteSpace(later.Location))
         {

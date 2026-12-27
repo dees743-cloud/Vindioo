@@ -448,6 +448,13 @@ public class SearchRunner
                         binnen = await bron.SearchAsync(woord, Math.Min(RetroPc.PerTerm, def.ResultLimit()),
                                                         filtersVoorWoord, null, ct);
                     }
+                    // Een site met een vaste zoeklijst kent sommige woorden niet. Dat is geen storing: het
+                    // woord is aan de beurt geweest, en de andere gaan door.
+                    catch (UnsupportedQueryException) when (search.IsHunt)
+                    {
+                        lock (jachtGelukt) gelukt.Add(woord);
+                        continue;
+                    }
                     // Eén zoekwoord mag mislukken, bij een tweede stopt de site voor deze beurt.
                     // Zonder die ene kans zou een woord dat een site nooit aankan, elke beurt
                     // vooraan staan en alle andere tegenhouden.
@@ -577,9 +584,9 @@ public class SearchRunner
 
                     lock (outcome) outcome.SiteCounts[setting.Site] = resultaten.Count;
 
-                    // Niet bij een site die elke beurt andere zoekwoorden krijgt: 0 voor "3dfx" na
+                    // Niet bij een jacht, want die gebruikt elke beurt andere zoekwoorden: 0 voor "3dfx" na
                     // 40 voor "pentium" zegt niets over de site.
-                    var verdacht = search.IsHunt && RetroPc.Rotates(def)
+                    var verdacht = search.IsHunt
                         ? null
                         : search.VerdachtLeeg(setting.Site, resultaten.Count);
 
@@ -677,7 +684,7 @@ public class SearchRunner
                 }
             }
 
-            // Een trage site krijgt per beurt maar enkele zoekwoorden. Wat de andere woorden eerder
+            // Elke site krijgt per beurt maar enkele zoekwoorden. Wat de andere woorden eerder
             // vonden, hoort te blijven staan tot dat woord opnieuw aan de beurt was: anders toonde
             // de lijst na een uur geen enkele geluidskaart van leboncoin meer, koopje of niet.
             if (search.IsHunt && bewaard)

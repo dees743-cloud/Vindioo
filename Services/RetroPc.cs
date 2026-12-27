@@ -28,9 +28,16 @@ public static class RetroPc
     /// Zoveel zoekwoorden krijgt een site die via een browser of de brug gaat per beurt, naast de
     /// vaste uit <see cref="EveryTurn"/>; de volgende beurt zijn de volgende aan de beurt. Daar
     /// kost een zoekwoord 2 tot 14 seconden, en alles elk uur zou te veel verkeer zijn vanuit je
-    /// eigen browser.
+    /// eigen browser. Op 27 december 2026 gaf eBay na vijftien pagina's kort na elkaar een foutpagina.
     /// </summary>
-    public const int TermsPerSlowTurn = 2;
+    public const int TermsPerSlowTurn = 3;
+
+    /// <summary>
+    /// En zoveel een site die rechtstreeks antwoordt. Tot 27 december 2026 kreeg die elke beurt alle
+    /// zeventien woorden, en Vinted weigerde telkens na het vijftiende: "partij computers" en "lot
+    /// computers" kwamen daar nooit aan bod.
+    /// </summary>
+    public const int TermsPerTurn = 10;
 
     /// <summary>
     /// Deze zoekt ook een trage site elke beurt: daar zitten de stukken die het snelst weg zijn.
@@ -39,23 +46,24 @@ public static class RetroPc
     /// </summary>
     public static readonly IReadOnlyList<string> EveryTurn = new[] { "awe64", "sound blaster", "3dfx" };
 
-    /// <summary>Zo lang blijft staan wat een trage site met een ander zoekwoord vond: ruim een hele ronde.</summary>
-    public static readonly TimeSpan KeepFor = TimeSpan.FromHours(24);
+    /// <summary>Zo lang blijft staan wat een site met een ander zoekwoord vond: ruim een hele ronde.</summary>
+    public static readonly TimeSpan KeepFor = TimeSpan.FromHours(48);
 
     // Creative is het merk achter de Sound Blasters, maar los geeft dat woord bijna enkel moderne
     // luidsprekers en knutselspullen. Hun oude kaarten heten CT en een nummer: "creative ct" gaf op
     // 27 december 2026 negentien keer raak op 25 bij kleinanzeigen, "creative" nul keer.
     private static readonly string[] Everywhere =
-        { "awe64", "sound blaster", "3dfx", "creative ct", "creative isa", "486", "pentium", "ms-dos", "windows 98", RetroGames.SearchTerm };
+        { "awe64", "sound blaster", "3dfx", "creative ct", "creative isa", "486", "pentium", "ms-dos", "windows 98",
+          "matrox", "tnt2", "vlb", "retro hardware", RetroGames.SearchTerm };
 
     private static readonly string[] Dutch =
-        { "isa kaart", "agp", "retro pc", "oude computer", "vintage computer", "partij computers", "lot computers" };
+        { "isa kaart", "agp", "retro pc", "oude computer", "vintage computer", "vintage pc", "oude computeronderdelen", "partij computers", "lot computers" };
 
     private static readonly string[] French =
         { "carte isa", "carte agp", "carte son isa", "pc retro", "ancien ordinateur", "ordinateur vintage", "lot ordinateur" };
 
     private static readonly string[] German =
-        { "isa karte", "agp grafikkarte", "soundkarte isa", "retro pc", "alter computer", "konvolut pc" };
+        { "isa karte", "agp grafikkarte", "soundkarte isa", "retro pc", "alter computer", "konvolut pc", "socket 7", "mainboard slot 1" };
 
     private static readonly string[] English =
         { "isa sound card", "agp graphics card", "vintage motherboard", "retro pc", "vintage computer", "vintage laptop", "computer lot" };
@@ -63,6 +71,10 @@ public static class RetroPc
     /// <summary>
     /// De zoekwoorden voor een site, in haar taal. Die staat in het sitebestand
     /// (<see cref="SiteDefinition.SearchLanguage"/>) of volgt uit het adres: .fr, .de, en anders Nederlands.
+    ///
+    /// <para>Achteraan komt de naam van elk gewild stuk (<see cref="RetroValue.Products"/>). Zo zoekt
+    /// de jacht vanzelf naar wat er aan die lijst toegevoegd wordt. "486 mainboard" en "radeon 9800" gaven
+    /// op kleinanzeigen samen 36 gewilde stukken die geen enkel breed woord vond (27 december 2026).</para>
     /// </summary>
     public static IReadOnlyList<string> Terms(SiteDefinition site)
     {
@@ -79,34 +91,32 @@ public static class RetroPc
             "de" => German,
             "en" => English,
             _ => Dutch
-        }).ToList();
+        }).Concat(RetroValue.Products.Select(p => p.SearchTerm)).Distinct().ToList();
     }
 
     /// <summary>
-    /// De zoekwoorden van deze beurt. Een site die rechtstreeks antwoordt, krijgt ze allemaal;
-    /// een trage site de vaste, en de paar die het langst geleden aan de beurt waren.
+    /// De zoekwoorden van deze beurt: de vaste, en die het langst geleden aan de beurt waren. Een
+    /// trage site krijgt er minder.
     /// </summary>
     /// <param name="done">Wat al gelukt is, met het langst geledene vooraan.</param>
     public static IReadOnlyList<string> TermsForTurn(SiteDefinition site, IReadOnlyList<string> done)
     {
         var alles = Terms(site);
-        if (!Rotates(site)) return alles;
-
         // IndexOf geeft -1 voor een woord dat nog nooit aan de beurt was: dat komt dus eerst.
         var volgorde = done.ToList();
-        return EveryTurn.Concat(alles.Except(EveryTurn).OrderBy(t => volgorde.IndexOf(t)).Take(TermsPerSlowTurn)).ToList();
+        return EveryTurn.Concat(alles.Except(EveryTurn).OrderBy(t => volgorde.IndexOf(t)).Take(Rotates(site) ? TermsPerSlowTurn : TermsPerTurn)).ToList();
     }
 
     /// <summary>
-    /// Blijft dit zoekertje van een vorige beurt staan? Enkel op een trage site, en enkel als zijn
-    /// zoekwoord nu niet aan de beurt was: anders is het er gewoon niet meer.
+    /// Blijft dit zoekertje van een vorige beurt staan? Enkel als zijn zoekwoord nu niet aan de
+    /// beurt was: anders is het er gewoon niet meer.
     /// </summary>
     /// <param name="doneNow">De zoekwoorden die deze beurt lukten op die site.</param>
     public static bool Stays(Listing listing, SiteDefinition site, IReadOnlyCollection<string> doneNow) =>
-        Rotates(site) && Terms(site).Contains(listing.HuntTerm) && !doneNow.Contains(listing.HuntTerm) &&
+        Terms(site).Contains(listing.HuntTerm) && !doneNow.Contains(listing.HuntTerm) &&
         DateTime.Now - listing.HuntFoundAt < KeepFor;
 
-    /// <summary>Krijgt deze site maar een paar zoekwoorden per beurt?</summary>
+    /// <summary>Gaat deze site via een browser, en krijgt ze dus maar een paar zoekwoorden per beurt?</summary>
     public static bool Rotates(SiteDefinition site) =>
         site.UseBridge || site.NeedsBrowser || site.Engine == SiteEngine.LinkText;
 

@@ -24,15 +24,23 @@ public static class RetroValue
     /// <summary>De gewilde stukken, het waardevolste eerst: zo wordt ook de prijs eerst opgezocht.</summary>
     public static readonly IReadOnlyList<RetroProduct> Products = new RetroProduct[]
     {
-        new("3dfx Voodoo 5", "voodoo 5 5500", R(@"\bvoodoo ?5\b"), Top: true),
-        new("3dfx Voodoo 4", "voodoo 4 4500", R(@"\bvoodoo ?4\b"), Top: true),
+        new("3dfx Voodoo 5", "voodoo 5 5500", R(@"\bvoodoo ?5\b(?!-)|\bvoodoo ?5500\b"), Top: true),
+        new("3dfx Voodoo 4", "voodoo 4 4500", R(@"\bvoodoo ?4\b(?![.,]\d)|\bvoodoo ?4500\b"), Top: true),
         new("Sound Blaster AWE64 Gold", "awe64 gold", R(@"\bawe[ -]?64\b.*\bgold\b|\bgold\b.*\bawe[ -]?64\b|\bawe[ -]?64gold\b|\bct-?4390\b"), Top: true),
-        new("3dfx Voodoo 2", "3dfx voodoo 2", R(@"\bvoodoo ?(2|ii)\b(?![.,]\d)|\bmonster 3d ?(2|ii)\b"), Top: true),
-        new("3dfx Voodoo 3", "3dfx voodoo 3", R(@"\bvoodoo ?3\b"), Top: true),
-        new("3dfx Voodoo 1", "3dfx voodoo", R(@"\bvoodoo ?(1|graphics)\b(?![.,]\d)|\bmonster 3d\b(?! ?(2|ii)\b)"), Top: true),
-        new("3dfx Voodoo Banshee", "voodoo banshee", R(@"\b(voodoo|3dfx)\b.*\bbanshee\b"), Top: true),
+        new("3dfx Voodoo 2", "3dfx voodoo 2", R(@"\bvoodoo ?(2|ii)\b(?![.,]\d)|\bmonster 3d ?(2|ii)\b|\bvoodoo dragon ?2\b"), Top: true),
+        new("3dfx Voodoo 3", "3dfx voodoo 3", R(@"\bvoodoo ?(3|iii)\b|\bvoodoo ?3[05]00\b"), Top: true),
+        new("3dfx Voodoo 1", "3dfx voodoo", R(@"\bvoodoo ?(1|graphics)\b(?![.,]\d)|\bmonster 3d\b(?! ?(2|ii)\b)|\bmaxi ?gamer 3d\b(?! ?(2|ii)\b)"), Top: true),
+        new("3dfx Voodoo Banshee", "voodoo banshee", R(@"\b(voodoo|3dfx|3d ?blaster)\b.*\bbanshee\b"), Top: true),
         new("3dfx Voodoo Rush", "voodoo rush", R(@"\bvoodoo rush\b"), Top: true),
-        new("Gravis Ultrasound", "gravis ultrasound", R(@"\bgravis ultra ?sound\b"), Top: true),
+        new("Gravis Ultrasound", "gravis ultrasound", R(@"\bgravis ultra ?sound\b|\bprimax\b.*\bsound ?storm\b"), Top: true),
+        new("Roland SCC-1", "roland scc-1", R(@"\broland\b.*\bscc-?1\b|\bscc-?1\b.*\broland\b"), Top: true),
+        new("AdLib", "adlib sound card", R(@"^(?!.*\b(compat\w*|kompat\w*|diy|kit|sergey)).*\bad-?lib\b.*\b(gold|isa|music synth\w*|\w*(card|kaart|karte)|carte|scheda)\b"), Top: true),
+        new("Creative Game Blaster", "creative game blaster", R(@"\bcreative\b.*\b(game ?blaster|music system)\b|\bct-?1300a?\b"), Top: true),
+        new("Roland MT-32", "roland mt-32", R(@"^(?!.*\b(emulator|raspberry|munt|mt-?32-?pi|main ?board|pcb|knobs?|buttons?)\b).*(\broland\b.*\b(mt-?32|cm-?32l|lapc-?i|lapc-?1)\b|\b(mt-?32|cm-?32l|lapc-?i)\b.*\b(roland|midi)\b)")),
+        new("Roland Sound Canvas", "roland sc-55", R(@"\b(roland|sound ?canvas)\b.*\bsc ?-?(55|88)\w*|\bsc ?-?(55|88)\w*.*\b(roland|sound ?canvas)\b")),
+        new("Aureal Vortex 2", "aureal vortex 2", R(@"\baureal\b.*\bvortex ?2\b|\bvortex ?2\b.*\baureal\b|\bau8830\b|\bmonster sound mx300\b")),
+        new("Yamaha XG-kaart", "yamaha db50xg", R(@"\b(db|sw)-?(50|51|60|1000) ?-?xg\b")),
+        new("Pro Audio Spectrum", "pro audio spectrum", R(@"\bpro ?audio ?spectrum\b(?!.*\b(analy[sz]\w*|meter)\b)")),
         new("Sound Blaster AWE64", "awe64", R(@"\bawe[ -]?64\b(?!.*\bgold\b)|\bct-?(4380|4500|4520)\b")),
         new("Sound Blaster AWE32", "awe32", R(@"\bawe[ -]?32\b|\b32 awe\b|\bct-?(2760|39[089]0)\b")),
         new("Sound Blaster 32", "sound blaster 32", R(@"\bsound ?blaster ?-?32\b|\bct-?36[0-7]0\b")),
@@ -66,6 +74,8 @@ public static class RetroValue
         // enkel de doos, of alles behalve de kaart
         @"\b(lege|empty|leere?|vide) (doos|box|ovp|karton|verpackung|bo[iî]te)\b|\b(doos|box|ovp|karton|bo[iî]te) (alleen|only|vide|leer|seule)\b|\b(enkel|alleen|only|nur|seulement) (de |die |the |la )?(doos|box|ovp|karton|verpackung|bo[iî]te)\b|" +
         @"\b(zonder|ohne|sans|without) (de |die |the |la )?(kaart|karte|carte|card)\b|" +
+        // namaak van nu, en een andere kaart die goed bij een Voodoo "past" (Head stopt voor "met")
+        @"\bprotector\b|\bdiy\b|\bpico-?gus\b|\bchips? for\b|\bvoodoo ?\d ram\b|\b(kompatibel|compatible|passend|to pair|paired)\s*$|" +
         @"\bgeforce.*\bvoodoo|laptop (moederbord|motherboard|mainboard)");
 
     /// <summary>
@@ -116,12 +126,12 @@ public static class RetroValue
         Including.Split(Regex.Replace(title, @"^[^\p{L}\p{N}]+", ""))[0];
 
     private static readonly Regex Broken = R(
-        @"\b(defect|defekt|kapot|stuk|onderdelen|for (parts|repair)|spares|faulty|broken|damaged|dead|bad (v?ram|memory|chip)|ersatzteil\w*|bastler|pour pi[eè]ces|hs|hors service|en panne|averiad\w*|guast[oa])\b|werkt niet|funktioniert nicht|niet werkend|not working");
+        @"\b(defect|defekt|d[eé]fectueu\w*|kapot|stuk|onderdelen|for (parts|repair)|spares|faulty|broken|damaged|dead|bad (v?ram|memory|chip)|ersatzteil\w*|bastler|pour pi[eè]ces|hs|hors service|en panne|averiad\w*|guast[oa])\b|werkt niet|funktioniert nicht|niet werkend|not working");
 
     private static readonly Regex Wanted = R(@"\b(gezocht|gevraagd|zoek|suche|gesucht|recherche|cherche|wanted|tausch)\b");
 
     /// <summary>"Inclusief", "met": wat erna komt zit erbij, en zegt niet wat het is.</summary>
-    private static readonly Regex Including = R(@"\b(incl|inkl|inclusief|met|mit|with|avec|including|includes|inclus|con|com)\b|\bw/|\+");
+    private static readonly Regex Including = R(@"\b(incl|inkl|inclusief|met|mit|with|avec|including|includes|inclus|con|com)\b|\bw/|(?<!\d)\+|\+(?!\d)");
 
     /// <summary>Meer dan het stuk alleen: een hele pc, twee kaarten of een doos. Dan zegt de prijs niets over het stuk.</summary>
     private static readonly Regex More = R(
@@ -192,7 +202,12 @@ public static class RetroValue
 
     /// <summary>Strenger dan <see cref="Broken"/>: in een beschrijving is "een mooi stuk" geen defect.</summary>
     private static readonly Regex SaysBroken = R(
-        @"\b(defect|defekt|kapot|for parts|bastler|hs|hors service|en panne|pour pi[eè]ces)\b|werkt niet|funktioniert nicht|niet werkend|ne (fonctionne|marche) (pas|plus)|no funciona|not working");
+        @"\b(defect|defekt|kapot|for parts|bastler|hs|hors service|en panne|pour pi[eè]ces)\b|werkt niet|funktioniert nicht|niet werkend|ne (fonctionne|marche) (pas|plus)|no funciona|not working|voor onderdelen|(alleen|enkel) onderdelen|niet meer functioneren|parts only");
+
+    private static readonly Regex NotTested = R(@"\b(untested|not tested|ongetest|niet getest|ungetestet|nicht getestet|ungepr[uü]ft|non test[eé]e?s?|pas test[eé]e?s?|non testat[ao])\b");
+
+    /// <summary>Zegt de verkoper dat hij het niet uitprobeerde? Dan is het een gok, en dat hoort op de kaart.</summary>
+    public static bool IsUntested(string text) => NotTested.IsMatch(text);
 
     /// <summary>
     /// Spreekt de beschrijving de titel tegen? Een "soundblaster awe64" van € 5 op Vinted was "originele

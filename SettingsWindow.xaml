@@ -226,6 +226,16 @@
                                             ToolTip="De volledige beschrijving op de pagina van het zoekertje. De zoek-API van 2dehands en Marktplaats kapt af op 200 tekens, en juist wat erna komt zegt vaak wat er mankeert of wat er precies bij zit." />
                             </StackPanel>
                             <StackPanel Width="240" Margin="0,0,16,10">
+                                <TextBlock Text="Verzendkosten" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
+                                <ui:TextBox Text="{Binding Def.ShippingSelector, UpdateSourceTrigger=PropertyChanged}"
+                                            ToolTip="Waar de verzendkosten op de zoekpagina staan. De retro-pc-jacht telt ze bij de prijs, zodat een goedkope kaart met dure verzending geen koopje heet." />
+                            </StackPanel>
+                            <StackPanel Width="240" Margin="0,0,16,10">
+                                <TextBlock Text="Zoek-URL voor verkochte zoekertjes" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
+                                <ui:TextBox Text="{Binding Def.SoldSearchUrlTemplate, UpdateSourceTrigger=PropertyChanged}"
+                                            ToolTip="Enkel voor een site die toont wat er al verkocht is. Met {query}, zoals de gewone zoek-URL. De retro-pc-jacht vergelijkt dan met echte verkoopprijzen in plaats van met vraagprijzen." />
+                            </StackPanel>
+                            <StackPanel Width="240" Margin="0,0,16,10">
                                 <TextBlock Text="Datum" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
                                 <ui:TextBox Text="{Binding Def.DateSelector, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>

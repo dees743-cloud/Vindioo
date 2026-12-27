@@ -166,6 +166,7 @@ public class HistoryStore
         // Bij een jacht: via welk zoekwoord een zoekertje binnenkwam, en wanneer.
         AddColumn(connection, "outcome", "huntTerm", "TEXT NOT NULL DEFAULT ''");
         AddColumn(connection, "outcome", "huntAt", "TEXT");
+        AddColumn(connection, "outcome", "shipping", "REAL");
 
         // Wanneer je de zoekopdracht laatst opende; zie SavedSearch.LastViewed.
         return AddColumn(connection, "searches", "lastViewed", "TEXT");
@@ -399,7 +400,7 @@ public class HistoryStore
 
         foreach (var site in sites)
         {
-            if (site.Engine != SiteEngine.Generic || string.IsNullOrWhiteSpace(site.IdPattern)) continue;
+            if (site.Engine != SiteEngine.Generic) continue;
 
             if (klok.Elapsed > Omzetbudget)
             {
@@ -409,8 +410,10 @@ public class HistoryStore
             }
 
             // Met een tijdslimiet, want dit patroon komt uit een sitebestand. Zie SitePattern.
-            var patroon = Sources.SitePattern.Bouw(site.IdPattern, $"{site.Name} IdPattern");
-            if (patroon is null) continue;
+            // Zonder patroon is de link zelf het id; ook die kan intussen korter geworden zijn (SchoonAdres).
+            var zonder = string.IsNullOrWhiteSpace(site.IdPattern);
+            var patroon = zonder ? null : Sources.SitePattern.Bouw(site.IdPattern, $"{site.Name} IdPattern");
+            if (patroon is null && !zonder) continue;
 
             var voorvoegsel = site.Name + ":";
 
@@ -769,9 +772,9 @@ public class HistoryStore
         command.CommandText = """
             INSERT INTO outcome
                 (searchId, position, source, externalId, title, price, priceLabel,
-                 location, url, image, largeImage, isNew, huntTerm, huntAt)
+                 location, url, image, largeImage, isNew, huntTerm, huntAt, shipping)
             VALUES ($id, $pos, $source, $ext, $title, $price, $label,
-                    $loc, $url, $img, $large, $new, $term, $at)
+                    $loc, $url, $img, $large, $new, $term, $at, $ship)
             """;
 
         // Zonder vast type: dan bindt elke waarde zoals ze is, net als AddWithValue per rij
@@ -792,6 +795,7 @@ public class HistoryStore
         var nieuw = Veld("$new");
         var woord = Veld("$term");
         var wanneer = Veld("$at");
+        var verzending = Veld("$ship");
 
         for (var i = 0; i < listings.Count; i++)
         {
@@ -810,6 +814,7 @@ public class HistoryStore
             nieuw.Value = l.IsNew ? 1 : 0;
             woord.Value = l.HuntTerm;
             wanneer.Value = (object?)l.HuntFoundAt?.ToString("o") ?? DBNull.Value;
+            verzending.Value = (object?)l.ShippingCost ?? DBNull.Value;
 
             command.ExecuteNonQuery();
         }
@@ -827,7 +832,7 @@ public class HistoryStore
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT source, externalId, title, price, priceLabel, location, url,
-                   image, largeImage, isNew, huntTerm, huntAt
+                   image, largeImage, isNew, huntTerm, huntAt, shipping
             FROM outcome WHERE searchId = $id ORDER BY position
             """;
         command.Parameters.AddWithValue("$id", searchId);
@@ -847,6 +852,7 @@ public class HistoryStore
                 LargeImageUrl = reader.GetString(8),
                 IsNew = reader.GetInt32(9) == 1,
                 HuntTerm = reader.GetString(10),
+                ShippingCost = reader.IsDBNull(12) ? null : (decimal)reader.GetDouble(12),
                 HuntFoundAt = reader.IsDBNull(11) ? null
                     : DateTime.Parse(reader.GetString(11), null, System.Globalization.DateTimeStyles.RoundtripKind)
             };

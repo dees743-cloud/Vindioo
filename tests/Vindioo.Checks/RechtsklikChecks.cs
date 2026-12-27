@@ -92,6 +92,11 @@ public static class RechtsklikChecks
                       == "https://www.voorbeeld.be/v?ref=zoek&id=9&source=x",
                 "ref, id en source blijven: die betekenen op sommige sites wél iets");
 
+            Check.Dat(GenericSource.SchoonAdres("https://www.voorbeeld.be/itm/147744744073?_skw=awe64&hash=item1") ==
+                      GenericSource.SchoonAdres("https://www.voorbeeld.be/itm/147744744073?_skw=voodoo&itmprp=enc") &&
+                      GenericSource.SchoonAdres("https://www.voorbeeld.be/kavels/2026?id=5") != GenericSource.SchoonAdres("https://www.voorbeeld.be/kavels/2026?id=6"),
+                "eindigt het pad op het nummer van het zoekertje, dan telt wat erachter hangt niet mee; een kort getal is geen nummer");
+
             Check.Dat(GenericSource.SchoonAdres("https://www.voorbeeld.be/v/1") == "https://www.voorbeeld.be/v/1",
                 "een gewoon adres verandert niet");
 

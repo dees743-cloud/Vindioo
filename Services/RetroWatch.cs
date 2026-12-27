@@ -44,6 +44,34 @@ public static class RetroWatch
 
     public const int LookupsPerTurn = 4;
 
+    /// <summary>
+    /// Zoveel stukken per beurt opzoeken bij wat al verkocht is, en elk om de twee weken. Weinig, want
+    /// eBay gaf op 27 december 2026 na vijftien zulke pagina's een foutpagina.
+    /// </summary>
+    public const int SoldLookupsPerTurn = 2;
+
+    private static readonly TimeSpan SoldHoudbaar = TimeSpan.FromDays(14);
+
+    /// <summary>Wat je bij de invoer van buiten de EU bijbetaalt: de btw, op prijs en verzending samen.</summary>
+    public const decimal ImportShare = 0.21m;
+
+    private static readonly System.Text.RegularExpressions.Regex OutsideEu = new(
+        @"\b(verenigde staten|united states|usa|[eé]tats-unis|verenigd koninkrijk|united kingdom|zwitserland|schweiz|suisse|noorwegen|canada|china|hong ?kong|taiwan|japan|zuid-korea|australi[eë]|isra[eë]l|oekra[iï]ne|turkije|servi[eë]|brazili[eë]|argentini[eë]|india)\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Wat dit zoekertje je kost tot bij je thuis: de prijs, de verzending als de site die toont, en
+    /// de btw als het van buiten de EU komt. Een AWE64 van € 14,43 uit Engeland kwam zo op € 40.
+    /// </summary>
+    public static decimal Cost(Listing listing)
+    {
+        var som = (listing.Price ?? 0) + (listing.ShippingCost ?? 0);
+        return Math.Round(OutsideEu.IsMatch(listing.Location) ? som * (1 + ImportShare) : som, 2);
+    }
+
+    /// <summary>Onder deze naam staan de verkoopprijzen van een stuk, naast de vraagprijzen, in dezelfde tabel.</summary>
+    public static string SoldKey(RetroProduct product) => product.Name + " (verkocht)";
+
     /// <summary>Zoveel pagina's van een zoekertje met een vage titel per beurt; elke pagina maar één keer.</summary>
     public const int PagesPerTurn = 4;
 
@@ -91,6 +119,11 @@ public static class RetroWatch
                 var blijft = RetroValue.Recognise(listing.Title) is not null || RetroValue.IsComputerSet(listing.Title) ||
                              RetroGames.Recognise(listing.Title, listing.Description) is not null ||
                              eerder.Contains(": winkel ±") || RetroValue.Products.Any(p => p.Name == gelezen.GetValueOrDefault(listing.Key));
+
+                // En wat met de verzending erbij, of tegen een echte verkoopprijs, geen koopje blijkt. Met
+                // een marge, zodat een label niet van de ene beurt op de andere komt en gaat.
+                if (blijft && RetroValue.Recognise(listing.Title) is { } stuk && RetroValue.HasPrice(listing, Site(listing)) &&
+                    Reference(stuk, history, listing.Key) is { } waarde && Cost(listing) > waarde.Median * Share * 1.5m) blijft = false;
 
                 listing.BargainText = blijft ? eerder : "";
                 if (!blijft) history.RemoveBargain(listing.Key);
@@ -192,6 +225,7 @@ public static class RetroWatch
 
         // In de volgorde van de lijst: het waardevolste eerst, voor als de limiet bereikt wordt.
         var opgezocht = 0;
+        var verkochtOpgezocht = 0;
         foreach (var product in RetroValue.Products)
         {
             var kandidaten = stukken.Where(s => s.Product == product).Select(s => s.Listing).ToList();
@@ -220,7 +254,24 @@ public static class RetroWatch
                 }
             }
 
-            var prijzen = hier.Concat(bewaard?.Prices ?? new()).DistinctBy(p => p.Key).ToList();
+            var prijzen = hier.Concat(bewaard?.Prices ?? new()).DistinctBy(p => GenericSource.SchoonAdres(p.Key)).ToList();
+
+            // Wat het stuk echt opbracht zegt meer dan wat iemand ervoor vraagt.
+            var verkocht = history.GetMarketPrices(SoldKey(product));
+            if ((verkocht is null || DateTime.Now - verkocht.Value.CheckedAt > SoldHoudbaar) && verkochtOpgezocht < SoldLookupsPerTurn &&
+                kandidaten.Any(l => RetroValue.HasPrice(l, Site(l))))
+            {
+                verkochtOpgezocht++;
+                if (await LookupSoldAsync(product, search, sites, ct) is { } vers)
+                {
+                    vers = vers.Concat((verkocht?.Prices ?? new()).Where(p => DateTime.Now - p.SeenAt < Onthouden)).DistinctBy(p => p.Key).ToList();
+                    history.SaveMarketPrices(SoldKey(product), vers);
+                }
+                // Weigert de site, dan deze beurt niet nog eens proberen.
+                else verkochtOpgezocht = SoldLookupsPerTurn;
+            }
+
+            var opbrengst = Median(history.GetMarketPrices(SoldKey(product))?.Prices, "");
 
             foreach (var listing in kandidaten)
             {
@@ -228,15 +279,22 @@ public static class RetroWatch
 
                 if (RetroValue.HasPrice(listing, Site(listing)))
                 {
-                    if (Reason(product, listing.Price!.Value, prijzen, listing.Key) is not { } reden) continue;
-                    listing.BargainText = $"{product.Name}: {reden}";
+                    var kost = Cost(listing);
+                    var reden = opbrengst is { } o
+                        ? kost <= o.Median * Share ? $"verkocht voor ± {PriceRange.Euro(o.Median)}" : null
+                        : Reason(product, kost, prijzen, listing.Key);
+                    if (reden is null) continue;
+
+                    listing.BargainText = $"{product.Name}: {reden}" +
+                                          (kost > listing.Price ? $", met verzending ± {PriceRange.Euro(kost)}" : "");
                 }
                 // Een topstuk zonder prijs: enkel als het er net bijkwam, anders krijg je de
                 // hele voorraad "bieden" in één keer.
                 else if (product.Top && nieuw.Contains(listing.Key) && !RetroValue.IsAuction(listing, Site(listing)))
                 {
                     listing.BargainText = $"{product.Name}, zonder prijs" +
-                                          (markt is { } m ? $": elders ± {PriceRange.Euro(m.Median)}" : "");
+                                          (opbrengst is { } o ? $": verkocht voor ± {PriceRange.Euro(o.Median)}" :
+                                           markt is { } m ? $": elders ± {PriceRange.Euro(m.Median)}" : "");
                 }
                 else continue;
 
@@ -253,6 +311,7 @@ public static class RetroWatch
                     continue;
                 }
 
+                if (RetroValue.IsUntested(listing.Title + " " + listing.Description + " " + details.Beschrijving)) listing.BargainText += ", ongetest";
                 if (vanFoto.Contains(listing.Key)) listing.BargainText += " (gelezen op de foto)";
                 gevonden.Add(listing);
             }
@@ -282,6 +341,10 @@ public static class RetroWatch
 
         return product.Top && price <= TopMaximum ? "niets om mee te vergelijken" : null;
     }
+
+    /// <summary>De waarde van een stuk uit wat al bewaard is: de verkoopprijs, en anders de vraagprijs.</summary>
+    private static PriceRange? Reference(RetroProduct product, HistoryStore history, string eigen) =>
+        Median(history.GetMarketPrices(SoldKey(product))?.Prices, "") ?? Median(history.GetMarketPrices(product.Name)?.Prices, eigen);
 
     /// <summary>De mediaan van de andere zoekertjes, zonder uitschieters. Null bij te weinig prijzen.</summary>
     public static PriceRange? Median(IReadOnlyList<MarketPrice>? prijzen, string eigen)
@@ -340,6 +403,51 @@ public static class RetroWatch
 
         var lijst = prijzen.Values.ToList();
         Log.Write($"marktprijs {product.Name}: {lijst.Count} vraagprijzen" +
+                  (Median(lijst, "") is { } r ? $", mediaan €{r.Median:0.##}" : ", te weinig om te vergelijken"));
+        return lijst;
+    }
+
+    /// <summary>
+    /// Voor hoeveel een stuk de laatste tijd echt verkocht is, op de sites die dat tonen
+    /// (<see cref="SiteDefinition.SoldSearchUrlTemplate"/>). Null als er geen zo'n site is of als ze niets gaf.
+    /// </summary>
+    private static async Task<List<MarketPrice>?> LookupSoldAsync(RetroProduct product, SavedSearch search,
+        IReadOnlyList<SiteDefinition> sites, CancellationToken ct)
+    {
+        var actief = search.ActiveSites.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var binnen = new List<Listing>();
+
+        await SearchRunner.Gate.WaitAsync(ct);
+        try
+        {
+            foreach (var def in sites.Where(s => actief.Contains(s.Name) && s.SoldSearchUrlTemplate.Trim() != "" &&
+                                                 (!s.UseBridge || BridgeServer.Instance.ExtensionAlive)))
+            {
+                try
+                {
+                    binnen.AddRange(await SourceFactory.Create(def.SoldSite()).SearchAsync(product.SearchTerm, RetroPc.PerTerm,
+                                                                                         new SearchFilters(), null, ct));
+                }
+                catch (Exception ex) when (!ct.IsCancellationRequested)
+                {
+                    Log.Write($"verkoopprijs: {def.Name} mislukte voor '{product.SearchTerm}' - {ex.Message}");
+                }
+            }
+        }
+        finally
+        {
+            SearchRunner.Gate.Release();
+        }
+
+        // Helemaal niets, ook geen ruis: dan antwoordde de site niet echt.
+        if (binnen.Count == 0) return null;
+
+        // Een geveild stuk telt hier wel mee: het bod is de verkoopprijs. Wat kapot was, niet.
+        var lijst = binnen
+            .Where(l => l.Price >= 3 && RetroValue.IsComparable(product, l.Title) && !RetroValue.Denies(product, l.Description))
+            .DistinctBy(l => l.Key).Select(l => new MarketPrice(l.Key, l.Price!.Value, DateTime.Now)).ToList();
+
+        Log.Write($"verkoopprijs {product.Name}: {lijst.Count} van de {binnen.Count} verkopen tellen mee" +
                   (Median(lijst, "") is { } r ? $", mediaan €{r.Median:0.##}" : ", te weinig om te vergelijken"));
         return lijst;
     }
