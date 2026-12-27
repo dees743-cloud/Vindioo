@@ -321,7 +321,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
                 // is geen "niets gevonden", maar een site die de app niet binnenlaat. Een
                 // echte resultatenpagina - ook zonder resultaten - is groot. Zo kwam eBay in
                 // september 2026 met 0 resultaten "klaar", na "uitlezen 2ms".
-                if (listings.Count == 0 && _def.Kind != SiteKind.Json)
+                if (listings.Count == 0 && !_def.AnswersJson())
                     ControleerLegePagina(content);
             }
 
@@ -443,7 +443,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
     {
         try
         {
-            using var doc = JsonDocument.Parse(content);
+            using var doc = JsonDocument.Parse(JsonUitPagina(_def, content));
             return Read(doc.RootElement, _def.NextPageSelector);
         }
         catch (JsonException)
@@ -487,7 +487,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         try
         {
             var content = await Services.BridgeServer.Instance.FetchAsync(url, ct,
-                waitSelector: _def.ItemSelector, itemTimeoutMs: VervolgWachttijdMs);
+                waitSelector: _def.WaitSelector(), itemTimeoutMs: VervolgWachttijdMs);
 
             return await ParseAsync(content, int.MaxValue, ct);
         }
@@ -535,7 +535,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
 
         // Dezelfde controle als bij zoeken: geen zoekertjes én een kleine pagina is geen lege
         // site maar een controlepagina.
-        if (eersteLijst.Count == 0 && _def.Kind != SiteKind.Json)
+        if (eersteLijst.Count == 0 && !_def.AnswersJson())
             ControleerLegePagina(eerste);
 
         var laatste = LaatstePagina(eerste, _def.BrowseLastPageSelector);
@@ -631,7 +631,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
     internal const int KleinstePagina = 20_000;
 
     /// <summary>Gooit een fout als een lege eerste pagina geen echte resultatenpagina is.</summary>
-    private void ControleerLegePagina(string content)
+    private static void ControleerLegePagina(string content)
     {
         if (Services.SiteAnalyzer.LooksBlocked(content))
             throw new InvalidOperationException(
@@ -671,7 +671,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         // HTML van een tabblad, en sturen we de kopregels van de site mee. Een API
         // laat zich niet als pagina openen - dan krijg je de JSON in een <pre> en
         // kan je geen kopregels meegeven.
-        if (_def.UseBridge && _def.Kind == SiteKind.Json)
+        if (_def.UseBridge && _def.AnswersJson())
         {
             return await Services.BridgeServer.Instance.FetchAsync(url, ct,
                 headers: _def.Headers, rawText: true);
@@ -682,13 +682,14 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             // De extensie stuurt tussentijdse versies van de pagina terwijl ze laadt.
             // Die lezen we meteen uit, zodat de eerste zoekertjes al in beeld komen.
             return await Services.BridgeServer.Instance.FetchAsync(url, ct,
-                waitSelector: _def.ItemSelector,
+                waitSelector: _def.WaitSelector(),
                 itemTimeoutMs: vervolgpagina ? VervolgWachttijdMs : null,
                 // Geen melder, dan ook geen ontvanger: de brug zegt de extensie dan dat ze
                 // niet hoeft te streamen. Tot september 2026 was deze ontvanger er altijd,
                 // en keek hij pas binnenin of iemand meelas - dus streamde de extensie ook
                 // voor de planner, voor niemand.
-                onPartial: progress is null ? null : async partialHtml =>
+                // Een half scriptblok is geen JSON, dus daar valt onderweg niets uit te lezen.
+                onPartial: progress is null || _def.Kind == SiteKind.Json ? null : async partialHtml =>
             {
                 var partial = await ParseAsync(partialHtml, maxResults, ct);
                 Services.Log.Write($"{_def.Name}: tussentijdse pagina uitgelezen -> {partial.Count} resultaten");
@@ -702,16 +703,16 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             // Een JSON-API laat zich niet als pagina openen: dan zie je de JSON wel
             // staan, maar kan je geen kopregels meesturen. Daarom haalt de browser
             // ze in dat geval op vanuit de pagina van die site.
-            return _def.Kind == SiteKind.Json
+            return _def.AnswersJson()
                 ? await browser.GetJsonAsync(url, _def.Headers, ct)
-                : await browser.GetHtmlAsync(url, _def.ItemSelector, ct, vervolgpagina);
+                : await browser.GetHtmlAsync(url, _def.WaitSelector(), ct, vervolgpagina);
         }
 
         HttpRequestMessage Verzoek()
         {
             // Een JSON-API vraagt om application/json; een HTML-pagina om text/html.
             var v = new HttpRequestMessage(HttpMethod.Get, url);
-            v.Headers.Accept.ParseAdd(_def.Kind == SiteKind.Json ? "application/json" : "text/html");
+            v.Headers.Accept.ParseAdd(_def.AnswersJson() ? "application/json" : "text/html");
 
             // Wat de site verder nog eist. Een onbruikbare kopregel mag de zoekopdracht
             // niet laten vallen, dus die wordt overgeslagen in plaats van te werpen.
@@ -821,7 +822,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
 
         if (def.Kind == SiteKind.Json)
         {
-            using var doc = JsonDocument.Parse(content);
+            using var doc = JsonDocument.Parse(JsonUitPagina(def, content));
             return TryWalk(doc.RootElement, def.ItemSelector, out var array) && array.ValueKind == JsonValueKind.Array
                 ? array.GetArrayLength()
                 : 0;
@@ -982,8 +983,19 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
     private static readonly Regex MatchRule =
         new(@"::match\((.*)\)\s*$", RegexOptions.Compiled);
 
-    /// <summary>Wat er na het uitlezen nog met de waarde gebeurt: vervangen en/of uitknippen.</summary>
-    private sealed record Opschoning(List<(string Van, string Naar)> Vervangingen, string Patroon);
+    /// <summary>
+    /// Herkent <c>::append(tekst)</c>, helemaal achteraan: plakt iets achter een waarde die niet leeg is.
+    /// Subito geeft het adres van een foto zonder formaat, en zonder "?rule=..." erachter antwoordt zijn
+    /// fotoserver 400.
+    /// </summary>
+    private static readonly Regex AppendRule =
+        new(@"::append\(([^()]*)\)\s*$", RegexOptions.Compiled);
+
+    /// <summary>Wat er na het uitlezen nog met de waarde gebeurt: vervangen, uitknippen en/of iets erachter plakken.</summary>
+    private sealed record Opschoning(List<(string Van, string Naar)> Vervangingen, string Patroon, string Achteraan)
+    {
+        public string Afgewerkt(string waarde) => waarde.Length > 0 ? waarde + Achteraan : waarde;
+    }
 
     /// <summary>
     /// Splitst de opschoonregels van een selector af, en geeft de kale selector
@@ -1009,6 +1021,14 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
     /// </summary>
     private static (string Selector, Opschoning Regels) SplitRewrites(string selector)
     {
+        var achteraan = "";
+        var plakken = AppendRule.Match(selector);
+        if (plakken.Success)
+        {
+            achteraan = plakken.Groups[1].Value;
+            selector = selector.Remove(plakken.Index, plakken.Length);
+        }
+
         var patroon = "";
         var uitknippen = MatchRule.Match(selector);
         if (uitknippen.Success)
@@ -1025,7 +1045,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             selector = selector.Remove(match.Index, match.Length);
         }
 
-        return (selector.Trim(), new Opschoning(regels, patroon));
+        return (selector.Trim(), new Opschoning(regels, patroon, achteraan));
     }
 
     /// <summary>Patronen die al eens fout bleken; zo staat een kapot sitebestand één keer in het logboek en niet per zoekertje.</summary>
@@ -1149,7 +1169,8 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
 
         foreach (var target in kandidaten)
         {
-            var waarde = ApplyRewrites(Regex.Replace(Ruw(target, attribute), @"\s+", " ").Trim(), regels);
+            var waarde = regels.Afgewerkt(
+                ApplyRewrites(Regex.Replace(Ruw(target, attribute), @"\s+", " ").Trim(), regels));
 
             // Zonder patroon telt het eerste element, ook als er niets in staat. Met een
             // patroon betekent leeg "dit is het niet", en mag het volgende geprobeerd worden.
@@ -1194,7 +1215,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         {
             var ruw = Regex.Replace(Ruw(target, attribute), @"\s+", " ").Trim();
 
-            foreach (var waarde in ApplyRewritesAll(ruw, regels))
+            foreach (var waarde in ApplyRewritesAll(ruw, regels).Select(regels.Afgewerkt))
                 if (waarde.Length > 0 && gezien.Add(waarde)) uit.Add(waarde);
         }
 
@@ -1245,10 +1266,36 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         return "";
     }
 
+    /// <summary>
+    /// De JSON uit een HTML-pagina (<see cref="SiteDefinition.JsonScriptSelector"/>), of de tekst zelf
+    /// als het antwoord al JSON is. Staat het blok er niet, dan is dat nooit "niets gevonden", want
+    /// deze sites zetten het er ook bij nul zoekertjes op: het is een controlepagina of een vernieuwde site.
+    /// </summary>
+    private static string JsonUitPagina(SiteDefinition def, string content)
+    {
+        if (def.AnswersJson() || content.TrimStart() is ['[' or '{', ..]) return content;
+
+        var (selector, regels) = SplitRewrites(def.JsonScriptSelector);
+        var blok = ApplyRewrites(new HtmlParser().ParseDocument(content).QuerySelector(selector)?.TextContent ?? "", regels);
+
+        // OLX zet zijn JSON als tekst tussen aanhalingstekens in een script: window.X = "{\"listing\":...}".
+        // Dat is JSON in JSON, dus één keer extra uitpakken.
+        if (blok.StartsWith('"')) blok = JsonSerializer.Deserialize<string>(blok) ?? "";
+
+        if (!string.IsNullOrWhiteSpace(blok)) return blok;
+
+        // Voorbij de laatste pagina (404) komt er een lege tekst binnen.
+        if (content.Length == 0) return "[]";
+
+        ControleerLegePagina(content);
+        throw new InvalidOperationException(
+            $"heeft geen {selector} met zoekertjes meer op de pagina. Misschien is de site veranderd.");
+    }
+
     private List<Listing> ParseJson(string json, int maxResults)
     {
         var results = new List<Listing>();
-        using var doc = JsonDocument.Parse(json);
+        using var doc = JsonDocument.Parse(JsonUitPagina(_def, json));
 
         if (!TryWalk(doc.RootElement, _def.ItemSelector, out var array) ||
             array.ValueKind != JsonValueKind.Array)
@@ -1317,7 +1364,11 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         return results;
     }
 
-    /// <summary>Volgt een pad als "priceInfo.priceCents" door de JSON heen.</summary>
+    /// <summary>
+    /// Volgt een pad als "priceInfo.priceCents" door de JSON heen. Bij een lijst telt het eerste element,
+    /// tenzij er staat welk: <c>attribute.[name=PRICE].values</c> neemt het element waarvan "name" gelijk is
+    /// aan "PRICE". Zo zetten Willhaben en OLX hun velden neer, in een volgorde die per zoekertje verschilt.
+    /// </summary>
     internal static bool TryWalk(JsonElement start, string path, out JsonElement result)
     {
         result = start;
@@ -1325,6 +1376,19 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
 
         foreach (var part in path.Split('.', StringSplitOptions.RemoveEmptyEntries))
         {
+            if (part is ['[', .., ']'] && part.IndexOf('=') is > 1 and var isgelijk)
+            {
+                if (result.ValueKind != JsonValueKind.Array) return false;
+
+                var (naam, waarde) = (part[1..isgelijk], part[(isgelijk + 1)..^1]);
+                var treffer = result.EnumerateArray().FirstOrDefault(e =>
+                    e.ValueKind == JsonValueKind.Object && e.TryGetProperty(naam, out var v) && v.ToString() == waarde);
+                if (treffer.ValueKind == JsonValueKind.Undefined) return false;
+
+                result = treffer;
+                continue;
+            }
+
             if (result.ValueKind == JsonValueKind.Array)
             {
                 // Bij een lijst nemen we het eerste element, bv. de eerste foto.
@@ -1361,7 +1425,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             _ => ""
         };
 
-        return ApplyRewrites(tekst, regels);
+        return regels.Afgewerkt(ApplyRewrites(tekst, regels));
     }
 
     // ---------- hulpjes ----------

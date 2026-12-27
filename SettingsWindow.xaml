@@ -236,6 +236,11 @@
                                             ToolTip="Waar op de zoekpagina het exacte sluitingstijdstip van een veiling staat. De kaart telt daar dan op af." />
                             </StackPanel>
                             <StackPanel Width="240" Margin="0,0,16,10">
+                                <TextBlock Text="Scriptblok met de JSON" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
+                                <ui:TextBox Text="{Binding Def.JsonScriptSelector, UpdateSourceTrigger=PropertyChanged}"
+                                            ToolTip="Enkel voor een JSON-site die haar gegevens in een gewone webpagina zet, bijvoorbeeld script#__NEXT_DATA__. Leeg betekent dat het antwoord zelf JSON is." />
+                            </StackPanel>
+                            <StackPanel Width="240" Margin="0,0,16,10">
                                 <TextBlock Text="Munt (leeg is euro)" FontSize="12" Opacity="0.6" Margin="0,0,0,2" />
                                 <ui:TextBox Text="{Binding Def.Currency, UpdateSourceTrigger=PropertyChanged}"
                                             ToolTip="Voor een site buiten de eurozone: de code van drie letters, bijvoorbeeld PLN voor de Poolse zloty. Vindioo rekent de prijzen dan om naar euro met de dagkoers van de Europese Centrale Bank." />

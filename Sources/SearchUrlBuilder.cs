@@ -126,6 +126,13 @@ public static class SearchUrlBuilder
         tekst.Replace(PaginaPlaatshouder, PageNumber(def, page))
              .Replace(OffsetPlaatshouder, Offset(def, page));
 
+    /// <summary>
+    /// Een sitegebonden filter die midden in de zoek-URL hoort: <c>{filter:categorie}</c> voor de filter met
+    /// sleutel "categorie". OLX zet zijn rubriek in het pad (/elektronika/komputery/q-486/) en zijn prijs in de
+    /// querystring, dus samen in {filters} kan niet. Niets gekozen geeft het EmptyFragment.
+    /// </summary>
+    private static string EigenPlaats(CustomFilter filter) => "{filter:" + filter.Key + "}";
+
     private static string Lijm(SiteDefinition def) =>
         string.IsNullOrEmpty(def.FilterJoin) ? "," : def.FilterJoin;
 
@@ -136,8 +143,9 @@ public static class SearchUrlBuilder
     /// met <paramref name="encode"/>, die de waarde krijgt en de scheiding tussen
     /// meerdere keuzes (leeg als er maar één waarde is).
     /// </summary>
+    /// <param name="eigenPlaats">De zoek-URL; een filter die daarin zijn eigen plaats heeft (<see cref="EigenPlaats"/>), wordt overgeslagen.</param>
     private static List<string> Fragments(SiteDefinition def, SearchFilters? filters,
-        Func<string, string, string> encode)
+        Func<string, string, string> encode, string? eigenPlaats = null)
     {
         var stukken = new List<string>();
 
@@ -163,7 +171,7 @@ public static class SearchUrlBuilder
 
         foreach (var custom in def.CustomFilters)
         {
-            if (string.IsNullOrWhiteSpace(custom.Fragment)) continue;
+            if (string.IsNullOrWhiteSpace(custom.Fragment) || (eigenPlaats?.Contains(EigenPlaats(custom)) ?? false)) continue;
 
             var waarde = filters is not null && filters.Custom.TryGetValue(custom.Key, out var gekozen)
                 ? gekozen
@@ -238,9 +246,19 @@ public static class SearchUrlBuilder
 
         if (string.IsNullOrEmpty(query)) url = TrimLegePadstuk(url);
 
+        foreach (var eigen in def.CustomFilters.Where(f => url.Contains(EigenPlaats(f), StringComparison.Ordinal)))
+        {
+            var keuze = filters is not null && filters.Custom.TryGetValue(eigen.Key, out var gekozen) ? gekozen : "";
+
+            // Een schuine streep blijft staan: een rubriek is vaak "elektronika/komputery".
+            url = url.Replace(EigenPlaats(eigen), string.IsNullOrWhiteSpace(keuze)
+                ? eigen.EmptyFragment
+                : eigen.Fragment.Replace("{value}", string.Join("/", keuze.Split('/').Select(Uri.EscapeDataString))));
+        }
+
         // In een URL wordt de samengevoegde waarde als geheel versleuteld: een
         // scheiding als & wordt zo vanzelf %26, en dat is precies wat Catawiki wil.
-        var stukken = Fragments(def, filters, (waarde, _) => Uri.EscapeDataString(waarde));
+        var stukken = Fragments(def, filters, (waarde, _) => Uri.EscapeDataString(waarde), eigenPlaats: template);
 
         // Horen de filters in een blok, dan in één keer op hun plaats; anders
         // achteraan. Niets aangevinkt geeft een leeg blok, en dat mag: Discogs

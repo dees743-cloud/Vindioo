@@ -309,6 +309,24 @@ public class SiteDefinition
 
     public SiteKind Kind { get; set; } = SiteKind.Html;
 
+    /// <summary>
+    /// Enkel bij <see cref="SiteKind.Json"/>: het scriptblok op een gewone HTML-pagina waar de JSON in zit,
+    /// bv. <c>script#__NEXT_DATA__</c>. Leeg betekent dat het antwoord zelf JSON is.
+    ///
+    /// <para>Subito en Willhaben zetten alles over hun zoekertjes zo op de pagina: ook de beschrijving
+    /// en de datum, die op de kaartjes zelf niet staan. En de klassen op die kaartjes
+    /// ("index-module_price__niVs-") veranderen bij elke nieuwe versie van de site.</para>
+    ///
+    /// <para>Staat er nog code rond de JSON, dan knipt <c>::match(patroon)</c> ze eruit, zoals bij OLX.</para>
+    /// </summary>
+    public string JsonScriptSelector { get; set; } = "";
+
+    /// <summary>Is het antwoord zelf JSON? Niet als de JSON in een HTML-pagina zit (<see cref="JsonScriptSelector"/>).</summary>
+    public bool AnswersJson() => Kind == SiteKind.Json && string.IsNullOrWhiteSpace(JsonScriptSelector);
+
+    /// <summary>Waar een browser op wacht voor de pagina klaar is: het scriptblok, of anders het eerste zoekertje.</summary>
+    public string WaitSelector() => Kind == SiteKind.Json && !AnswersJson() ? JsonScriptSelector.Split("::")[0] : ItemSelector;
+
     /// <summary>Basis-URL om relatieve links aan te vullen, bv. https://site.be</summary>
     public string BaseUrl { get; set; } = "";
 

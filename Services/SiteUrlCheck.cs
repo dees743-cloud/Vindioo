@@ -63,6 +63,17 @@ public static class SiteUrlCheck
         // en dat is de poort van de brug zelf.
         Voeg(Gebouwd(def));
 
+        // Ook zonder keuze, en met elke keuze apart: een eigen filter kan midden in het adres staan
+        // ({filter:categorie}), en dan is wat er bij "niets gekozen" komt, ook een stuk van het adres.
+        Voeg(Bouw(() => Sources.SearchUrlBuilder.Build(def, "x", null, 2)));
+        foreach (var filter in def.CustomFilters)
+            foreach (var keuze in filter.Options.Skip(1))
+            {
+                var metKeuze = new SearchFilters();
+                metKeuze.Custom[filter.Key] = keuze.Value;
+                Voeg(Bouw(() => Sources.SearchUrlBuilder.Build(def, "x", metKeuze, 2)));
+            }
+
         // En het adres van een volgende pagina met een sleutel: een volledig adres op zich.
         Voeg(def.NextPageTemplate);
 
@@ -354,7 +365,8 @@ public static class SiteUrlCheck
     /// Base64Json staat er een heel JSON-blok in.
     /// </summary>
     private static string VervangPlaatshouders(string adres) =>
-        adres.Replace("{query}", "x")
+        System.Text.RegularExpressions.Regex.Replace(adres, @"\{filter:[^}]*\}", "x")
+             .Replace("{query}", "x")
              .Replace("{page}", "1")
              .Replace("{offset}", "0")
              .Replace("{filters}", "")

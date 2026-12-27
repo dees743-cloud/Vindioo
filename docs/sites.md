@@ -574,6 +574,41 @@ Bank (24 december 2026: 1 euro is 4,4243 zloty, dus 900 zloty is € 203). Het b
 hoogstens vijf pagina's en 300 zoekertjes, vijf zoekwoorden per beurt van de jacht, en doet niet mee bij het
 opzoeken van vraagprijzen.
 
+### JSON in een gewone webpagina (`JsonScriptSelector`)
+
+Subito, Willhaben en OLX zetten alles over hun zoekertjes als JSON in een `<script>` op de zoekpagina, ook de
+beschrijving en de datum die op de kaartjes ontbreken. Met `"Kind": "Json"` en `"JsonScriptSelector":
+"script#__NEXT_DATA__"` leest de motor dat blok, en wijzen de velden er met een pad naar. Staat er code rond, dan
+knipt `::match(...)` de JSON eruit; OLX zet haar bovendien als tekst tussen aanhalingstekens, en dat pakt de motor
+ook uit. Ontbreekt het blok, dan mislukt de site met een melding, en is het nooit "0 gevonden".
+
+Drie dingen die daarbij horen:
+
+- `attributes.attribute.[name=PRICE].values` neemt uit een lijst het element met die naam.
+- `::append(tekst)`, helemaal achteraan, plakt iets achter een waarde. De foto's van Subito geven 400 zonder
+  `?rule=...` erachter.
+- `{filter:categorie}` in de zoek-URL is de plaats van de eigen filter met die sleutel. OLX wil zijn rubriek in het
+  pad en zijn prijs erachter. Niets gekozen geeft het `EmptyFragment`.
+
+### Subito, Willhaben en OLX
+
+Gemeten op 27 december 2026. Alle drie: `ShippingNote`, want verzending naar België spreek je af.
+
+| | Subito (Italië) | Willhaben (Oostenrijk) | OLX Polen en Portugal |
+|---|---|---|---|
+| Weg | **de brug** | rechtstreeks | rechtstreeks, pauze van 3 s |
+| Per pagina | 30 | 90 (`rows=90`) | 40 |
+| Prijsfilter | doet de app zelf | `PRICE_FROM`, `PRICE_TO`: 10 tot 50 klopte | 10 tot 60 klopte, in Polen omgerekend |
+| Rubriek computers | `c=10` | `ATTRIBUTE_TREE=5824` | in het pad |
+| Jacht, wat de moeite was | niet gemeten | 220 uit 13 zoekwoorden | 108 (Polen) en 71 (Portugal) uit 5 |
+
+- **Subito** antwoordt de app met 403 "Access Denied" (Akamai), terwijl dezelfde pagina met `curl` wel kwam. Dat
+  omzeilen we niet: de site gaat via de brug, in je eigen Chrome. De selectors zijn nagekeken op bewaarde pagina's,
+  **de weg via de brug zelf nog niet**. Een prijsfilter kent de site enkel binnen een rubriek in het pad.
+- **Willhaben** zet een Z achter een plaatselijke tijd (11:24 was echt 11:24 in Wenen). `::match(^([^Z]+))` knipt ze eraf.
+- **OLX** weigert zijn zoek-API (`/api/v1/offers`) met 403, maar de gewone zoekpagina niet. Die is wel 2 tot 4 MB groot.
+  Zonder `created_at:desc` staat het nieuwste niet vooraan.
+
 ### Allegro Lokalnie
 
 Gemeten op 27 december 2026.
