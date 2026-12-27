@@ -380,7 +380,13 @@ public class Listing : ObservableObject
     public string BargainText
     {
         get => _bargainText;
-        set => SetProperty(ref _bargainText, value);
+        set
+        {
+            if (!SetProperty(ref _bargainText, value)) return;
+            OnPropertyChanged(nameof(IsBargain));
+            OnPropertyChanged(nameof(IsLot));
+            OnPropertyChanged(nameof(BargainHeading));
+        }
     }
 
     private string _bargainText = "";
@@ -390,7 +396,19 @@ public class Listing : ObservableObject
     public DateTime? HuntFoundAt { get; set; }
 
     /// <summary>Staat er een koopjeslabel op de kaart?</summary>
-    public bool IsBargain => _bargainText.Length > 0;
+    public bool IsBargain => _bargainText.Length > 0 && !IsLot;
+
+    /// <summary>Hiermee begint het label van een lot kaarten waarvan niemand zegt welke het zijn.</summary>
+    public const string LotLabel = "zelf bekijken";
+
+    /// <summary>
+    /// Een lot van wie niet weet wat hij verkoopt. Geen koopje, want er is niets om mee te
+    /// vergelijken, maar wel de moeite om zelf de foto's te bekijken.
+    /// </summary>
+    public bool IsLot => _bargainText.StartsWith(LotLabel, StringComparison.Ordinal);
+
+    /// <summary>De kop van het label op de foto.</summary>
+    public string BargainHeading => IsLot ? "LOT" : "KOOPJE";
 
     /// <summary>
     /// Wat het opvolgen van een favoriet opleverde: "Weg van de site", "Veiling afgelopen op

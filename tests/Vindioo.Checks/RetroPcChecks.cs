@@ -127,6 +127,22 @@ public static class RetroPcChecks
             Check.Dat(RetroValue.IsVague("Tarjeta de sonido") && RetroValue.IsVague("Scheda audio vintage") && RetroValue.IsUntested("placa não testada"),
                 "een vage titel laat ook in die talen de beschrijving lezen");
 
+            // Echte titels van zes sites, 27 december 2026. De eerste is het lot dat de eigenaar zelf vond.
+            string[] loten =
+            {
+                "Lote componentes PC retro para revisar", "Lote de 4 tarjetas antiguas para PC", "Lotto 13 Schede Video Vintage AGP ATI S3", "Lotto componenti PC vintage",
+                "Lot retro PC onderdelen/Vintage hardware", "Partij 15 retro PC kaarten: Videokaarten, Sound Blaster, PCI", "Diverse PCI und ISA Karten (Konvolut)",
+                "Konvolut Retro Grafikkarten (6 Stück)", "Retro Computer Teile Konvolut", "Lote de 3 Placas Base Vintage para restaurar"
+            };
+            string[] geenLot =
+            {
+                "Lote 8 Memorias RAM SIMM 72 pines", "Lote 5 Tarjetas de Red Antiguas", "Lot PCI netwerkkaarten TP-Link Netgear", "Lote de 27 Tarjetas PCMCIA Variadas",
+                "Konvolut:10x ATX PC-Netzteile / Retro Hardware", "Grafikkarten Konvolut \"defekt \"", "8 Stück Alte PCie Grafikkarten Konvolut", "Partij laptop videokaarten NVIDIA ATI",
+                "Lote de Juegos PC Retro (2004-2006)", "GEZOCHT: Partij / Losse Videokaarten", "Oude ISA geluidskaart", "Lotto riviste giochi per il mio computer"
+            };
+            var lotFout = loten.Where(t => !RetroValue.IsVagueLot(t)).Concat(geenLot.Where(t => RetroValue.IsVagueLot(t))).ToList();
+            Check.Dat(lotFout.Count == 0, $"{loten.Length} loten oude kaarten herkend, {geenLot.Length} keer iets anders niet ({string.Join(" / ", lotFout)})");
+
             Check.Dat(RetroPc.TermsForTurn(S("a.be"), new[] { "486" }).Count == RetroPc.EveryTurn.Count + RetroPc.TermsPerTurn &&
                       !RetroPc.TermsForTurn(S("a.be"), new[] { "486" }).Contains("486"),
                 "een site die rechtstreeks antwoordt, krijgt er dertien per beurt, wat al gedaan is het laatst");
@@ -677,6 +693,26 @@ public static class RetroPcChecks
         Check.Dat(history.GetOutcome(z2.Id)[0].BargainText == verkocht.BargainText, "het label overleeft een herstart");
         Check.Dat(history.GetAll().Single(s => s.Id == z2.Id) is { BargainCount: 1, BargainLabel: "1 koopje" },
             "en het bolletje bij de zoekopdracht telt het");
+
+        // Een lot van wie niet weet wat het is: een eigen label, en geen koopje.
+        RetroPhoto.VoorControles = _ => Task.FromResult<IReadOnlyList<string>?>(null);
+        var lot = L("40", "Lote componentes PC retro para revisar", 0);
+        var duurLot = L("41", "Lotto componenti PC vintage", 150);
+        var lotMetNaam = L("42", "Partij oude pc kaarten", 70);
+        uitkomst.All.AddRange(new[] { lot, duurLot, lotMetNaam });
+        if (!RetroPhoto.ScreenIsBusy())
+            RetroPhoto.VoorControles = l => Task.FromResult<IReadOnlyList<string>?>(l == lotMetNaam ? new[] { "3dfx Voodoo 2" } : new[] { "OPTi" });
+        await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
+        Check.Dat(lot is { BargainText: Listing.LotLabel, IsLot: true, IsBargain: false, BargainHeading: "LOT" } && duurLot.BargainText == "",
+            $"een vaag lot van € 0 krijgt 'zelf bekijken', een van € 150 niet ('{lot.BargainText}')");
+        if (!RetroPhoto.ScreenIsBusy())
+            Check.Dat(lotMetNaam.IsLot && lotMetNaam.BargainText.Contains("misschien met een 3dfx Voodoo 2"), $"staat er een gewilde naam op de foto, dan zegt het label dat ('{lotMetNaam.BargainText}')");
+        await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
+        Check.Dat(lot.IsLot && history.GetBargains().ContainsKey(lot.Key), "en de volgende beurt staat het label er nog");
+        history.SaveOutcome(z2.Id, new[] { verkocht, lot });
+        Check.Dat(history.GetAll().Single(s => s.Id == z2.Id).BargainCount == 1, "het bolletje telt een lot niet als koopje");
+        Check.Dat(string.Join(",", ListingComparer.BargainsFirst(new[] { L("a", "x", 1), lot, verkocht }).Select(l => l.ExternalId)) == "30,40,a",
+            "in de lijst staat een lot onder de koopjes en boven de rest");
 
         // Zoals de eigenaar het had: 690 zoekertjes op laagste prijs, en de koopjes ertussen.
         var opPrijs = new[] { L("a", "x", 1), L("b", "y", 5), verkocht, L("c", "z", 200), set };

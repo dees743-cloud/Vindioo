@@ -306,19 +306,23 @@
 
                         <!-- Een retro-koopje: wat het is en wat het elders kost (zie RetroWatch).
                              Op de foto, zodat de kaart even hoog blijft. -->
-                        <Border CornerRadius="6" Padding="6,3" Background="{StaticResource BargainBadgeBrush}"
+                        <Border CornerRadius="6" Padding="6,3"
                                 HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" MaxWidth="224">
                             <Border.Style>
                                 <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource BargainBadgeBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding BargainText}" Value="">
                                             <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsLot}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource LotBadgeBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
                             <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap"><Run
-                                Text="KOOPJE" FontSize="12" FontWeight="Bold" /><LineBreak /><Run
+                                Text="{Binding BargainHeading, Mode=OneWay}" FontSize="12" FontWeight="Bold" /><LineBreak /><Run
                                 Text="{Binding BargainText, Mode=OneWay}" /></TextBlock>
                         </Border>
 
@@ -460,19 +464,23 @@
 
                         <!-- Een retro-koopje: wat het is en wat het elders kost (zie RetroWatch).
                              Op de foto, zodat de kaart even hoog blijft. -->
-                        <Border CornerRadius="6" Padding="6,3" Background="{StaticResource BargainBadgeBrush}"
+                        <Border CornerRadius="6" Padding="6,3"
                                 HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" MaxWidth="224">
                             <Border.Style>
                                 <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{StaticResource BargainBadgeBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding BargainText}" Value="">
                                             <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsLot}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource LotBadgeBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
                             <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap"><Run
-                                Text="KOOPJE" FontSize="12" FontWeight="Bold" /><LineBreak /><Run
+                                Text="{Binding BargainHeading, Mode=OneWay}" FontSize="12" FontWeight="Bold" /><LineBreak /><Run
                                 Text="{Binding BargainText, Mode=OneWay}" /></TextBlock>
                         </Border>
 

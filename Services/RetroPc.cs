@@ -57,27 +57,29 @@ public static class RetroPc
           "matrox", "tnt2", "vlb", "retro hardware", RetroGames.SearchTerm };
 
     private static readonly string[] Dutch =
-        { "isa kaart", "agp", "retro pc", "oude computer", "vintage computer", "vintage pc", "oude computeronderdelen", "partij computers", "lot computers" };
+        { "isa kaart", "agp", "retro pc", "oude computer", "vintage computer", "vintage pc", "oude computeronderdelen", "partij computers", "lot computers",
+          "lot pc onderdelen", "partij pc onderdelen", "partij videokaarten" };
 
     private static readonly string[] French =
-        { "carte isa", "carte agp", "carte son isa", "pc retro", "ancien ordinateur", "ordinateur vintage", "lot ordinateur" };
+        { "carte isa", "carte agp", "carte son isa", "pc retro", "ancien ordinateur", "ordinateur vintage", "lot ordinateur", "lot cartes pc", "lot composants pc" };
 
     private static readonly string[] German =
-        { "isa karte", "agp grafikkarte", "soundkarte isa", "retro pc", "alter computer", "konvolut pc", "socket 7", "mainboard slot 1" };
+        { "isa karte", "agp grafikkarte", "soundkarte isa", "retro pc", "alter computer", "konvolut pc", "socket 7", "mainboard slot 1",
+          "konvolut grafikkarten", "konvolut karten pc", "konvolut pc teile" };
 
     private static readonly string[] English =
-        { "isa sound card", "agp graphics card", "vintage motherboard", "retro pc", "vintage computer", "vintage laptop", "computer lot" };
+        { "isa sound card", "agp graphics card", "vintage motherboard", "retro pc", "vintage computer", "vintage laptop", "computer lot", "pc cards lot" };
 
     // Gemeten op Vinted, 27 december 2026. "Ordenador antiguo", "lotto computer", "computador antigo"
     // en "placa base antigua" vielen af: laptops van gisteren, kabels en lege dvd's.
     private static readonly string[] Italian =
-        { "scheda audio isa", "schede isa", "schede video agp", "scheda madre 486" };
+        { "scheda audio isa", "schede isa", "schede video agp", "scheda madre 486", "lotto schede pc", "lotto componenti pc" };
 
     private static readonly string[] Spanish =
-        { "tarjeta de sonido isa", "tarjeta grafica agp", "placa base 486" };
+        { "tarjeta de sonido isa", "tarjeta grafica agp", "placa base 486", "lote tarjetas pc", "lote componentes pc retro" };
 
     private static readonly string[] Portuguese =
-        { "placa de som isa", "placa grafica agp" };
+        { "placa de som isa", "placa grafica agp", "lote placas pc" };
 
     // Gemeten op Allegro Lokalnie, 27 december 2026. "Stary komputer" gaf vooral Commodores en Amiga's,
     // "zestaw komputerów" enkel spul van nu.

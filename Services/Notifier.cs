@@ -68,10 +68,18 @@ public static class Notifier
         const int Hoogstens = 15;
 
         var settings = AppSettings.Current.Notify;
-        var titel = koopjes.Count == 1 ? "Vindioo: een retro-koopje" : $"Vindioo: {koopjes.Count} retro-koopjes";
+        // De koopjes eerst, en eerlijk apart geteld: een lot is er geen.
+        koopjes = ListingComparer.BargainsFirst(koopjes);
+        var loten = koopjes.Count(l => l.IsLot);
+        var echt = koopjes.Count - loten;
+        var titel = "Vindioo: " + string.Join(" en ", new[]
+        {
+            echt == 0 ? "" : echt == 1 ? "een retro-koopje" : $"{echt} retro-koopjes",
+            loten == 0 ? "" : loten == 1 ? "een lot om te bekijken" : $"{loten} loten om te bekijken"
+        }.Where(d => d.Length > 0));
 
         static string Prijs(Listing l) => l.Price is >= 3 ? $"€{l.Price:0.##}" : "geen prijs";
-        var meer = koopjes.Count > Hoogstens ? $"en nog {koopjes.Count - Hoogstens}, met een groen label in Vindioo" : "";
+        var meer = koopjes.Count > Hoogstens ? $"en nog {koopjes.Count - Hoogstens}, met een label in Vindioo" : "";
 
         return await Verstuur($"{koopjes.Count} retro-koopje(s)", settings,
             () => ShowTray(titel, string.Join(Environment.NewLine, koopjes.Take(3)
