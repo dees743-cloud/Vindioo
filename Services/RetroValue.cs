@@ -74,6 +74,9 @@ public static class RetroValue
         @"\bmugs?\b|\btasse\b|magnee?t|t-?shirt|\bpins?\b(?! ?(header|isa|simm))|replica|\bkein\b|\bklo+n\b|\bclone\b|" +
         // enkel de schijf, ook als er "Graphics Card" in de titel staat
         @"\b(dis[ck]s?|cds?|software|drivers?|floppy|floppies|disquettes?|disketten?) (only|alleen|seule?s?|leer)\b|\b(only|nur|enkel|alleen|seulement) (the |de |die |le )?(dis[ck]s?|cds?|software|drivers?|treiber)\b|" +
+        // hetzelfde in het Italiaans, Spaans en Portugees
+        @"\bmanual(es)?\b|manuais|istruzioni|instrucciones|pubblicit[aà]|publicidad|pegatina|adesiv[oi]|autocolante|portachiavi|llavero|porta-?chaves|" +
+        @"\b(scatola|caja|caixa) (vuota|vac[ií]a|vazia)\b|\b(solo|s[oó]lo|apenas|s[oó]) (la |a )?(scatola|caja|caixa|cd|disco|dischetti)\b|\b(senza|sin|sem) (la |a )?(scheda|tarjeta|placa)\b|" +
         // enkel de doos, of alles behalve de kaart
         @"\b(lege|empty|leere?|vide) (doos|box|ovp|karton|verpackung|bo[iî]te)\b|\b(doos|box|ovp|karton|bo[iî]te) (alleen|only|vide|leer|seule)\b|\b(enkel|alleen|only|nur|seulement) (de |die |the |la )?(doos|box|ovp|karton|verpackung|bo[iî]te)\b|" +
         @"\b(zonder|ohne|sans|without) (de |die |the |la )?(kaart|karte|carte|card)\b|" +
@@ -86,17 +89,17 @@ public static class RetroValue
     /// Zie <see cref="IsAccessory"/> voor het verschil.
     /// </summary>
     private static readonly Regex Extra = R(
-        @"l[uü]fter\w*|\w*k[uü]hler\b|k[uü]hlung|\bkoeler|koeling|\bcooler\b|\bcooling\b|heat ?sink|\bfans?\b|ventilat\w+|ventirad|dissipat\w+|radiateur|koelblok|" +
+        @"l[uü]fter\w*|\w*k[uü]hler\b|k[uü]hlung|\bkoeler|koeling|\bcooler\b|\bcooling\b|heat ?sink|\bfans?\b|ventilat\w+|ventilador\w*|ventol[ae]|disipador\w*|ventirad|dissipat\w+|radiateur|koelblok|" +
         @"\bbrackets?\b|\bslotblech|beugel|\bmounts?\b|\bhouder|\bholder|\bshroud|" +
         @"\b(cavo|c[aâ]bles?|kabel|cabo|nappe)\b|\w+kabel\b|adapter(?! card)|adaptateur|" +
-        @"\bdrivers?\b|treiber\w*|pilotes?\b|software|logiciel|dis(k|qu)ett\w*|floppy|floppies|\bdis[ck]s?\b|\b(install\w*|original|driver|treiber)[- ]?(cd|dis[ck])|\bcd(-?rom)?s?\b");
+        @"\bdrivers?\b|treiber\w*|pilotes?\b|software|logiciel|dis(k|qu)ett?\w*|dischett\w*|floppy|floppies|\bdis[ck]s?\b|\b(install\w*|original|driver|treiber)[- ]?(cd|dis[ck])|\bcd(-?rom)?s?\b");
 
     /// <summary>Hier staat de kaart zelf: haar geheugen, of het woord kaart in een van de talen.</summary>
     private static readonly Regex Card = R(
         @"\b\d{1,3} ?(mb|mo)\b|\w*(kaart|karte)\b|\bcarte (son|graphique|vid[eé]o|audio|3d)|\b(sound|graphics?|video|vga|3d|isa|pci|agp)[- ]card\b|\b(scheda|tarjeta|placa) \w+|\baccelerator\b");
 
     private static readonly Regex SomeLot = R(
-        @"\b(lot(je)?|partij(tje)?|konvolut|sammlung|verzameling|collectie|collection|bundel|bundle|pakket|stuks|cards|kaarten|karten|cartes|pc|computer)\b");
+        @"\b(lot(je)?|partij(tje)?|konvolut|sammlung|verzameling|collectie|collection|bundel|bundle|pakket|stuks|lotto|lote|schede|tarjetas|placas|cards|kaarten|karten|cartes|pc|computer)\b");
 
     private static readonly Regex For = R(@"\b(for|f[uü]r|voor|pour|per|para|passend|compatib\w*|kompatib\w*|geschikt)\b");
 
@@ -129,22 +132,22 @@ public static class RetroValue
         Including.Split(Regex.Replace(title, @"^[^\p{L}\p{N}]+", ""))[0];
 
     private static readonly Regex Broken = R(
-        @"\b(defect|defekt|d[eé]fectueu\w*|kapot|stuk|onderdelen|for (parts|repair)|spares|faulty|broken|damaged|dead|bad (v?ram|memory|chip)|ersatzteil\w*|bastler|pour pi[eè]ces|hs|hors service|en panne|averiad\w*|guast[oa])\b|werkt niet|funktioniert nicht|niet werkend|not working");
+        @"\b(defect|defekt|d[eé]fectueu\w*|kapot|stuk|onderdelen|for (parts|repair)|spares|faulty|broken|damaged|dead|bad (v?ram|memory|chip)|ersatzteil\w*|bastler|pour pi[eè]ces|hs|hors service|en panne|averiad\w*|avariad\w*|guast[oaie]|rott[oa]|da riparare|(per|para) (pezzi|ricambi|piezas|repuestos|pe[cç]as))\b|non funzion\w*|no funciona|n[aã]o funciona|werkt niet|funktioniert nicht|niet werkend|not working");
 
-    private static readonly Regex Wanted = R(@"\b(gezocht|gevraagd|zoek|suche|gesucht|recherche|cherche|wanted|tausch)\b");
+    private static readonly Regex Wanted = R(@"\b(gezocht|gevraagd|zoek|suche|gesucht|recherche|cherche|wanted|tausch|cerco|busco|procuro)\b");
 
     /// <summary>"Inclusief", "met": wat erna komt zit erbij, en zegt niet wat het is.</summary>
     private static readonly Regex Including = R(@"\b(incl|inkl|inclusief|met|mit|with|avec|including|includes|inclus|con|com)\b|\bw/|(?<!\d)\+|\+(?!\d)");
 
     /// <summary>Meer dan het stuk alleen: een hele pc, twee kaarten of een doos. Dan zegt de prijs niets over het stuk.</summary>
     private static readonly Regex More = R(
-        @"\b\d ?x\b(?! ?(agp|speed))|\bx ?\d\b|\b(2|twee|zwei|drie|3) karten\b|\bsli\b.*\b(set|2x)\b|\b(set|lot|partij|konvolut|bundle|bundel|verzameling|sammlung)\b");
+        @"\b\d ?x\b(?! ?(agp|speed))|\bx ?\d\b|\b(2|twee|zwei|drie|3) karten\b|\bsli\b.*\b(set|2x)\b|\b(set|lot|partij|konvolut|bundle|bundel|verzameling|sammlung|lotto|lote)\b");
 
     /// <summary>
     /// Een hele pc noemt zichzelf vóór het stuk ("Retro PC met Voodoo 3"). Erachter is het
     /// versiering: "Voodoo 2 12MB PCI Retro PC".
     /// </summary>
-    private static readonly Regex WholePc = R(@"\b(pc|computer|rechner|laptop|desktop|systeem)\b");
+    private static readonly Regex WholePc = R(@"\b(pc|computer|rechner|laptop|desktop|systeem|ordenador|computador)\b");
 
     /// <summary>Over welk gewild stuk gaat dit zoekertje, ook als het in een hele pc of een doos zit?</summary>
     public static RetroProduct? Recognise(string title)
@@ -158,7 +161,7 @@ public static class RetroValue
 
     /// <summary>Een titel die zegt dat het een kaart is, maar niet welke.</summary>
     private static readonly Regex SomeCard = R(
-        @"sound ?(blaster|card|kart)\w*|\w*geluidskaart\w*|\bcartes? (son|audio|vid[eé]o|graphique)|\w*(video|grafi\w*) ?(kaart|karte|card)\w*|\b(3dfx|voodoo|creative)\b");
+        @"sound ?(blaster|card|kart)\w*|\w*geluidskaart\w*|\bcartes? (son|audio|vid[eé]o|graphique)|\bsched[ae] (audio|video|grafic\w*)|\btarjetas? (de )?(sonido|audio|v[ií]deo|gr[aá]ficas?)|\bplacas? (de )?(som|v[ií]deo|gr[aá]ficas?)|\w*(video|grafi\w*) ?(kaart|karte|card)\w*|\b(3dfx|voodoo|creative)\b");
 
     /// <summary>Past bij een kaart en noemt haar dus in de beschrijving: een microfoon "voor AWE64".</summary>
     private static readonly Regex Accessory = R(
@@ -185,7 +188,7 @@ public static class RetroValue
 
     /// <summary>Een hoop losse spullen: "Partij 15 retro pc-kaarten", "Alte Computer Teile".</summary>
     private static readonly Regex Heap = R(
-        @"\b(onderdelen|teile|pi[eè]ces|parts|hardware|konvolut|spullen|\w*kaarten|\w*karten|cartes|\w* cards)\b");
+        @"\b(onderdelen|teile|pi[eè]ces|parts|hardware|konvolut|spullen|schede|tarjetas|placas|componenti|componentes|piezas|pe[cç]as|\w*kaarten|\w*karten|cartes|\w* cards)\b");
 
     /// <summary>
     /// Is de foto van dit zoekertje het bekijken waard? Enkel als de titel niet zegt welke kaart het
@@ -205,9 +208,9 @@ public static class RetroValue
 
     /// <summary>Strenger dan <see cref="Broken"/>: in een beschrijving is "een mooi stuk" geen defect.</summary>
     private static readonly Regex SaysBroken = R(
-        @"\b(defect|defekt|kapot|for parts|bastler|hs|hors service|en panne|pour pi[eè]ces)\b|werkt niet|funktioniert nicht|niet werkend|ne (fonctionne|marche) (pas|plus)|no funciona|not working|voor onderdelen|(alleen|enkel) onderdelen|niet meer functioneren|parts only");
+        @"\b(defect|defekt|kapot|for parts|bastler|hs|hors service|en panne|pour pi[eè]ces|guast[oa]|averiad[oa]|avariad[oa]|(per|para) (ricambi|piezas|repuestos|pe[cç]as))\b|non funziona\b(?!nt)|n[aã]o funciona|werkt niet|funktioniert nicht|niet werkend|ne (fonctionne|marche) (pas|plus)|no funciona|not working|voor onderdelen|(alleen|enkel) onderdelen|niet meer functioneren|parts only");
 
-    private static readonly Regex NotTested = R(@"\b(untested|not tested|ongetest|niet getest|ungetestet|nicht getestet|ungepr[uü]ft|non test[eé]e?s?|pas test[eé]e?s?|non testat[ao])\b");
+    private static readonly Regex NotTested = R(@"\b(untested|not tested|ongetest|niet getest|ungetestet|nicht getestet|ungepr[uü]ft|non test[eé]e?s?|pas test[eé]e?s?|non testat[aeio]|sin probar|no probad[oa]s?|n[aã]o testad[oa]s?)\b");
 
     /// <summary>Zegt de verkoper dat hij het niet uitprobeerde? Dan is het een gok, en dat hoort op de kaart.</summary>
     public static bool IsUntested(string text) => NotTested.IsMatch(text);
@@ -248,15 +251,15 @@ public static class RetroValue
 
     // ---------- een set computers ----------
 
-    private const string Computers = @"(pc'?s|pcs|\w*computers|laptops|desktops|rechner|ordinateurs)";
+    private const string Computers = @"(pc'?s|pcs|\w*computers|laptops|desktops|rechner|ordinateurs|ordenadores|computadores)";
 
     private static readonly Regex Several = R(
         @"\b([2-9]|[1-9]\d|twee|drie|vier|vijf|zes) ?x? ?(stuks )?((oude?|vintage|retro|alte|antieke|anciens|vieux) )*" + Computers + @"\b|" +
-        @"\b(lot(je)?|partij(tje)?|set|verzameling|collectie|stapel|konvolut|sammlung|diverse|bundel)\b.{0,25}\b" + Computers + @"\b");
+        @"\b(lot(je)?|partij(tje)?|set|verzameling|collectie|stapel|konvolut|sammlung|diverse|bundel|lotto|lote)\b.{0,25}\b" + Computers + @"\b");
 
     private static readonly Regex NotWhole = R(
         @"onderdelen|\bparts\b|teile\b|spellen|spelletjes|games|kabels|schermen|monitor\w*|toetsenbord\w*|muizen|tassen|opladers|laders|adapters|" +
-        @"kaarten|geheugen|\d+ pcs\b|chargeurs|batter\w*|accu\w*|akkus?|alimentations|[eé]crans|claviers|souris|sacoches|netzteile|taschen|tastaturen|m[aä]use|chargers|cases|\b(ivm|allerlei|accessoires|toebehoren|((for|voor|pour) (de )?(pc'?s|computers)))\b|\bram\b|voeding\w*|boeken|software|programma\w*|kasten");
+        @"kaarten|geheugen|\d+ pcs\b|chargeurs|batter\w*|accu\w*|akkus?|alimentations|[eé]crans|claviers|souris|sacoches|netzteile|taschen|tastaturen|m[aä]use|chargers|cases|\b(ivm|allerlei|accessoires|toebehoren|((for|voor|pour) (de )?(pc'?s|computers)))\b|\bram\b|voeding\w*|boeken|software|programma\w*|kasten|schede|tarjetas|placas|piezas|pe[cç]as|pezzi|cavi|\bcables\b|teclados|tastiere");
 
     /// <summary>Gaat dit over meer dan één computer in één koop?</summary>
     public static bool IsComputerSet(string title) =>

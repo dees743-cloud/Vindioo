@@ -16,6 +16,22 @@ retro-pc's. Alles staat in `Services/RetroPc.cs`; de knop is `HuntButton_Click`.
 Verraadt het adres de taal niet, dan zet `SearchLanguage` in het sitebestand ze vast: `"en"` bij
 Etsy. "Isa card" staat niet bij de Engelse woorden: dat gaf op Etsy bijna enkel voetbalkaarten.
 
+Een site met verkopers uit meer landen noemt er meer dan een: `"nl,it,es,pt"`. Vinted België toont ook
+Italiaanse, Spaanse en Portugese zoekertjes (27 december 2026, gemeten aan de titels; het land zelf staat niet op
+de pagina). Achttien woorden geprobeerd, met hoeveel `Judge` er bruikbaar vindt:
+
+| Woord | Bruikbaar | Woord | Bruikbaar |
+|---|---|---|---|
+| schede video agp | 88 van 96 | placa grafica agp | 78 van 96 |
+| schede isa | 79 van 96 | tarjeta grafica agp | 71 van 96 |
+| scheda audio isa | 47 van 51 | tarjeta de sonido isa | 14 van 17 |
+| scheda madre 486 | 22 van 27 | placa base 486 | 13 van 19 |
+| placa de som isa | 12 van 15 | | |
+
+Samen 15 gewilde stukken, waaronder een AWE64 van € 29. "Lotto computer" (8 van 96), "ordenador antiguo", "computador antigo" en
+"placa base antigua" (elk een 22-tal) vielen af. Op eBay niet gemeten: dat gaf meteen een foutpagina.
+Wel stonden er al Italiaanse titels tussen de AWE64's van een bewaarde pagina.
+
 **Een nieuwe site doet vanzelf mee** (`AddNewSites`, 26 december 2026): bij de volgende beurt van
 een bestaande jacht, en in haar instellingenvenster. Wat je zelf uitvinkte, blijft uit.
 

@@ -264,7 +264,8 @@ public class SiteDefinition
     public bool PlainRequest { get; set; }
 
     /// <summary>
-    /// In welke taal de verkopers hier schrijven: "nl", "fr", "de" of "en". Enkel nodig als het
+    /// In welke taal de verkopers hier schrijven: "nl", "fr", "de", "en", "it", "es" of "pt", en met
+    /// komma's ertussen als het er meer zijn ("nl,it,es,pt" bij Vinted). Enkel nodig als het
     /// adres dat niet verraadt; leeg betekent dat <see cref="Services.RetroPc.Terms"/> het uit
     /// .fr of .de afleidt, en anders Nederlands neemt. Etsy eindigt op .com, net als
     /// catawiki.com, maar de titels staan er in het Engels.

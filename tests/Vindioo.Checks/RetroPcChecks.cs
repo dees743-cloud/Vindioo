@@ -58,6 +58,42 @@ public static class RetroPcChecks
             engels.SearchLanguage = "en";
             Check.Dat(RetroPc.Terms(engels).Contains("isa sound card") && !RetroPc.Terms(engels).Contains("isa kaart") &&
                       RetroPc.Terms(S("a.com")).Contains("isa kaart"), "Engels als het sitebestand dat zegt, en anders blijft een .com Nederlands");
+            var meer = S("b.be");
+            meer.SearchLanguage = "nl, it,es,PT";
+            var woorden = RetroPc.Terms(meer);
+            Check.Dat(new[] { "isa kaart", "scheda audio isa", "tarjeta de sonido isa", "placa de som isa" }.All(woorden.Contains) &&
+                      woorden.Distinct().Count() == woorden.Count, "meer talen in het sitebestand: de woorden van allemaal, zonder dubbels");
+
+            // Echte titels van Vinted, 27 december 2026.
+            string[] zuidGoed =
+            {
+                "Scheda audio per bus ISA per vecchi PC", "Lotto 9 schede vintage retro pc ISA video vga 3com", "Scheda madre vintage 486 dx2 66mhz",
+                "Lote 10 tarjetas pc retro pci isa", "Tarjeta de sonido expertcolor med3931 isa", "Lote tarjetas antiguas pc", "PC antigo", "Placa de som isa aztech pro 16v",
+                "Placa grafica antiga ati agp", "Scheda controller isa vintage con cavi"
+            };
+            string[] zuidRuis =
+            {
+                "Rivista pc world italia n 1 gennaio 1995", "Ordenador hp", "Teclado compaq antiguo", "Lotto 8 cd-r verbatim nuovi", "Tastiera pc vintage chicony",
+                "Placa base h61 lga1155 ddr3", "Cerco scheda audio isa", "Lotto riviste giochi per il mio computer"
+            };
+            var zuidFout = zuidGoed.Where(t => RetroPc.Judge(t) is null).Concat(zuidRuis.Where(t => RetroPc.Judge(t) is not null)).ToList();
+            Check.Dat(zuidFout.Count == 0, $"{zuidGoed.Length} goede titels en {zuidRuis.Length} keer ruis in het Italiaans, Spaans en Portugees ({string.Join(" / ", zuidFout)})");
+
+            string[] geenKaart =
+            {
+                "CD-ROM instalacion Sound Blaster AWE64 original ISA", "Scatola vuota Sound Blaster AWE64", "3dfx Voodoo 3 solo caja", "Ventilador para 3dfx Voodoo 3",
+                "Manuale Sound Blaster 16", "3dfx Voodoo 2 non funzionante", "3dfx Voodoo 3 para piezas", "Placa 3dfx Voodoo 3 avariada", "Dissipatore per Voodoo 3"
+            };
+            string[] welKaart =
+            {
+                "Scheda audio vintage ISA Creative CT2960", "Tarjeta de sonido Sound Blaster 16 ISA CT4170", "Placa som Creative Sound Blaster AWE64",
+                "Tarjeta grafica 3dfx Voodoo3 3000 AGP 16MB", "Scheda audio Sound Blaster Pro CT1600 completa in scatola", "Scheda video 3dfx Voodoo 3 funzionante con cavo"
+            };
+            var kaartFout = geenKaart.Where(t => RetroValue.Recognise(t) is not null).Concat(welKaart.Where(t => RetroValue.Recognise(t) is null)).ToList();
+            Check.Dat(kaartFout.Count == 0, $"en {geenKaart.Length} keer een doos, cd of defect ding, {welKaart.Length} keer een kaart ({string.Join(" / ", kaartFout)})");
+            Check.Dat(RetroValue.IsVague("Tarjeta de sonido") && RetroValue.IsVague("Scheda audio vintage") && RetroValue.IsUntested("placa não testada"),
+                "een vage titel laat ook in die talen de beschrijving lezen");
+
             Check.Dat(RetroPc.TermsForTurn(S("a.be"), new[] { "486" }).Count == RetroPc.EveryTurn.Count + RetroPc.TermsPerTurn &&
                       !RetroPc.TermsForTurn(S("a.be"), new[] { "486" }).Contains("486"),
                 "een site die rechtstreeks antwoordt, krijgt er dertien per beurt, wat al gedaan is het laatst");
