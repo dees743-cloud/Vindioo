@@ -91,7 +91,7 @@ Services/
   Versie.cs          welk versienummer er draait, uit de assembly
   FriendlyError.cs   zet een fout om in een zin die de gebruiker iets zegt
   HttpFactory.cs     de User-Agent en hoe een HttpClient hier gemaakt wordt
-  PriceIndicator.cs  wat is een toestel ongeveer waard
+  PriceIndicator.cs  wat is een toestel ongeveer waard; .Lijst.cs vergelijkt elke kaart met hetzelfde toestel
   FavoriteWatch.cs   staat een bewaarde favoriet nog te koop, en tegen welke prijs nu
   FotoLader.cs       haalt de foto's voor kaarten en detailvenster, met de kopregels van de app
   Pricewatch.cs      wat kost het nieuw bij Tweakers

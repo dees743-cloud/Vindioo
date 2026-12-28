@@ -752,6 +752,12 @@ public class SearchRunner
             // annulering op en toont "Gestopt. N resultaten van de sites die wel klaar waren."
             ct.ThrowIfCancellationRequested();
 
+            // Elk toestel vergelijken met de andere van hetzelfde model. Met alles wat binnenkwam, ook wat
+            // buiten je prijsgrens valt: wie tot € 100 zoekt, wil net weten dat de rest € 200 kost.
+            // Een jacht vergelijkt zelf (RetroWatch), en bij bladeren zijn het kavels.
+            if (!search.IsHunt && bladeren is null)
+                await VergelijkPrijzenAsync(outcome, gevonden.Values.ToList(), logNaam);
+
             if (onthouden)
             {
                 if (outcome.All.Count > 0)
@@ -806,6 +812,35 @@ public class SearchRunner
             // Wie het slot zelf nam, geeft het zelf weer vrij - het hoofdscherm houdt het vast
             // tot de resultaten bewaard zijn.
             if (!slotGenomen) Gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Zet op elk zoekertje wat andere toestellen met dezelfde naam kosten. Op een achtergronddraad,
+    /// want bij duizenden titels duurt het een halve seconde. Mislukt het, dan staan de resultaten er
+    /// gewoon zonder vergelijking: iets extra's mag een beurt niet omgooien.
+    /// </summary>
+    private async Task VergelijkPrijzenAsync(SearchOutcome outcome, List<Listing> alles, string logNaam)
+    {
+        try
+        {
+            var klok = System.Diagnostics.Stopwatch.StartNew();
+            var sites = _store.Sites.ToList();
+            var oordelen = await Task.Run(() => PriceIndicator.CompareList(alles, sites, _history));
+
+            foreach (var listing in outcome.All)
+            {
+                if (!oordelen.TryGetValue(listing.Key, out var oordeel)) continue;
+                listing.CompareText = oordeel.CompareText;
+                listing.BargainText = oordeel.BargainText;
+            }
+
+            Log.Write($"{logNaam}: {outcome.All.Count(l => l.CompareText.Length > 0)} van {outcome.All.Count} vergeleken met " +
+                      $"hetzelfde toestel, {outcome.All.Count(l => l.IsBargain)} koopje(s), in {klok.ElapsedMilliseconds} ms");
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"{logNaam}: het vergelijken van de prijzen mislukte - {ex.Message}");
         }
     }
 

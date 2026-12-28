@@ -123,6 +123,29 @@ stukken rommel eruit, tien met een marktwaarde van duur naar goedkoop, de drie z
 en een klik op "Yu-Gi-Oh! GX TAG FORCE" opende de prijsindicatie met díe titel als zoekterm en
 niet met die van de partij.
 
+### De vergelijking op elke kaart
+
+Sinds 28 december 2026 staat op een kaart wat **hetzelfde toestel** elders kost, zonder te klikken:
+"DCD-520AE: meestal € 80 – € 125 (7 andere)". Gevraagd door de eigenaar: wie op "denon" zoekt, wil elk
+toestel naast de andere met dezelfde naam zien. De code staat in `Services/PriceIndicator.Lijst.cs`
+(`CompareList`) en draait op het einde van `SearchRunner.RunAsync`, niet bij een jacht of bij bladeren.
+
+- **De naam** (`ReadModel`): een modelnummer, of anders alle betekenisvolle woorden als er een getal
+  bij is ("iPhone 13 Pro 128GB"). Staat er geen, of staan er twee, dan staat er niets op de kaart.
+- **Geen verzoek extra.** Vergeleken wordt met alles wat de beurt binnenbracht, ook wat je filters
+  wegstoppen, en met de prijzen van de voorbije 90 dagen (tabel `seenprices`). Apart opzoeken voor
+  elk toestel zou honderden verzoeken kosten; rechtsklik en *Prijsindicatie* doet dat voor één toestel.
+- **Eén prijs per verkoper**, en hetzelfde zoekertje op een tweede site telt niet.
+- **Een KOOPJE** vraagt drie andere verkopers, hoogstens 60 % van de mediaan, hoogstens 75 % van het
+  eerste kwartiel, minstens € 20 verschil en andere die niet te ver uiteen liggen. Biedingen, sets,
+  toebehoren, stuk (ook volgens de beschrijving) en gereserveerd vallen af.
+
+Gemeten op echte resultaten van 28 december 2026: "denon" op vijf sites, 1856 zoekertjes, 232 met een
+vergelijking, 49 daarvan met drie andere of meer; 0,3 s rekenwerk. Op twee sites (956 zoekertjes) waren
+er dat maar 68: meer sites en meer beurten geven dus meer vergelijkingen. "iphone 13" 303 van de 1000,
+"canon" 271, "cd speler" 95, "nintendo" 20, "versterker" 19. De eerste versie gaf bij "cd speler" 33
+valse koopjes: auto-onderdelen van één sloper. Vandaar één prijs per verkoper.
+
 ### Nieuw bij Tweakers: de andere kant van de prijs
 
 De prijsindicatie hierboven rekent met **vraagprijzen van tweedehandszoekertjes**. Daarnaast

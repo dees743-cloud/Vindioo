@@ -167,7 +167,7 @@ public class SavedSearch : ObservableObject
         set => SetProperty(ref _newCount, value);
     }
 
-    /// <summary>Hoeveel koopjes er in de laatste beurt zitten. Geteld uit wat bewaard is, dus zelf niet bewaard.</summary>
+    /// <summary>Hoeveel koopjes er in de laatste beurt zitten, van een jacht of van een gewone zoekopdracht. Geteld uit wat bewaard is, dus zelf niet bewaard.</summary>
     public int BargainCount
     {
         get => _bargainCount;

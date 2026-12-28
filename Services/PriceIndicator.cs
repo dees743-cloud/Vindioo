@@ -27,7 +27,7 @@ namespace Vindioo.Services;
 /// app naar toestellen uit dezelfde reeks ("Denon DCD"), duidelijk gelabeld als geen exact model.
 /// Geen AI: de eigenaar koos op 17 september 2026 voor enkel verbreden.
 /// </summary>
-public static class PriceIndicator
+public static partial class PriceIndicator
 {
     /// <summary>Onder dit aantal vraagprijzen zegt de app "te weinig gegevens" en verbreedt ze.</summary>
     public const int MinimumVoorMarktwaarde = 3;
@@ -55,7 +55,7 @@ public static class PriceIndicator
     private static readonly HashSet<string> GeenAchtervoegsel = new(StringComparer.OrdinalIgnoreCase)
     {
         "cd", "dj", "en", "de", "la", "le", "du", "et", "un", "op", "in", "te", "zu", "im", "am",
-        "of", "to", "is", "nr", "no", "ok", "tv", "pc", "hi", "lp", "cm", "mm", "kg", "fm", "mp"
+        "of", "to", "is", "nr", "no", "ok", "av", "tv", "pc", "hi", "lp", "cm", "mm", "kg", "fm", "mp"
     };
 
     /// <summary>

@@ -102,6 +102,10 @@ public class SearchScheduler
 
             search.RefreshStatus();
 
+            // Een gewone zoekopdracht is al vergeleken; een jacht doet dat pas hieronder.
+            if (!search.IsHunt && outcome.NotRunReason is null)
+                search.BargainCount = outcome.All.Count(l => l.IsBargain);
+
             var meldingOk = true;
 
             // ToReport en niet New: bij de eerste beurt op een site is alles nieuw, en dan kreeg

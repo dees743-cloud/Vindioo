@@ -84,6 +84,10 @@ de statusregel, en in het venster van een zoekopdracht "alleen melden als het mi
 de mediaan zit" (`NotifyOnlyBargains`, `BargainPercent`). Een oude zoekopdracht met die vinkjes
 meldt voortaan gewoon alles wat nieuw is; de velden in het JSON-blokje worden genegeerd.
 
+Sinds 28 december 2026 bestaat er opnieuw een KOOPJE-label bij een gewone zoekopdracht, maar op een
+andere grond: enkel tegenover **hetzelfde model**, en zonder biedingen. Zie "De vergelijking op elke
+kaart" in [prijs.md](prijs.md).
+
 Wat de vraag "is dit een goede prijs" wél beantwoordt, staat hieronder: de prijsindicatie, die
 per model vergelijkt en veilingen apart houdt.
 

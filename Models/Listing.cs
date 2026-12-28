@@ -391,6 +391,19 @@ public class Listing : ObservableObject
 
     private string _bargainText = "";
 
+    /// <summary>
+    /// Wat andere toestellen met dezelfde naam kosten: "DCD-520AE: meestal € 80 – € 125 (7 andere)". Leeg
+    /// als de titel niet zeker zegt welk toestel het is, of als er geen andere is. Zie
+    /// <c>Services.PriceIndicator.CompareList</c>.
+    /// </summary>
+    public string CompareText
+    {
+        get => _compareText;
+        set => SetProperty(ref _compareText, value);
+    }
+
+    private string _compareText = "";
+
     /// <summary>Bij een jacht: via welk zoekwoord dit binnenkwam, en wanneer. Zie <c>SearchRunner</c>.</summary>
     public string HuntTerm { get; set; } = "";
     public DateTime? HuntFoundAt { get; set; }

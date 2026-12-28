@@ -481,7 +481,9 @@ public partial class MainWindow
     /// </summary>
     private bool ZichtbaarInHuidigeTab(object item) =>
         item is Listing listing && HoortInHuidigeTab(listing) &&
-        (!_enkelNieuw || listing.IsNew || listing.IsBargain || listing.IsLot);
+        // Een koopje van de jacht blijft staan, ook bekeken. Bij een gewone zoekopdracht niet: daar zegt
+        // de schakelaar hoeveel nieuwe er zijn, en dan moet de lijst dat ook tonen.
+        (!_enkelNieuw || listing.IsNew || ((listing.IsBargain || listing.IsLot) && listing.CompareText.Length == 0));
 
     /// <summary>
     /// Staat de schakelaar "Enkel nieuwe" aan? Dan toont de lijst enkel wat je nog niet
@@ -809,6 +811,10 @@ public partial class MainWindow
 
             if (_activeSearch is not null) message += $" · {_activeSearch.NewCount} nieuw";
             message += ".";
+
+            // Ver onder de prijs van dezelfde toestellen; zie PriceIndicator.CompareList.
+            var koopjes = outcome.All.Count(l => l.IsBargain);
+            if (koopjes > 0) message += koopjes == 1 ? " 1 koopje, bovenaan." : $" {koopjes} koopjes, bovenaan.";
 
             if (brugOvergeslagen.Count > 0)
                 message += $" {string.Join(" en ", brugOvergeslagen.Select(t => t.Name))} overgeslagen: " +

@@ -117,6 +117,18 @@ public class HistoryStore
                 foundAt TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS seenprices (
+                listing TEXT PRIMARY KEY,
+                model   TEXT NOT NULL,
+                words   TEXT NOT NULL,
+                seller  TEXT NOT NULL,
+                title   TEXT NOT NULL,
+                price   REAL NOT NULL,
+                seenAt  TEXT NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS seenprices_model ON seenprices (model);
+
             CREATE TABLE IF NOT EXISTS readpages (
                 key     TEXT PRIMARY KEY,
                 product TEXT NOT NULL
@@ -167,6 +179,12 @@ public class HistoryStore
         AddColumn(connection, "outcome", "huntTerm", "TEXT NOT NULL DEFAULT ''");
         AddColumn(connection, "outcome", "huntAt", "TEXT");
         AddColumn(connection, "outcome", "shipping", "REAL");
+
+        // De vergelijking met andere toestellen (PriceIndicator.CompareList). Bewaard en niet opnieuw
+        // berekend: de verkoper en de veilingtijd staan niet in deze tabel, en zonder die twee zou
+        // een bod na een herstart ineens als vraagprijs tellen.
+        AddColumn(connection, "outcome", "compare", "TEXT NOT NULL DEFAULT ''");
+        AddColumn(connection, "outcome", "bargain", "TEXT NOT NULL DEFAULT ''");
 
         // Wanneer je de zoekopdracht laatst opende; zie SavedSearch.LastViewed.
         return AddColumn(connection, "searches", "lastViewed", "TEXT");
@@ -268,7 +286,9 @@ public class HistoryStore
         command.CommandText =
             "SELECT id, name, query, sites, minPrice, maxPrice, lastRun, config, newCount, lastViewed, " +
             "(SELECT COUNT(*) FROM outcome o JOIN bargains b ON b.key = o.source || ':' || o.externalId WHERE o.searchId = searches.id " +
-            $"AND b.note NOT LIKE '{Listing.LotLabel}%') " +
+            $"AND b.note NOT LIKE '{Listing.LotLabel}%') + " +
+            "(SELECT COUNT(*) FROM outcome o WHERE o.searchId = searches.id AND o.bargain <> '' " +
+            "AND NOT EXISTS (SELECT 1 FROM bargains b WHERE b.key = o.source || ':' || o.externalId)) " +
             "FROM searches ORDER BY name";
 
         using var reader = command.ExecuteReader();
@@ -777,9 +797,10 @@ public class HistoryStore
         command.CommandText = """
             INSERT INTO outcome
                 (searchId, position, source, externalId, title, price, priceLabel,
-                 location, url, image, largeImage, isNew, huntTerm, huntAt, shipping)
+                 location, url, image, largeImage, isNew, huntTerm, huntAt, shipping,
+                 compare, bargain)
             VALUES ($id, $pos, $source, $ext, $title, $price, $label,
-                    $loc, $url, $img, $large, $new, $term, $at, $ship)
+                    $loc, $url, $img, $large, $new, $term, $at, $ship, $compare, $bargain)
             """;
 
         // Zonder vast type: dan bindt elke waarde zoals ze is, net als AddWithValue per rij
@@ -801,6 +822,8 @@ public class HistoryStore
         var woord = Veld("$term");
         var wanneer = Veld("$at");
         var verzending = Veld("$ship");
+        var vergelijking = Veld("$compare");
+        var koopje = Veld("$bargain");
 
         for (var i = 0; i < listings.Count; i++)
         {
@@ -820,6 +843,11 @@ public class HistoryStore
             woord.Value = l.HuntTerm;
             wanneer.Value = (object?)l.HuntFoundAt?.ToString("o") ?? DBNull.Value;
             verzending.Value = (object?)l.ShippingCost ?? DBNull.Value;
+            vergelijking.Value = l.CompareText;
+
+            // Enkel het label van deze vergelijking. Dat van de jacht staat in "bargains", en mag
+            // daar weer verdwijnen zonder dat het hier blijft hangen.
+            koopje.Value = l.CompareText.Length > 0 ? l.BargainText : "";
 
             command.ExecuteNonQuery();
         }
@@ -837,7 +865,7 @@ public class HistoryStore
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT source, externalId, title, price, priceLabel, location, url,
-                   image, largeImage, isNew, huntTerm, huntAt, shipping
+                   image, largeImage, isNew, huntTerm, huntAt, shipping, compare, bargain
             FROM outcome WHERE searchId = $id ORDER BY position
             """;
         command.Parameters.AddWithValue("$id", searchId);
@@ -864,7 +892,8 @@ public class HistoryStore
 
             var foto = reader.GetString(7);
             if (foto.Length > 0) listing.ImageUrls.Add(foto);
-            listing.BargainText = koopjes.GetValueOrDefault(listing.Key, "");
+            listing.BargainText = koopjes.GetValueOrDefault(listing.Key, reader.GetString(14));
+            listing.CompareText = reader.GetString(13);
 
             uit.Add(listing);
         }
@@ -1236,6 +1265,68 @@ public class HistoryStore
         command.Parameters.AddWithValue("$at", DateTime.Now.ToString("o"));
         command.Parameters.AddWithValue("$prices", JsonSerializer.Serialize(prices));
         command.ExecuteNonQuery();
+    }
+
+    // ---------- geziene prijzen, zie PriceIndicator.CompareList ----------
+
+    /// <summary>Zo lang telt een prijs mee nadat het zoekertje voor het laatst voorbijkwam.</summary>
+    private static readonly TimeSpan PrijzenOnthouden = TimeSpan.FromDays(90);
+
+    /// <summary>De prijzen die eerder voorbijkwamen van deze toestellen.</summary>
+    public List<SeenPrice> GetSeenPrices(IReadOnlyCollection<string> models)
+    {
+        var uit = new List<SeenPrice>();
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT listing, words, seller, title, price FROM seenprices WHERE model = $model AND seenAt >= $vanaf";
+        var model = command.Parameters.AddWithValue("$model", "");
+        command.Parameters.AddWithValue("$vanaf", (DateTime.UtcNow - PrijzenOnthouden).ToString("o"));
+
+        foreach (var naam in models)
+        {
+            model.Value = naam;
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                uit.Add(new SeenPrice(reader.GetString(0), naam, reader.GetString(1), reader.GetString(2),
+                                      reader.GetString(3), (decimal)reader.GetDouble(4)));
+        }
+
+        return uit;
+    }
+
+    /// <summary>Bewaart wat er nu gevraagd wordt, één prijs per zoekertje, en ruimt op wat te oud is.</summary>
+    public void SaveSeenPrices(IReadOnlyList<SeenPrice> prices)
+    {
+        using var connection = Open();
+        using var transactie = connection.BeginTransaction();
+
+        using (var opruimen = connection.CreateCommand())
+        {
+            opruimen.CommandText = "DELETE FROM seenprices WHERE seenAt < $vanaf";
+            opruimen.Parameters.AddWithValue("$vanaf", (DateTime.UtcNow - PrijzenOnthouden).ToString("o"));
+            opruimen.ExecuteNonQuery();
+        }
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT OR REPLACE INTO seenprices (listing, model, words, seller, title, price, seenAt)
+            VALUES ($listing, $model, $words, $seller, $title, $price, $at)
+            """;
+
+        SqliteParameter Veld(string naam) => command.Parameters.AddWithValue(naam, "");
+        var (listing, model, words, seller, title, price) =
+            (Veld("$listing"), Veld("$model"), Veld("$words"), Veld("$seller"), Veld("$title"), Veld("$price"));
+        command.Parameters.AddWithValue("$at", DateTime.UtcNow.ToString("o"));
+
+        foreach (var p in prices)
+        {
+            (listing.Value, model.Value, words.Value, seller.Value, title.Value, price.Value) =
+                (p.Listing, p.Model, p.Words, p.Seller, p.Title, p.Price);
+            command.ExecuteNonQuery();
+        }
+
+        transactie.Commit();
     }
 
     /// <summary>De koopjes die al gemeld zijn: de sleutel van het zoekertje, en wat er op de kaart staat.</summary>

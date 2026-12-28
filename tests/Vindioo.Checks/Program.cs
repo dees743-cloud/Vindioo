@@ -44,6 +44,7 @@ await PaginaChecks.RunAsync();
 await StilFalenChecks.RunAsync();
 await SitesChecks.RunAsync();
 await PrijsChecks.RunAsync();
+await VergelijkChecks.RunAsync();
 await WisselkoersChecks.RunAsync();
 await ScriptJsonChecks.RunAsync();
 PricewatchChecks.Run();

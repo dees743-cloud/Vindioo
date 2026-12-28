@@ -304,7 +304,7 @@
 
                         <controls:PhotoThumbnail PhotoWidth="240" PhotoHeight="200" />
 
-                        <!-- Een retro-koopje: wat het is en wat het elders kost (zie RetroWatch).
+                        <!-- Een koopje: wat het is en wat het elders kost (zie RetroWatch en PriceIndicator.CompareList).
                              Op de foto, zodat de kaart even hoog blijft. -->
                         <Border CornerRadius="6" Padding="6,3"
                                 HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" MaxWidth="224">
@@ -404,6 +404,21 @@
                                        FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
 
+                        <!-- Wat hetzelfde toestel elders kost, zie PriceIndicator.CompareList. -->
+                        <TextBlock Text="{Binding CompareText}" FontSize="13" Margin="0,8,0,0"
+                                   Foreground="{StaticResource CardTextSubtleBrush}" TextTrimming="CharacterEllipsis"
+                                   ToolTip="Wat andere toestellen met dezelfde naam kosten, van nu en van de voorbije 90 dagen">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CompareText}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+
                         <!-- Wat het opvolgen van een favoriet opleverde. Bij een gewoon
                              zoekertje is WatchText leeg en staat deze regel er niet, dus dit
                              sjabloon blijft gedeeld tussen de resultaten en de favorieten.
@@ -462,7 +477,7 @@
 
                         <controls:PhotoThumbnail PhotoWidth="240" PhotoHeight="200" />
 
-                        <!-- Een retro-koopje: wat het is en wat het elders kost (zie RetroWatch).
+                        <!-- Een koopje: wat het is en wat het elders kost (zie RetroWatch en PriceIndicator.CompareList).
                              Op de foto, zodat de kaart even hoog blijft. -->
                         <Border CornerRadius="6" Padding="6,3"
                                 HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" MaxWidth="224">
@@ -482,6 +497,26 @@
                             <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="White" TextWrapping="Wrap"><Run
                                 Text="{Binding BargainHeading, Mode=OneWay}" FontSize="12" FontWeight="Bold" /><LineBreak /><Run
                                 Text="{Binding BargainText, Mode=OneWay}" /></TextBlock>
+                        </Border>
+
+                        <!-- Wat hetzelfde toestel elders kost (PriceIndicator.CompareList). Op de foto, want
+                             elke rasterkaart is even hoog. Is het een koopje, dan staat het groene label hier al. -->
+                        <Border CornerRadius="6" Padding="6,3" Background="{StaticResource CompareBadgeBrush}"
+                                HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" MaxWidth="224"
+                                ToolTip="Wat andere toestellen met dezelfde naam kosten, van nu en van de voorbije 90 dagen">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CompareText}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsBargain}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding CompareText}" FontSize="11" Foreground="White" TextWrapping="Wrap" />
                         </Border>
 
                         <Border CornerRadius="6" Padding="6,2" Background="{StaticResource NewBadgeBrush}"
@@ -1614,7 +1649,7 @@
 
                                     <StackPanel Grid.Column="2" Orientation="Horizontal"
                                                 VerticalAlignment="Center">
-                                        <!-- Hoeveel koopjes er in de laatste beurt zitten (enkel bij een jacht). -->
+                                        <!-- Hoeveel koopjes er in de laatste beurt zitten. -->
                                         <Button Style="{StaticResource NewBadgeButton}" Margin="0,0,8,0"
                                                 Background="{StaticResource BargainBadgeBrush}"
                                                 VerticalAlignment="Center" Click="BargainBadge_Click" Tag="{Binding}"
