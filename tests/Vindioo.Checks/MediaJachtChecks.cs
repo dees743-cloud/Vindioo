@@ -60,9 +60,14 @@ public static class MediaJachtChecks
 
         var wel = new[] { "Partij lp's rock en metal", "Doos platen van zolder", "Schallplatten Sammlung Konvolut Rock Soul Jazz Prog", "Lot 40 vhs horror", "Lote vinilos techno", "Lot vinyles succession" };
         var niet = new[] { "Lot klassieke platen", "Doos platen", "Lot 5 lp's rock", "Vinyl Konvolut Rock ab 3€", "Verzameling kinder vhs", "Lege hoezen lot lp rock",
-                           "Climax Blues Band - A Lot Of Bottle CD", "Gezocht: verzameling lp's rock", "Black Sabbath Mob Rules LP" };
+                           "Climax Blues Band - A Lot Of Bottle CD", "Gezocht: verzameling lp's rock", "Ik koop graag jouw metal/(hard)rock CD/LP verzameling.",
+                           "Kaufe Schallplatten Vinyl LP 12” CD 7” Singels Sammlung Rock Pop", "Black Sabbath Mob Rules LP" };
         Check.Dat(wel.All(t => MediaHunt.IsVagueLot(t)), $"een zolder of een gewild genre wel ({string.Join(" / ", wel.Where(t => !MediaHunt.IsVagueLot(t)))})");
         Check.Dat(!niet.Any(t => MediaHunt.IsVagueLot(t)), $"klassiek, een handvol, per stuk of gezocht niet ({string.Join(" / ", niet.Where(t => MediaHunt.IsVagueLot(t)))})");
+        Check.Dat(MediaHunt.IsVagueLot("Doos platen van zolder te koop") && MediaHunt.IsVagueLot("Verkaufe Schallplatten Sammlung Rock"), "wie verkoopt, blijft staan");
+        var site = new SiteDefinition { Name = "MediaSite" };
+        Check.Dat(jacht.IsWorthwhile(L("Partij lp's rock en metal", 75), site) && jacht.IsWorthwhile(L("Partij lp's rock en metal", null), site) &&
+                  !jacht.IsWorthwhile(L("Partij lp's rock en metal", 76), site), "een lot boven € 75 komt niet in de lijst, een zonder prijs wel");
 
         await BeurtAsync();
     }

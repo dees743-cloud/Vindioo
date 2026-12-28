@@ -46,3 +46,6 @@ lijst, **0 koopjes**. Bekende albums zijn dus zelden te goedkoop. Verwacht enkel
 
 Loten: `IsVagueLot` laat van bijna 2900 zoekertjes er 72 door. Enkel platen van een zolder of uit een
 erfenis, of een genre waar verzamelaars voor komen. Hoogstens twee per beurt, en enkel wat er net bijkwam.
+
+De eerste echte beurt (28 december 2026) hield 145 van 4238 zoekertjes over, waarvan 143 loten. Daar zaten er 37 boven
+€ 75 bij, die nooit een label kunnen krijgen, en 3 van wie zelf platen koopt. Die komen sindsdien niet meer in de lijst.

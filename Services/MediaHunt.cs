@@ -114,7 +114,8 @@ public sealed class MediaHunt
     /// van Pink Floyd te koop staat, is geen jacht.
     /// </summary>
     public bool IsWorthwhile(Listing listing, SiteDefinition site) =>
-        IsVagueLot(listing.Title, listing.Description) ||
+        // Een duurder lot krijgt nooit een label (MediaWatch), dus dan hoort het ook niet in de lijst.
+        ((listing.Price ?? 0) <= RetroWatch.LotMaximum && IsVagueLot(listing.Title, listing.Description)) ||
         (RetroValue.HasPrice(listing, site) && Appraise(listing) is { } w && RetroWatch.Cost(listing) <= w.Value * ShowShare);
 
     /// <summary>Tot dit deel van de verkoopprijs komt iets in de lijst; een koopje is het pas onder <see cref="RetroWatch.Share"/>.</summary>
@@ -221,7 +222,7 @@ public sealed class MediaHunt
 
     private static readonly Regex Worthless = R(
         @"\b(klassi\w+|classic(al|a|he)?|cl[aá]ssic[ao]s?|classiques?|kinder\w*|kids|enfants?|bambini|infantil\w*|schlager\w*|volksm\w+|nederlandstalig\w*|kerst\w*|weihnacht\w*|no[eë]l|natale|navidad|opera|operette\w*|carnaval|karneval|" +
-        @"fanfare|orgel|accordeon|smartlappen|gezocht|zoek|gesucht|suche|ankauf|inkoop|opkoop\w*|cerco|busco|procuro|compro|ach[èe]te|recherche|kupi[ęe]|skup|playstation|xbox|wii|nintendo|pc|" +
+        @"fanfare|orgel|accordeon|smartlappen|gezocht|zoek|gesucht|suche|kaufe|ankauf|ik koop|koop graag|wij kopen|inkoop|opkoop\w*|cerco|busco|procuro|compro|ach[èe]te|recherche|kupi[ęe]|skup|playstation|xbox|wii|nintendo|pc|" +
         @"hoezen|h[üu]llen|pochettes vides|plastic|kast|rek|regal|kisten|opbergdoos|singles?|45 ?(t|tours|giri|toeren|rpm)|leeg|lege|leere?)\b|""|''|" +
         // Een handvol platen, of een prijs per stuk.
         @"\b(lot(je)?|lote|lotto|konvolut|partij(tje)?) (\w+ )?[2-9]\b|\bab \d+ ?(€|eur)|\b(per|je) stuk\b|\bstuk(s)?prijs\b");
