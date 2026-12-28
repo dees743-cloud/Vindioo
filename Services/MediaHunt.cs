@@ -107,15 +107,16 @@ public sealed class MediaHunt
     /// <summary>Blijft dit zoekertje van een vorige beurt staan? Zie <see cref="RetroPc.Stays"/>; en het moet nog altijd de moeite zijn.</summary>
     public bool Stays(Listing listing, SiteDefinition site, IReadOnlyCollection<string> doneNow) =>
         Terms(site).Contains(listing.HuntTerm) && !doneNow.Contains(listing.HuntTerm) &&
-        DateTime.Now - listing.HuntFoundAt < RetroPc.KeepFor && IsWorthwhile(listing, site);
+        DateTime.Now - listing.HuntFoundAt < RetroPc.KeepFor && IsWorthwhile(listing, site, known: true);
 
     /// <summary>
     /// Komt dit in de lijst? Enkel wat duidelijk onder zijn verkoopprijs zit, en loten. Alles tonen wat er
     /// van Pink Floyd te koop staat, is geen jacht.
     /// </summary>
-    public bool IsWorthwhile(Listing listing, SiteDefinition site) =>
+    /// <param name="known">Stond het al in de lijst? De beschrijving wordt niet bewaard, dus die telt dan niet opnieuw.</param>
+    public bool IsWorthwhile(Listing listing, SiteDefinition site, bool known = false) =>
         // Een duurder lot krijgt nooit een label (MediaWatch), dus dan hoort het ook niet in de lijst.
-        ((listing.Price ?? 0) <= RetroWatch.LotMaximum && IsVagueLot(listing.Title, listing.Description)) ||
+        ((listing.Price ?? 0) <= RetroWatch.LotMaximum && IsVagueLot(listing.Title, listing.Description, known)) ||
         (RetroValue.HasPrice(listing, site) && Appraise(listing) is { } w && RetroWatch.Cost(listing) <= w.Value * ShowShare);
 
     /// <summary>Tot dit deel van de verkoopprijs komt iets in de lijst; een koopje is het pas onder <see cref="RetroWatch.Share"/>.</summary>
@@ -231,11 +232,12 @@ public sealed class MediaHunt
     /// Een lot waar iets tussen kan zitten. Streng, want er zijn er te veel: van 951 loten op 28 december 2026
     /// stonden er 850 tot € 75 of zonder prijs. Platen van een zolder, of een genre waar verzamelaars voor komen.
     /// </summary>
-    public static bool IsVagueLot(string title, string description = "")
+    /// <param name="attic">Zei de beschrijving vroeger al dat het van een zolder komt?</param>
+    public static bool IsVagueLot(string title, string description = "", bool attic = false)
     {
         if (!Heap.IsMatch(title) || Worthless.IsMatch(title) || PriceIndicator.IsGeenMedia(title)) return false;
         var platen = VinylHeap.IsMatch(title);
-        return (platen || OtherHeap.IsMatch(title)) && (Wanted.IsMatch(title) || (platen && Attic.IsMatch(title + " " + description)));
+        return (platen || OtherHeap.IsMatch(title)) && (Wanted.IsMatch(title) || (platen && (attic || Attic.IsMatch(title + " " + description))));
     }
 
     // ---------- de zoekopdracht ----------

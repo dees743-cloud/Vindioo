@@ -106,7 +106,7 @@ public static class MediaWatch
         {
             var waarde = RetroValue.HasPrice(listing, Site(listing)) ? jacht.Appraise(listing) : null;
             var kost = RetroWatch.Cost(listing);
-            var lot = MediaHunt.IsVagueLot(listing.Title, listing.Description);
+            var lot = MediaHunt.IsVagueLot(listing.Title, listing.Description, attic: bekend.ContainsKey(listing.Key));
 
             if (bekend.TryGetValue(listing.Key, out var eerder))
             {

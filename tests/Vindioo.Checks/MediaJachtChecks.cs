@@ -69,6 +69,14 @@ public static class MediaJachtChecks
         Check.Dat(jacht.IsWorthwhile(L("Partij lp's rock en metal", 75), site) && jacht.IsWorthwhile(L("Partij lp's rock en metal", null), site) &&
                   !jacht.IsWorthwhile(L("Partij lp's rock en metal", 76), site), "een lot boven € 75 komt niet in de lijst, een zonder prijs wel");
 
+        // De beschrijving wordt niet bewaard: een volgende beurt kent enkel nog de titel.
+        var zolder = L("Verzameling van ong. 70 LP's", 40, term: "verzameling lp");
+        zolder.Description = "Gevonden op zolder.";
+        var nieuwInLijst = jacht.IsWorthwhile(zolder, site);
+        (zolder.Description, zolder.HuntFoundAt) = ("", DateTime.Now);
+        Check.Dat(nieuwInLijst && jacht.Stays(zolder, new SiteDefinition { Name = "MediaSite", BaseUrl = "https://x.be" }, Array.Empty<string>()) && !jacht.IsWorthwhile(zolder, site),
+            "een lot dat dankzij zijn beschrijving in de lijst kwam, blijft de volgende beurt staan");
+
         await BeurtAsync();
     }
 
