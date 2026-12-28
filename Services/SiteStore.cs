@@ -268,6 +268,51 @@ public class SiteStore
     public void Export(SiteDefinition site, string targetPath) =>
         File.WriteAllText(targetPath, JsonSerializer.Serialize(site, Options));
 
+    /// <summary>
+    /// Zet een reservekopie van alle sitebestanden in een nieuwe map binnen
+    /// <paramref name="targetFolder"/>. Geeft terug hoeveel bestanden het zijn en waar ze staan.
+    /// <see cref="ImportFolder"/> leest die map zo weer in.
+    ///
+    /// <para><b>Een eigen map per keer</b>, met de datum erin en zo nodig een volgnummer: zo wordt
+    /// nooit iets overschreven, geen vorige kopie en ook geen ander bestand dat toevallig
+    /// "ebay.json" heet.</para>
+    ///
+    /// <para><b>De bestanden zelf, niet de lijst in het geheugen.</b> Een sitebestand dat niet te
+    /// lezen is, zit niet in <see cref="Sites"/>, en net dat wil je in een reservekopie niet
+    /// stilzwijgend kwijt zijn. Wat in het venster gewijzigd maar niet opgeslagen is, gaat dus
+    /// ook niet mee.</para>
+    /// </summary>
+    public (int Exported, string Folder) ExportAll(string targetFolder)
+    {
+        var files = Directory.Exists(SitesFolder)
+            ? Directory.GetFiles(SitesFolder, "*.json")
+            : Array.Empty<string>();
+
+        if (files.Length == 0) return (0, "");
+
+        var basis = Path.Combine(targetFolder, $"Vindioo-sites {DateTime.Now:yyyy-MM-dd}");
+        var map = basis;
+        for (var i = 2; Directory.Exists(map) || File.Exists(map); i++) map = $"{basis} ({i})";
+
+        Directory.CreateDirectory(map);
+
+        try
+        {
+            foreach (var file in files) File.Copy(file, Path.Combine(map, Path.GetFileName(file)));
+        }
+        catch
+        {
+            // Een halve reservekopie ziet eruit als een hele. Deze map is hierboven zelf
+            // gemaakt, dus opruimen raakt niets van de gebruiker.
+            try { Directory.Delete(map, recursive: true); }
+            catch (Exception ex) { Log.Write($"halve export {map} kon niet weg - {ex.Message}"); }
+            throw;
+        }
+
+        Log.Write($"{files.Length} sitebestand(en) geëxporteerd naar {map}");
+        return (files.Length, map);
+    }
+
     // ---------- intern ----------
 
     /// <summary>Splitst de oude sites.json één keer op in losse bestanden.</summary>

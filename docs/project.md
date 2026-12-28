@@ -513,6 +513,13 @@ de sites ook `instellingen.json` staat. Nagemeten in een lege gegevensmap: 0 naa
 sites, met elke sleutel, motor en eigen filter intact, en een tweede import gaf geen
 dubbels.
 
+De weg terug is `SiteStore.ExportAll` (*Sites beheren* → *Alles exporteren*): een kopie van alle
+opgeslagen sitebestanden in een nieuwe map `Vindioo-sites <datum>` op een plek naar keuze, die
+*Importeren uit map* zo weer inleest. Een tweede keer op dezelfde dag krijgt een volgnummer, dus
+er wordt nooit iets overschreven. In die bestanden staan geen sleutels, wachtwoorden of
+aanmeldingen (nagekeken in 21 bestanden op 28 december 2026), wel het regionummer in
+`facebook.json`: voor jezelf bewaren kan zonder zorgen, openbaar delen beter niet.
+
 **Een andere gegevensmap** kan met de omgevingsvariabele `VINDIOO_DATA`. Zo is een lege
 eerste start na te bootsen zonder aan je eigen sites en zoekopdrachten te komen:
 
@@ -640,7 +647,8 @@ Wat daarbij hoort:
   de grote foto legt ze schermvullend over het venster), de verkoper, hoelang het online staat en de
   volledige beschrijving, met knoppen naar de site en naar de AI-controle
 - *Sites beheren* met een tab per site: alle velden bewerkbaar, per site testen,
-  aanmelden bij sites die dat vragen, en exporteren/importeren van losse sitebestanden
+  aanmelden bij sites die dat vragen, en exporteren/importeren van losse
+  sitebestanden of van allemaal tegelijk
 - Server-side zoekfilters via de `Filters`-mapping
 - Resultatenlijst: prijs staat links naast de foto, met op de foto zelf enkel het NIEUW-label
   en de favorietenster. De grote foto vraag je op met een **dubbelklik**, die het detailvenster

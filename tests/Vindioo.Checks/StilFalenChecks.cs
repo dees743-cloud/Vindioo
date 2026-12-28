@@ -556,6 +556,48 @@ public static class StilFalenChecks
         }
 
         // ---------------------------------------------------------------------------
+        Check.Groep("Alle sites exporteren: een reservekopie die weer in te lezen is");
+        {
+            var doel = Path.Combine(AppPaths.Folder, "export-proef");
+            Directory.CreateDirectory(doel);
+
+            // Ook een onleesbaar sitebestand hoort in de kopie: anders ben je het stil kwijt.
+            var stuk = Path.Combine(SiteStore.Location, "export-stuk.json");
+            File.WriteAllText(stuk, "{ dit is geen json");
+
+            try
+            {
+                Dictionary<string, string> Inhoud(string map) => Directory.GetFiles(map, "*.json")
+                    .ToDictionary(f => Path.GetFileName(f), f => File.ReadAllText(f));
+
+                var origineel = Inhoud(SiteStore.Location);
+                var (aantal, map) = store.ExportAll(doel);
+                var kopie = Inhoud(map);
+
+                Check.Dat(aantal > 1 && aantal == origineel.Count && kopie.Count == aantal
+                          && origineel.All(o => kopie.TryGetValue(o.Key, out var k) && k == o.Value),
+                    $"elk sitebestand staat er ongewijzigd in, ook een onleesbaar ({aantal})");
+
+                // Twee keer op dezelfde dag: de eerste kopie moet blijven zoals ze was.
+                var merk = Path.Combine(map, "export-stuk.json");
+                File.WriteAllText(merk, "eerste kopie");
+                var (_, tweede) = store.ExportAll(doel);
+
+                Check.Dat(tweede != map && File.ReadAllText(merk) == "eerste kopie",
+                    $"een tweede export overschrijft de eerste niet ({Path.GetFileName(tweede)})");
+
+                // En terug: "Importeren uit map" vindt in de kopie dezelfde bestanden.
+                Check.Dat(SiteStore.Bestanden(tweede).Select(Path.GetFileName).ToHashSet()
+                              .SetEquals(origineel.Keys),
+                    "importeren uit map vindt al die bestanden terug");
+            }
+            finally
+            {
+                File.Delete(stuk);
+            }
+        }
+
+        // ---------------------------------------------------------------------------
         Check.Groep("De gegevensmap verhuist mee bij een hernoeming");
         {
             // De stilste fout die deze app kan maken: de app hernoemen, de gegevensmap niet

@@ -239,6 +239,30 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
               (mislukt.Count > 0 ? $"; niet geïmporteerd: {string.Join(", ", mislukt)}." : ".");
     }
 
+    /// <summary>
+    /// Een reservekopie van alle sitebestanden, op een plek naar keuze. Het kopiëren zelf zit in
+    /// <see cref="SiteStore.ExportAll"/>; hier enkel de vraag waarheen en het antwoord op het scherm.
+    /// </summary>
+    private void ExportAllButton_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog { Title = "Waar mag de reservekopie van je sites komen?" };
+        if (dialog.ShowDialog(this) != true) return;
+
+        try
+        {
+            var (aantal, map) = _store.ExportAll(dialog.FolderName);
+
+            StatusText.Text = aantal == 0
+                ? "Er zijn nog geen sites om te exporteren."
+                : $"{aantal} sitebestand(en) geëxporteerd naar {map}";
+        }
+        catch (Exception ex)
+        {
+            Log.Write($"alle sites exporteren mislukt - {ex.Message}");
+            StatusText.Text = "Kon niet exporteren: " + ex.Message;
+        }
+    }
+
     /// <summary>Opent de tab van een site op naam, bv. na toevoegen of importeren.</summary>
     private void SelectCardByName(string name)
     {
