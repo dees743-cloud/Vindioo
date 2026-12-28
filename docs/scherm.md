@@ -238,7 +238,8 @@ Het scherm is opgebouwd zoals een app op een telefoon, met vier lagen:
      die van het eerste van haar kavels waarvan de foto wél binnenkomt
      (`DetailFetcher.VeilingFotoAsync`); "Planten, hagen & bomen" had er zo een, "Feestdagen
      veiling" niet - die toont het merkteken. Het venster van een zoekertje haalt zijn foto's
-     ook via `FotoLader`.
+     ook via `FotoLader`. Een kaart die hergebruikt wordt, annuleert haar vorige foto; dat geeft
+     "geen foto" terug en nooit een fout (`FotoLader.PakAsync`, 28 december 2026).
    - **Een nieuwe keuze stopt de lopende lijst** (`BladerOpnieuw`, 5 december 2026). Een andere
      volgorde, nog eens op de site klikken of een filter wijzigen terwijl er nog kavels
      binnenkomen: de vorige beurt stopt en de nieuwe begint, zonder stopknop of wachten. Klik je

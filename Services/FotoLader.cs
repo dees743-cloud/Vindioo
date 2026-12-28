@@ -49,8 +49,18 @@ public static class FotoLader
         var bytes = await Onthouden.GetOrAdd(url, HaalAsync);
         if (bytes is null || ct.IsCancellationRequested) return null;
 
-        return await Task.Run(() => Pak(bytes, breedte), ct);
+        return await PakAsync(bytes, breedte, ct);
     }
+
+    /// <summary>
+    /// Uitpakken op een andere draad. Is de kaart intussen aan een ander zoekertje bezig, dan null.
+    ///
+    /// <para>Het token gaat bewust <b>niet</b> naar Task.Run: wordt er geannuleerd terwijl het werk
+    /// nog in de wachtrij staat, dan gooit die een TaskCanceledException, en die kwam als "Er ging
+    /// iets mis in Vindioo" op het scherm (28 december 2026: 66 keer in één minuut).</para>
+    /// </summary>
+    internal static Task<BitmapSource?> PakAsync(byte[] bytes, int breedte, CancellationToken ct) =>
+        Task.Run(() => ct.IsCancellationRequested ? null : Pak(bytes, breedte));
 
     /// <summary>De foto zoals hij van de site komt, niet onthouden. Null als het niet lukt.</summary>
     public static Task<byte[]?> BytesAsync(string url) => MagOphalen(url) ? HaalAsync(url) : Task.FromResult<byte[]?>(null);
