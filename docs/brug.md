@@ -375,7 +375,7 @@ Die lijst komt uit twee bronnen, en samen dekken ze alles:
 | bron | wat ze weet | waarvoor ze er is |
 |---|---|---|
 | `/hosts` bij de app | de hosts van de sites met `UseBridge` (`SiteUrlCheck.Hosts`) | je vinkt ze aan **voor** er iets misloopt, in één Chrome-venster |
-| `chrome.storage.local`, sleutel `nodig` | elke host die onderweg geweigerd werd | een site die nog niet in Vindioo staat (een nieuwe, die je laat analyseren), en een site die doorverwijst naar een andere naam |
+| `chrome.storage.local`, sleutel `nodig` | elke host die onderweg geweigerd werd | een site die nog niet in Vindioo staat (een nieuwe, die je laat analyseren) |
 
 `/hosts` zit achter dezelfde handtekening als de rest: welke sites er op deze pc gezocht worden,
 is op zichzelf al iets over de gebruiker.
@@ -391,8 +391,11 @@ is op zichzelf al iets over de gebruiker.
    uitzondering en liepen de 45 seconden van `waitForDom` gewoon vol - met "Cannot access
    contents of the page" als melding, wat niemand verder helpt.
 
-In beide gevallen krijgt de app dezelfde zin te horen: *"de brug mag nog niet aan www.site.be -
-klik op het Vindioo-pictogram in Chrome en geef toegang"*. Die staat dan in Vindioo bij die site.
+In het eerste geval krijgt de app te horen: *"de brug mag nog niet aan www.site.be - klik op het
+Vindioo-pictogram in Chrome en geef toegang"*. Die zin staat dan in Vindioo bij die site. In het
+tweede sinds 18 oktober 2026: *"doorverwezen van site.be naar www.site.be; niet gevolgd"*.
+Toestemming voor die andere naam helpt daar niet, dus de popup vraagt ze ook niet: zet het juiste
+adres in de site zelf.
 
 **Wat je er zelf van merkt.** Na het herladen van de extensie staat er niets aangevinkt: open de
 popup, en onderaan staan de sites met een vinkje of een streepje. Eén knop vraagt ze in één
