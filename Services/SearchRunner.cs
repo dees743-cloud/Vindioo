@@ -412,6 +412,9 @@ public class SearchRunner
             // Het groene label van wat al als koopje gemeld is, meteen mee op de kaart (RetroWatch).
             var koopjes = search.IsHunt ? _history.GetBargains() : new();
 
+            // De jacht op muziek en film heeft haar eigen zoekwoorden en oordeel, uit wat er verkocht is.
+            var media = search is { IsHunt: true, HuntKind: HuntKind.Media } ? new MediaHunt(_history) : null;
+
             // Haalt alle zoekwoorden van deze beurt op bij één site. Na elk zoekwoord wordt
             // geleverd wat de moeite is, zodat een site die halverwege weigert niet alles
             // meeneemt. Geeft alles terug wat er binnenkwam, ook de ruis: de veldcontrole en het
@@ -426,7 +429,7 @@ public class SearchRunner
 
                 lock (jachtGelukt) jachtGelukt[def.Name] = gelukt;
 
-                foreach (var woord in RetroPc.TermsForTurn(def, gedaan))
+                foreach (var woord in media?.TermsForTurn(def, gedaan) ?? RetroPc.TermsForTurn(def, gedaan))
                 {
                     ct.ThrowIfCancellationRequested();
                     status?.Report($"{def.Name}: {woord}...");
@@ -472,7 +475,10 @@ public class SearchRunner
                     }
 
                     // Een gewild stuk is altijd goed: "Roland sound canvas sc 88" zegt nergens dat het bij een pc hoort.
-                    var goed = binnen.Where(l => RetroPc.Judge(l.Title, l.Description) is not null ||
+                    // Bij muziek en film moet het zoekwoord er al op staan: van "horror vhs" noemt de titel enkel de film.
+                    if (media is not null) foreach (var l in binnen) l.HuntTerm = woord;
+
+                    var goed = media is not null ? binnen.Where(l => media.IsWorthwhile(l, def)).ToList() : binnen.Where(l => RetroPc.Judge(l.Title, l.Description) is not null ||
                                                 RetroValue.Recognise(l.Title) is not null ||
                                                 RetroGames.Recognise(l.Title, l.Description) is not null).ToList();
 
@@ -693,7 +699,8 @@ public class SearchRunner
             {
                 var blijft = _history.GetOutcome(search.Id).Where(l =>
                     werk.FirstOrDefault(p => p.Def.Name == l.Source).Def is { } def &&
-                    RetroPc.Stays(l, def, jachtGelukt.GetValueOrDefault(l.Source) ?? new()) &&
+                    (media?.Stays(l, def, jachtGelukt.GetValueOrDefault(l.Source) ?? new()) ??
+                     RetroPc.Stays(l, def, jachtGelukt.GetValueOrDefault(l.Source) ?? new())) &&
                     gevonden.TryAdd(l.Key, l)).ToList();
 
                 foreach (var l in blijft) l.IsNew = search.IsUnviewed(EerstGezien(l));

@@ -3,8 +3,11 @@ using Vindioo.Sources;
 
 namespace Vindioo.Services;
 
-/// <summary>Eén vraagprijs van een gewild stuk, met de sleutel van het zoekertje en wanneer het er stond.</summary>
-public sealed record MarketPrice(string Key, decimal Price, DateTime SeenAt);
+/// <summary>
+/// Eén prijs van een gewild stuk, met de sleutel van het zoekertje en wanneer het er stond. De titel staat er
+/// enkel bij muziek en film bij: daar geeft één pagina de verkopen van veel albums tegelijk.
+/// </summary>
+public sealed record MarketPrice(string Key, decimal Price, DateTime SeenAt, string Title = "");
 
 /// <summary>
 /// Zoekt in de uitkomst van de retro-pc-jacht wat ver onder de marktprijs zit, en stuurt daar

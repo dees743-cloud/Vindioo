@@ -38,6 +38,8 @@ public static class VergelijkChecks
                 return PriceIndicator.IsMedia(l) ? PriceIndicator.ReadMedia(l)?.Key : null;
             }
             void Zelfde(string a, string b) => Check.Dat(Sleutel(a) is { } x && x == Sleutel(b), $"zelfde: '{a}' en '{b}' ({Sleutel(a)} / {Sleutel(b)})");
+            Zelfde("Black Sabbath Mob Rules 1981 LP", "LP 1981 Black Sabbath - Mob Rules");
+            Check.Dat(Sleutel("Black Sabbath Mob Rules LP 180g") is not null && Sleutel("Rock 45 LP verzameling") is null, "'LP 180g' is geen toestel, '45 LP' wel een stapel");
             void Ander(string a, string b) => Check.Dat(Sleutel(a) is { } x && Sleutel(b) is { } y && x != y, $"ander: '{a}' en '{b}' ({Sleutel(a)} / {Sleutel(b)})");
             void Niets(string a) => Check.Dat(Sleutel(a) is null, $"geen album of film: '{a}' ({Sleutel(a)})");
 

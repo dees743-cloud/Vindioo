@@ -95,6 +95,15 @@ public class SearchScheduler
             // Binnen de try, zodat een fout in wie meekijkt in het logboek belandt.
             Started?.Invoke(search);
 
+            // Vóór het zoeken: naar een naam waarvan de verkoopprijs nog onbekend is, wordt niet gezocht.
+            var media = search is { IsHunt: true, HuntKind: HuntKind.Media };
+            var prijsbron = "";
+            if (media)
+            {
+                Status?.Invoke($"'{search.Name}': verkoopprijzen opzoeken...");
+                prijsbron = await MediaWatch.LearnAsync(_history, _runner.Sites);
+            }
+
             var melder = new Progress<string>(tekst => Status?.Invoke($"'{search.Name}': {tekst}"));
             var outcome = await _runner.RunAsync(search, markSeen: true, status: melder,
                                                  delivered: lading => Delivered?.Invoke(search, lading),
@@ -141,7 +150,9 @@ public class SearchScheduler
                 try
                 {
                     Status?.Invoke($"'{search.Name}': prijzen vergelijken...");
-                    meldingOk &= await RetroWatch.CheckAsync(search, outcome, _history, _runner.Sites,
+                    meldingOk &= media
+                        ? await MediaWatch.CheckAsync(outcome, _history, _runner.Sites, search.Schedule.NotifyOnNew)
+                        : await RetroWatch.CheckAsync(search, outcome, _history, _runner.Sites,
                                                              search.Schedule.NotifyOnNew);
                 }
                 catch (Exception ex)
@@ -206,10 +217,16 @@ public class SearchScheduler
             var koopjes = outcome.All.Count(l => l.IsBargain);
             var koopjesTekst = koopjes == 0 ? "" : $" {koopjes} {(koopjes == 1 ? "koopje" : "koopjes")} bovenaan.";
 
+            // De eerste dagen kent de jacht nog maar enkele namen; zonder uitleg lijkt een korte lijst een fout.
+            var geleerd = media ? new MediaHunt(_history).Learned : 0;
+            var prijzenTekst = !media ? "" : (geleerd < MediaHunt.Names.Count
+                ? $" Van {geleerd} van de {MediaHunt.Names.Count} namen zijn de verkoopprijzen bekend; elke beurt komt er één bij." : "") +
+                (prijsbron == "" ? "" : " " + prijsbron);
+
             Status?.Invoke((outcome.New.Count > 0
                 ? $"'{search.Name}': {outcome.New.Count} nieuw van {outcome.All.Count}."
                 : $"'{search.Name}': niets nieuws sinds de vorige beurt ({outcome.All.Count} resultaten).") +
-                vertrekpunt + koopjesTekst + ookNog + mislukt + nietVanToepassing + FieldCheck.StatusLine(outcome.FieldWarnings.Keys) +
+                vertrekpunt + koopjesTekst + prijzenTekst + ookNog + mislukt + nietVanToepassing + FieldCheck.StatusLine(outcome.FieldWarnings.Keys) +
                 (meldingOk ? "" : " De melding kon nergens verstuurd worden; zie Meldingen en achtergrond."));
         }
         catch (Exception ex)

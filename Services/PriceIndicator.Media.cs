@@ -17,15 +17,15 @@ namespace Vindioo.Services;
 public static partial class PriceIndicator
 {
     /// <summary>Waar de muziek of de film op staat.</summary>
-    internal enum Carrier { Cd, CdSingle, Lp, Single, Maxi, Cassette, Dvd, BluRay, Vhs }
+    public enum Carrier { Cd, CdSingle, Lp, Single, Maxi, Cassette, Dvd, BluRay, Vhs }
 
     private static Regex M(string patroon) => new(patroon, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     /// <summary>
     /// De dragers, in de talen van de sites. Een cijfer erachter is een toestel ("CD-304", "LP120"), en
-    /// "cd-speler" ook. Losse "single" en "maxi" zeggen pas iets samen met vinyl of cd.
+    /// "cd-speler" ook. Een jaartal of een gewicht ("LP 1981", "LP 180g") niet. Losse "single" en "maxi" zeggen pas iets samen met vinyl of cd.
     /// </summary>
-    private const string GeenApparaat = @"(?![\p{L}\d])(?![\s\-]?\d{2,})";
+    private const string GeenApparaat = @"(?![\p{L}\d])(?![\s\-]?(?!(19|20)\d\d\b|1[2458]0 ?gr?)\d{2,})";
 
     private static readonly Regex CdWoord = M(@"(?<!\p{L})(cd|compact ?disc|sacd)" + GeenApparaat);
     private static readonly Regex VinylWoord = M(@"\b(vinyle?|vinilo?|vinile|schallplatte|langspielplatte|elpee|plaat|disque|disco|winyl)\b");
@@ -46,7 +46,7 @@ public static partial class PriceIndicator
         @"\b(lot(je|s)?|lott[oi]|lotes?|konvolut|partij\w*|bund(el|le)|pa[ck]k?et|pack|stapel|doos|kiste?|diverse|verschillende|verschiedene|vari[eo]?|varios|varias|divers(es)?|" +
         @"collecti\w+|collezione|colecci[oó]n|cole[cç][aã]o|\w*sammlung\w*|\w*verzameling\w*|raccolta|kolekcja|cds|dvds|lps|elpees|platen|\w*schallplatten|vinyls|vinili|vinilos|vinyles|disques|discos|dischi|" +
         @"videobanden|videocassette[ns]|videokassetten|kassetten|singles|alben|albums|films|filme|pel[ií]culas|peliculas|per stuk|je stuk|zu je|st[uü]ck|keuze|stuks|cadauno|cad|each|a scelta|etc|enz)\b|" +
-        @"\b(cd|dvd|lp)\s?['’`´]\s?s\b|(?<![\p{L}\d])([5-9]|[1-9]\d+) ?x? ?(cd|dvd|lp|vhs|vinyl|vinil|k7)|\btrilog\w+|\b(deel|vol|episode) ?\d ?(en|t/?m|tot|[-&+/]) ?\d");
+        @"\b(cd|dvd|lp)\s?['’`´]\s?s\b|(?<![\p{L}\d])([5-9]|[1-9]\d{1,2}) ?x? ?(cd|dvd|lp|vhs|vinyl|vinil|k7)|\btrilog\w+|\b(deel|vol|episode) ?\d ?(en|t/?m|tot|[-&+/]) ?\d");
 
     /// <summary>Er staat een drager in de titel, en toch is het geen plaat, cd of film.</summary>
     private static readonly Regex GeenMedia = M(
@@ -148,7 +148,7 @@ public static partial class PriceIndicator
     }
 
     /// <summary>De naam van een drager op de kaart.</summary>
-    private static string Naam(Carrier drager) => drager switch
+    internal static string Naam(Carrier drager) => drager switch
     {
         Carrier.Cd => "cd", Carrier.CdSingle => "cd-single", Carrier.Lp => "lp", Carrier.Single => "7\"", Carrier.Maxi => "12\"",
         Carrier.Cassette => "cassette", Carrier.Dvd => "dvd", Carrier.BluRay => "blu-ray", _ => "vhs"
@@ -202,6 +202,20 @@ public static partial class PriceIndicator
         return new ModelName(sleutel, $"{string.Join(" ", woorden)} ({(zeker ? Naam(soort) : "vinyl")}{(nieuw ? ", nieuw" : "")})", kern.ToHashSet());
     }
 
+    // ---------- voor de jacht, zie MediaHunt ----------
+
+    /// <summary>De woorden van een titel, zonder wat niets over het album of de film zegt.</summary>
+    internal static IEnumerable<string> MediaWords(string titel) =>
+        Normaal(titel).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !MediaBijzaak.Contains(w));
+
+    /// <summary>Eén plaat, cd of film: geen stapel, en geen poster of lege hoes.</summary>
+    internal static bool IsEenTitel(string titel) => !Stapel.IsMatch(titel) && !GeenMedia.IsMatch(titel);
+
+    internal static bool IsGeenMedia(string titel) => GeenMedia.IsMatch(titel);
+    internal static bool IsNieuweMedia(string titel) => Nieuw.IsMatch(titel);
+    internal static bool IsVersleten(string tekst) => Versleten.IsMatch(tekst);
+    internal static bool IsVersleten(Listing listing) => IsVersleten($"{listing.Title} {listing.Description}");
+
     private static string Woordsleutel(IReadOnlySet<string> woorden) => string.Join(" ", woorden.Order(StringComparer.Ordinal));
 
     /// <summary>
@@ -209,7 +223,7 @@ public static partial class PriceIndicator
     /// zijn, en niet bij krassen of een ontbrekende hoes.
     /// </summary>
     private static bool MagKoopje(Listing listing, ModelName model) =>
-        !model.Key.Contains('?') && !Versleten.IsMatch($"{listing.Title} {listing.Description}");
+        !model.Key.Contains('?') && !IsVersleten(listing);
 
     /// <summary>
     /// De namen die enkel een artiest of een reeks noemen: "Pink Floyd LP", "Disney VHS". Die zijn aan één titel

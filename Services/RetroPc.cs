@@ -96,17 +96,8 @@ public static class RetroPc
     /// de jacht vanzelf naar wat er aan die lijst toegevoegd wordt. "486 mainboard" en "radeon 9800" gaven
     /// op kleinanzeigen samen 36 gewilde stukken die geen enkel breed woord vond (27 december 2026).</para>
     /// </summary>
-    public static IReadOnlyList<string> Terms(SiteDefinition site)
-    {
-        var host = Uri.TryCreate(site.BaseUrl, UriKind.Absolute, out var url) ? url.Host : "";
-
-        var talen = (site.SearchLanguage ?? "").ToLowerInvariant()
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (talen.Length == 0)
-            talen = new[] { host.EndsWith(".fr", StringComparison.OrdinalIgnoreCase) ? "fr" :
-                            host.EndsWith(".de", StringComparison.OrdinalIgnoreCase) ? "de" : "nl" };
-
-        return Everywhere.Concat(talen.SelectMany(taal => taal switch
+    public static IReadOnlyList<string> Terms(SiteDefinition site) =>
+        Everywhere.Concat(Languages(site).SelectMany(taal => taal switch
         {
             "fr" => French,
             "de" => German,
@@ -117,6 +108,16 @@ public static class RetroPc
             "pl" => Polish,
             _ => Dutch
         })).Concat(RetroValue.Products.Select(p => p.SearchTerm)).Distinct().ToList();
+
+    /// <summary>De talen waarin de verkopers op deze site schrijven.</summary>
+    internal static IReadOnlyList<string> Languages(SiteDefinition site)
+    {
+        var host = Uri.TryCreate(site.BaseUrl, UriKind.Absolute, out var url) ? url.Host : "";
+
+        var talen = (site.SearchLanguage ?? "").ToLowerInvariant()
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return talen.Length > 0 ? talen : new[] { host.EndsWith(".fr", StringComparison.OrdinalIgnoreCase) ? "fr" :
+                            host.EndsWith(".de", StringComparison.OrdinalIgnoreCase) ? "de" : "nl" };
     }
 
     /// <summary>
@@ -167,7 +168,8 @@ public static class RetroPc
     {
         if (!search.IsHunt) return Array.Empty<string>();
 
-        var nieuw = sites.Where(s => search.For(s.Name) is null).Select(SettingFor).ToList();
+        var nieuw = sites.Where(s => search.For(s.Name) is null)
+            .Select(s => search.HuntKind == HuntKind.Media ? MediaHunt.SettingFor(s) : SettingFor(s)).ToList();
         search.SiteSettings.AddRange(nieuw);
         return nieuw.Select(s => s.Site).ToList();
     }

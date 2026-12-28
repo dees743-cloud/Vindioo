@@ -81,6 +81,7 @@ Services/
   RetroValue.cs      welke retro-stukken gewild zijn; RetroWatch.cs meldt wat ver onder de prijs zit
   RetroPhoto.cs      laat het lokale AI-model de foto's van vage retro-zoekertjes lezen
   RetroGames.cs      welke big box-spellen gewild zijn, met hun winkelprijs
+  MediaHunt.cs       de jacht "Muziek en film"; MediaWatch.cs leert de verkoopprijzen en meldt
   SearchScheduler.cs kijkt elke halve minuut wie aan de beurt is
   Notifier.cs        melding via het systeemvak, Telegram of e-mail
   TrayIcon.cs        het pictogram naast de klok (het enige stuk WinForms)
@@ -177,6 +178,7 @@ De uitleg per onderwerp staat in `docs/`. Lees enkel wat je nodig hebt — deze 
 | `docs/scherm.md` | `MainWindow`: de kop, de tabstrip, de tabs onderaan |
 | `docs/zoeken.md` | `SearchRunner`, `SearchScheduler`, `Notifier`, `TrayIcon`, paginering, stoppen |
 | `docs/jacht.md` | `RetroPc`: de zoekopdracht die zelf haar zoekwoorden kiest |
+| `docs/mediajacht.md` | `MediaHunt`, `MediaWatch`: de jacht op platen, cd's en films |
 | `docs/resultaten.md` | de volgorde, de plaats bij een zoekertje, de veilingtijd en de timers |
 | `docs/prijs.md` | `PriceIndicator`, `Pricewatch`, `LotPriceWindow` |
 | `docs/favorieten.md` | `FavoriteWatch`: staat een favoriet er nog, en wat kost het nu |

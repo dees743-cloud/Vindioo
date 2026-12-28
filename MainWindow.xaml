@@ -1578,6 +1578,12 @@
                                 BorderBrush="{StaticResource SurfaceBorderBrush}"
                                 Foreground="{StaticResource TextPrimaryBrush}"
                                 ToolTip="Vindioo kiest zelf de zoekwoorden, zoekt elk uur en meldt wat ver onder de marktprijs zit" />
+                        <Button Content="Muziek en film" Click="MediaHuntButton_Click" Cursor="Hand"
+                                Padding="12,6" Margin="0,0,8,0" BorderThickness="1" VerticalAlignment="Center"
+                                Background="Transparent"
+                                BorderBrush="{StaticResource SurfaceBorderBrush}"
+                                Foreground="{StaticResource TextPrimaryBrush}"
+                                ToolTip="Vindioo zoekt elk uur zelf naar platen, cd's en films, en meldt wat ver onder de verkoopprijs op eBay zit" />
                         <Button Content="Huidige vastzetten" Click="PinButton_Click" Cursor="Hand"
                                 Padding="12,6" BorderThickness="1" VerticalAlignment="Center"
                                 Background="Transparent"

@@ -60,7 +60,8 @@ public static class Notifier
     /// Retro-pc-spullen die ver onder de marktprijs zitten, met erbij wat ze elders kosten. Zie
     /// <see cref="RetroWatch"/>.
     /// </summary>
-    public static async Task<bool> NotifyBargainsAsync(IReadOnlyList<Listing> koopjes)
+    public static async Task<bool> NotifyBargainsAsync(IReadOnlyList<Listing> koopjes,
+        string enkel = "retro-koopje", string meervoud = "retro-koopjes")
     {
         if (koopjes.Count == 0) return true;
 
@@ -74,14 +75,14 @@ public static class Notifier
         var echt = koopjes.Count - loten;
         var titel = "Vindioo: " + string.Join(" en ", new[]
         {
-            echt == 0 ? "" : echt == 1 ? "een retro-koopje" : $"{echt} retro-koopjes",
+            echt == 0 ? "" : echt == 1 ? $"een {enkel}" : $"{echt} {meervoud}",
             loten == 0 ? "" : loten == 1 ? "een lot om te bekijken" : $"{loten} loten om te bekijken"
         }.Where(d => d.Length > 0));
 
         static string Prijs(Listing l) => l.Price is >= 3 ? $"€{l.Price:0.##}" : "geen prijs";
         var meer = koopjes.Count > Hoogstens ? $"en nog {koopjes.Count - Hoogstens}, met een label in Vindioo" : "";
 
-        return await Verstuur($"{koopjes.Count} retro-koopje(s)", settings,
+        return await Verstuur($"{koopjes.Count} {meervoud}", settings,
             () => ShowTray(titel, string.Join(Environment.NewLine, koopjes.Take(3)
                 .Select(l => $"{Kort(l.Title.Trim())} — {Prijs(l)} ({l.BargainText})")
                 .Concat(koopjes.Count > 3 ? new[] { $"en nog {koopjes.Count - 3}..." } : Array.Empty<string>()))),

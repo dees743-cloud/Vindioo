@@ -339,6 +339,7 @@ public class HistoryStore
             search.PhotosOnly = config.PhotosOnly;
             search.TitleOnly = config.TitleOnly;
             search.IsHunt = config.IsHunt;
+            search.HuntKind = config.HuntKind;
             search.HuntTermsDone = config.HuntTermsDone ?? new();
             search.SiteSettings = config.SiteSettings;
             search.Schedule = config.Schedule;
@@ -359,6 +360,7 @@ public class HistoryStore
         PhotosOnly = search.PhotosOnly,
         TitleOnly = search.TitleOnly,
         IsHunt = search.IsHunt,
+        HuntKind = search.HuntKind,
         HuntTermsDone = search.HuntTermsDone.Count > 0 ? search.HuntTermsDone : null,
         SiteSettings = search.SiteSettings,
         Schedule = search.Schedule,
@@ -377,6 +379,7 @@ public class HistoryStore
 
         /// <summary>Kiest Vindioo hier zelf de zoekwoorden? Zie <see cref="SavedSearch.IsHunt"/>.</summary>
         public bool IsHunt { get; set; }
+        public HuntKind HuntKind { get; set; }
         public Dictionary<string, List<string>>? HuntTermsDone { get; set; }
 
         public List<SiteSetting> SiteSettings { get; set; } = new();

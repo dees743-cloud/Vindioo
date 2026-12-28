@@ -254,15 +254,26 @@ public partial class MainWindow
 
     /// <summary>
     /// Vindioo laat zelf naar retro-pc's zoeken, zonder dat je woorden kiest (<see cref="RetroPc"/>).
-    /// Er is er één van; bestaat ze al, dan wordt ze aangewezen.
     /// </summary>
-    private void HuntButton_Click(object sender, RoutedEventArgs e)
+    private void HuntButton_Click(object sender, RoutedEventArgs e) =>
+        ShowHunt(HuntKind.Retro, RetroPc.CreateSearch,
+            "Vindioo zoekt nu elk uur zelf naar retro-pc's. De eerste beurt start binnen een halve " +
+            "minuut. Je krijgt enkel een melding over wat ver onder de marktprijs zit.");
+
+    /// <summary>Hetzelfde voor platen, cd's en films (<see cref="MediaHunt"/>).</summary>
+    private void MediaHuntButton_Click(object sender, RoutedEventArgs e) =>
+        ShowHunt(HuntKind.Media, MediaHunt.CreateSearch,
+            "Vindioo zoekt nu elk uur zelf naar platen, cd's en films. Het leert elke beurt van één artiest wat er op eBay " +
+            "verkocht is, dus de eerste dagen is de lijst nog kort. Laat Chrome met de brug open staan.");
+
+    /// <summary>Van elke jacht is er één; bestaat ze al, dan wordt ze aangewezen.</summary>
+    private void ShowHunt(HuntKind soort, Func<IEnumerable<SiteDefinition>, SavedSearch> maak, string uitleg)
     {
-        var jacht = _saved.FirstOrDefault(s => s.IsHunt);
+        var jacht = _saved.FirstOrDefault(s => s.IsHunt && s.HuntKind == soort);
 
         if (jacht is null)
         {
-            var nieuw = RetroPc.CreateSearch(_store.Sites);
+            var nieuw = maak(_store.Sites);
             nieuw.Id = _history.Add(nieuw);
 
             LoadSavedSearches();
@@ -270,8 +281,7 @@ public partial class MainWindow
             UpdateSchedulerHint();
 
             jacht = _saved.FirstOrDefault(s => s.Id == nieuw.Id);
-            StatusText.Text = "Vindioo zoekt nu elk uur zelf naar retro-pc's. De eerste beurt start binnen een halve " +
-                              "minuut. Je krijgt enkel een melding over wat ver onder de marktprijs zit.";
+            StatusText.Text = uitleg;
         }
         else
         {

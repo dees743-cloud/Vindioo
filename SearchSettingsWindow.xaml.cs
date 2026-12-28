@@ -80,7 +80,9 @@ public partial class SearchSettingsWindow : Wpf.Ui.Controls.FluentWindow
         QueryBox.IsEnabled = !_search.IsHunt;
         TitleOnlyBox.IsEnabled = !_search.IsHunt;
         if (_search.IsHunt)
-            QueryHint.Text = "Vindioo kiest hier zelf de zoekwoorden en houdt enkel over wat bij retro-pc's hoort. Welke sites meedoen en hoe vaak, stel je hieronder in.";
+            QueryHint.Text = _search.HuntKind == HuntKind.Media
+                ? "Vindioo kiest hier zelf wat het zoekt en vergelijkt met wat er op eBay verkocht is. Zet eBay hieronder dus niet aan: het dient enkel voor de prijzen."
+                : "Vindioo kiest hier zelf de zoekwoorden en houdt enkel over wat bij retro-pc's hoort. Welke sites meedoen en hoe vaak, stel je hieronder in.";
 
         PhotosOnlyBox.IsChecked = _search.PhotosOnly;
         TitleOnlyBox.IsChecked = _search.TitleOnly;
@@ -162,6 +164,7 @@ public partial class SearchSettingsWindow : Wpf.Ui.Controls.FluentWindow
     {
         doel.Query = QueryBox.Text.Trim();
         doel.IsHunt = _search.IsHunt;
+        doel.HuntKind = _search.HuntKind;
         doel.HuntTermsDone = _search.HuntTermsDone;
         doel.PhotosOnly = PhotosOnlyBox.IsChecked == true;
         doel.TitleOnly = TitleOnlyBox.IsChecked == true;

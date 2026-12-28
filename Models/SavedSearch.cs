@@ -2,6 +2,16 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Vindioo.Models;
 
+/// <summary>Wat Vindioo zelf zoekt. Retro staat op nul: een jacht van voor 28 december 2026 bewaarde dit niet.</summary>
+public enum HuntKind
+{
+    /// <summary>Oude computers en kaarten, zie <see cref="Services.RetroPc"/>.</summary>
+    Retro = 0,
+
+    /// <summary>Platen, cd's en films, zie <see cref="Services.MediaHunt"/>.</summary>
+    Media = 1
+}
+
 /// <summary>
 /// Een vastgezette zoekopdracht: wat er gezocht wordt, waar, met welke filters,
 /// hoe vaak hij vanzelf opnieuw draait en of je een melding krijgt.
@@ -82,6 +92,9 @@ public class SavedSearch : ObservableObject
     /// komen de zoekwoorden en het oordeel uit <see cref="Services.RetroPc"/>.
     /// </summary>
     public bool IsHunt { get; set; }
+
+    /// <summary>Welke jacht het is, als <see cref="IsHunt"/> aanstaat.</summary>
+    public HuntKind HuntKind { get; set; }
 
     /// <summary>
     /// Per site de zoekwoorden die al minstens één keer lukten, met het langst geledene

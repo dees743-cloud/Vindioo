@@ -50,6 +50,7 @@ await ScriptJsonChecks.RunAsync();
 PricewatchChecks.Run();
 await NieuwChecks.RunAsync();
 await RetroPcChecks.RunAsync();
+await MediaJachtChecks.RunAsync();
 await FotoChecks.RunAsync();
 await FavorietChecks.RunAsync();
 VeilingChecks.Run();
