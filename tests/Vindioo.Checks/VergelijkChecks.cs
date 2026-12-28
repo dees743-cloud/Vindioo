@@ -149,6 +149,42 @@ public static class VergelijkChecks
 
         Media();
 
+        Check.Groep("Vergelijken: losse kaarten, pc's en laptops apart");
+        {
+            void Is(string titel, string? wat) => Check.Dat(PriceIndicator.ReadModel(titel)?.Display == wat, $"{wat ?? "niet zeker"}: '{titel}' ({PriceIndicator.ReadModel(titel)?.Display})");
+
+            // Titels van "rtx pro 32gb", 28 december 2026.
+            Is("MSI Geforce GTX 1060 3GT OC 3 GB grafische kaart voor gaming", "Losse GTX 1060 3GB");
+            Is("ASUS ROG Strix GeForce RTX 4090 24GB GDDR6X OC Edition", "Losse RTX 4090");
+            Is("RTX 6000 Pro", "Losse RTX PRO 6000");
+            Is("PNY NVIDIA RTX PRO 6000 Blackwell Workstation Edition", "Losse RTX PRO 6000");
+            Is("Dell precision PC, Core i7,32GB ram, Geforce RTX 3050, 1TB SSD, WLAN BT", "Pc met RTX 3050");
+            Is("Gaming PC | RTX 4070 | i7-11700 | 32 GB | 1 TB SSD | Win 11 Pro", "Pc met RTX 4070");
+            Is("CEVN RONIN Pro 14i / Intel Core Ultra 7 155H / RTX 4060 / 32 GB R", "Laptop met RTX 4060");
+            Is("PC portable gamer RTX 5090 Intel Ultra 9 275HX", "Laptop met RTX 5090");
+            Is("HP ZBook X G1i 16\" Ultra 7 255H 32 GB 2 TB SSD RTX PRO 1000", "Laptop met RTX PRO 1000");
+            Is("Caixa RTX 5080 Palit", null);
+            Is("Lenovo Legion mainboard Intel U7 255H RTX 5060", null);
+            Is("Gaming PC RTX 2080 Ti i7-9700K 32 GB RAM ohne SSD", null);
+            Is("rtx3070 gaming ryzen7", null);
+            Check.Dat(!PriceIndicator.NoemtVideochip("Yamaha RX-596RDS receiver") && PriceIndicator.ReadModel("Yamaha RX-596RDS receiver") is not null, "een receiver van Yamaha is geen videokaart");
+            Check.Dat(PriceIndicator.ReadModel("Vintage PC desktop PIII 3dfx Voodoo3 AWE64")!.Key != PriceIndicator.ReadModel("Creative AWE64 geluidskaart")!.Key, "een oude pc met een AWE64 staat niet naast de losse kaart");
+
+            var cpus = new[] { ("ryzen 7 7800x3d", "7800x3d"), ("i9 128gb", null), ("ryzen 5 5600", "5600"), ("u7 265h", "ultra7265h"), ("core i7", null) };
+            Check.Dat(cpus.All(c => PriceIndicator.ReadProcessor(c.Item1)?.Key == c.Item2), "de processor telt enkel met zijn nummer, en 128GB is er geen");
+
+            var kaart = L("MSI GeForce GTX 1060 grafische kaart", 82, "ik");
+            Check.Dat(Eerste(Met(kaart, "Gaming PC i5 GTX 1060", 325, 375, 400)) is null, "een losse kaart wordt niet vergeleken met pc's");
+            Check.Dat(Eerste(Met(kaart, "GeForce GTX 1060", 150, 160, 170)) is { BargainText.Length: > 0 }, "wel met andere losse kaarten");
+            Check.Dat(Eerste(Met(L("Laptop RTX 4060 i7-13700H", 700, "ik"), "Gaming PC RTX 4060 i7-13700", 1300, 1400, 1500)) is null, "een laptop niet met pc's");
+
+            var o = Eerste(Met(L("Dell PC Core i7 RTX 3050", 130, "ik"), "Gaming PC RTX 3050 i5-12400F", 550, 599, 650));
+            Check.Dat(o is { BargainText: "" } && o.CompareText.StartsWith("Pc met RTX 3050: meestal"), $"zonder nummer van de processor: een vergelijking, geen koopje ({o?.CompareText})");
+            Check.Dat(Eerste(Met(L("PC RTX 3050 i3-10100", 200, "ik"), "Gaming PC RTX 3050 i5-12400F", 550, 599, 650)) is { BargainText: "" }, "een andere processor: geen koopje");
+            o = Eerste(Met(L("PC RTX 3050 i5 12400F", 200, "ik"), "Gaming PC RTX 3050 i5-12400F", 550, 599, 650));
+            Check.Dat(o?.BargainText.StartsWith("Pc met RTX 3050 en i5-12400F: elders") == true, $"dezelfde processor: wel een koopje ({o?.BargainText})");
+        }
+
         Check.Groep("Vergelijken: een beurt, bewaren en onthouden");
         {
             using var site = new Proefsite();

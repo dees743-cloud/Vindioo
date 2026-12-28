@@ -170,6 +170,25 @@ daar blijft na verzending niets van over. De meeste cd's kosten € 3 tot € 10
 **Discogs is geen prijsbron.** Hun voorwaarden (nagelezen op 28 december 2026) verbieden de prijzen van de marktplaats voor
 commercieel gebruik, en laten ze hoogstens zes uur oud tonen. Zonder persoonlijke sleutel weigert de API (401).
 
+### Losse videokaarten, pc's en laptops apart
+
+"RTX 3050" in een titel is meestal een onderdeel. De eigenaar zag op 28 december 2026 een losse GTX 1060 van € 82 met
+"elders ± € 375", en dat waren hele pc's. `Services/PriceIndicator.Computers.cs` (`ReadComputer`) leest daarom
+eerst wat er te koop staat: een **losse kaart**, een **pc** of een **laptop**. Elk krijgt zijn eigen vergelijking
+("Pc met RTX 4060: meestal ..."). Zegt de titel het niet zeker, dan staat er niets.
+
+- **Een laptop wint van een pc** ("pc portable"), en een pc van een kaart. Staat er geen van de woorden, dan
+  beslissen de letters van de processor: 13900HX is een laptop, 14600KF een pc.
+- **Een losse kaart** heet pas zo met "grafische kaart" in de titel, of als elk woord een merk, een reeks of
+  geheugen is. Zo valt "Caixa RTX 5080" (enkel de doos) weg.
+- **Een computer is pas een koopje tegenover drie andere met dezelfde videokaart én processor.** Daarom geen
+  label op een "Dell pc, Core i7, RTX 3050" van € 130: het nummer van de processor ontbreekt.
+- Moederborden, pc's met een scherm erbij, ruil en zoekertjes "zonder RAM" tellen niet mee.
+
+Gemeten op de bewaarde prijzen van die dag, zo'n 2100 titels met een videokaart: 88 kaarten, 1229 pc's, 559
+laptops en 233 onzeker. Van de tien koopjes bij "rtx pro 32gb" bleef er geen enkele over; over alle
+2100 titels samen zijn het er vier.
+
 ### Nieuw bij Tweakers: de andere kant van de prijs
 
 De prijsindicatie hierboven rekent met **vraagprijzen van tweedehandszoekertjes**. Daarnaast

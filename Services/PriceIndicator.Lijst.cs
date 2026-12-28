@@ -44,7 +44,9 @@ public static partial class PriceIndicator
 
     /// <summary>Hoe een toestel in een titel heet. Dezelfde <paramref name="Key"/> is hetzelfde toestel.</summary>
     /// <param name="Words">De woorden van de titel die iets zeggen: daar zit het merk in.</param>
-    internal sealed record ModelName(string Key, string Display, IReadOnlySet<string> Words);
+    /// <param name="Kind">Enkel bij een videokaart of een computer, zie <see cref="ReadComputer"/>.</param>
+    /// <param name="Cpu">De processor van een computer, als de titel hem noemt.</param>
+    internal sealed record ModelName(string Key, string Display, IReadOnlySet<string> Words, ComputerKind? Kind = null, string? Cpu = null);
 
     /// <summary>Wat de vergelijking over één zoekertje zegt.</summary>
     public sealed record ListVerdict(string CompareText, string BargainText);
@@ -181,6 +183,9 @@ public static partial class PriceIndicator
     /// </summary>
     internal static ModelName? ReadModel(string title)
     {
+        // "RTX 3050" is meestal een onderdeel van wat er te koop staat, niet het toestel zelf.
+        if (NoemtVideochip(title)) return ReadComputer(title);
+
         var tekst = Gelijk(title);
 
         var woorden = Betekenis(tekst);
@@ -214,9 +219,11 @@ public static partial class PriceIndicator
                 .Where(Uitvoering.Contains).Distinct().ToList();
 
             var code = Normaal(match.Value).Split(' ').ToHashSet();
-            return new ModelName(string.Join("|", extra.Order().Prepend(sleutel)),
-                                 string.Join(" ", extra.Select(e => e.ToUpperInvariant()).Prepend(naam)),
-                                 woorden.Where(w => !code.Contains(w) && w != sleutel && !Uitvoering.Contains(w) && !w.Any(char.IsDigit)).ToHashSet());
+            var pc = IsHelePc(title);
+            return new ModelName((pc ? "pc:" : "") + string.Join("|", extra.Order().Prepend(sleutel)),
+                                 (pc ? "Pc met " : "") + string.Join(" ", extra.Select(e => e.ToUpperInvariant()).Prepend(naam)),
+                                 woorden.Where(w => !code.Contains(w) && w != sleutel && !Uitvoering.Contains(w) && !w.Any(char.IsDigit)).ToHashSet(),
+                                 pc ? ComputerKind.Pc : null);
         }
 
         // Geen modelnummer. Een getal vooraan is een aantal ("2 boxen"), een lang getal een ISBN of een onderdeelnummer.
@@ -308,15 +315,8 @@ public static partial class PriceIndicator
             // Een verkoper telt één keer, met zijn middelste prijs. Een autosloper had op 28 december 2026
             // 34 keer "CD Speler van een Volvo V70" staan, voor € 49,95 tot € 124,95: zijn eigen
             // prijslijst is geen markt, en de goedkoopste zestien heetten een koopje.
-            var verkopers = groep.Select(x => x.Prijs).Concat(vroeger[groep.Key])
-                .DistinctBy(p => p.Title)
-                .GroupBy(p => p.Seller)
-                .Select(g => (
-                    Naam: g.Key,
-                    Prijs: Kwantiel(g.Select(p => p.Price).Order().ToList(), 0.5m),
-                    Titels: g.Select(p => p.Title).ToHashSet(),
-                    Woorden: g.SelectMany(p => p.Words.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToHashSet()))
-                .ToList();
+            var prijzen = groep.Select(x => x.Prijs).Concat(vroeger[groep.Key]).DistinctBy(p => p.Title).ToList();
+            var verkopers = PerVerkoper(prijzen);
 
             if (verkopers.Count < 2) continue;
 
@@ -324,16 +324,37 @@ public static partial class PriceIndicator
             {
                 // Dezelfde titel en prijs op een andere site is hetzelfde zoekertje. En een nummer alleen
                 // volstaat niet: ook een ander merk kan een "SC-100" maken, dus moet er nog een woord gelijk zijn.
-                var andere = verkopers
+                PriceRange? Andere(List<Aanbieder> bij) => Reeks(bij
                     .Where(v => v.Naam != prijs.Seller && !v.Titels.Contains(prijs.Title) && model.Words.Overlaps(v.Woorden))
-                    .Select(v => new PriceComparable { Listing = new Listing { Price = v.Prijs } }).ToList();
+                    .Select(v => new PriceComparable { Listing = new Listing { Price = v.Prijs } }).ToList());
 
-                if (Reeks(andere) is { } reeks) uit[listing.Key] = Oordeel(listing, model, reeks, media);
+                if (Andere(verkopers) is not { } reeks) continue;
+
+                // Een computer is pas een koopje tegenover andere met dezelfde processor. Noemt de titel hem niet, dan is er geen.
+                var streng = reeks;
+                if (model.Kind is ComputerKind.Pc or ComputerKind.Laptop)
+                {
+                    var cpu = model.Words.FirstOrDefault(w => w.StartsWith(CpuMerk));
+                    streng = cpu is null ? null : Andere(PerVerkoper(prijzen.Where(p => p.Words.Split(' ').Contains(cpu))));
+                }
+
+                uit[listing.Key] = Oordeel(listing, model, reeks, streng, media);
             }
         }
 
         return uit;
     }
+
+    /// <summary>Eén verkoper, met zijn middelste prijs voor dit toestel.</summary>
+    private sealed record Aanbieder(string Naam, decimal Prijs, HashSet<string> Titels, HashSet<string> Woorden);
+
+    private static List<Aanbieder> PerVerkoper(IEnumerable<SeenPrice> prijzen) => prijzen
+        .GroupBy(p => p.Seller)
+        .Select(g => new Aanbieder(g.Key,
+            Kwantiel(g.Select(p => p.Price).Order().ToList(), 0.5m),
+            g.Select(p => p.Title).ToHashSet(),
+            g.SelectMany(p => p.Words.Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToHashSet()))
+        .ToList();
 
     /// <summary>Wie dit verkoopt. Zegt de site het niet, dan is elk zoekertje er een van iemand anders.</summary>
     private static string Verkoper(Listing listing) =>
@@ -343,14 +364,16 @@ public static partial class PriceIndicator
     /// Vanaf één andere staat er wat die kost, zodat je zelf kan vergelijken. Een koopje heet het pas
     /// vanaf drie andere, zoals bij de marktwaarde.
     /// </summary>
-    private static ListVerdict Oordeel(Listing listing, ModelName model, PriceRange reeks, bool media)
+    /// <param name="reeks">Wat er op de kaart staat.</param>
+    /// <param name="streng">Waar een koopje tegen afgewogen wordt; bij een computer enkel die met dezelfde processor.</param>
+    private static ListVerdict Oordeel(Listing listing, ModelName model, PriceRange reeks, PriceRange? streng, bool media)
     {
         var naam = model.Display;
         // Een plaat kost weinig en de verzending telt dus zwaar: is die bekend, dan hoort ze bij de prijs.
         var kost = listing.Price + (media ? listing.ShippingCost ?? 0 : 0);
-        var koopje = reeks.Count >= MinimumVoorMarktwaarde && !listing.IsReserved && !Vergeven.IsMatch(listing.Title) &&
-                     listing.Price <= reeks.Median * KoopjesDeel && listing.Price <= reeks.Low * DeelVanLaagste &&
-                     reeks.Median - kost >= MinstensVoordeel && reeks.High <= reeks.Low * HoogsteSpreiding &&
+        var koopje = streng is not null && streng.Count >= MinimumVoorMarktwaarde && !listing.IsReserved && !Vergeven.IsMatch(listing.Title) &&
+                     listing.Price <= streng.Median * KoopjesDeel && listing.Price <= streng.Low * DeelVanLaagste &&
+                     streng.Median - kost >= MinstensVoordeel && streng.High <= streng.Low * HoogsteSpreiding &&
                      !Kapot.IsMatch(listing.Description ?? "") && (!media || MagKoopje(listing, model));
 
         var vergelijking = reeks.Count < MinimumVoorMarktwaarde
@@ -358,6 +381,6 @@ public static partial class PriceIndicator
             : $"{naam}: meestal {reeks.Vork} ({reeks.Count} andere)";
 
         // Met een vaste spatie, anders breekt de rasterkaart af tussen het euroteken en het bedrag.
-        return new ListVerdict(vergelijking.Replace("€ ", "€\u00A0"), koopje ? $"{naam}: elders ± {PriceRange.Euro(reeks.Median)}" : "");
+        return new ListVerdict(vergelijking.Replace("€ ", "€\u00A0"), koopje ? $"{naam}{(model.Cpu is null ? "" : $" en {model.Cpu}")}: elders ± {PriceRange.Euro(streng!.Median)}" : "");
     }
 }
