@@ -375,6 +375,24 @@ public static class BladerChecks
             Check.Dat(Vindioo.Services.FotoLader.Pak(Encoding.UTF8.GetBytes("<html>404</html>"), 480) is null,
                 "een HTML-pagina in plaats van een foto geeft geen foto, geen fout");
 
+            // Een kaart die hergebruikt wordt, annuleert haar vorige foto. Dat is geen fout: tot
+            // 28 december 2026 kwam ze als melding op het scherm.
+            using var gestopt = new CancellationTokenSource();
+            gestopt.Cancel();
+            var uitkomst = "";
+            try
+            {
+                var beeld = await Vindioo.Services.FotoLader.PakAsync(FotoChecks.Foto(60, 40), 480, gestopt.Token);
+                uitkomst = beeld is null ? "geen foto" : "toch een foto";
+            }
+            catch (Exception ex)
+            {
+                uitkomst = ex.GetType().Name;
+            }
+            Check.Dat(uitkomst == "geen foto", $"een geannuleerde foto geeft niets terug, en geen fout ({uitkomst})");
+            Check.Dat(await Vindioo.Services.FotoLader.PakAsync(FotoChecks.Foto(60, 40), 480, CancellationToken.None) is { PixelWidth: 60 },
+                "en zonder annulering komt de foto gewoon");
+
             using var site = new Proefsite();
             site.Fotos["/f/x.jpg"] = FotoChecks.Foto(60, 40);
             Check.Dat(await Vindioo.Services.FotoLader.LaadAsync($"http://127.0.0.1:{site.Poort}/f/x.jpg") is null && site.Koppen.Count == 0,
