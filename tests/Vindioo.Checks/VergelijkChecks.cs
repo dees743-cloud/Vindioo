@@ -24,6 +24,71 @@ public static class VergelijkChecks
     private static Listing[] Met(Listing eerste, string titel, params decimal[] prijzen) =>
         prijzen.Select((p, i) => L(titel, p, "ander" + i)).Prepend(eerste).ToArray();
 
+    /// <summary>
+    /// Muziek en film (<c>PriceIndicator.Media.cs</c>). De titels kwamen op 28 december 2026 binnen op "abba",
+    /// "pink floyd", "def leppard", "nirvana", "backstreet boys" en "disney vhs".
+    /// </summary>
+    private static void Media()
+    {
+        Check.Groep("Vergelijken: hetzelfde album of dezelfde film herkennen");
+        {
+            string? Sleutel(string titel, string url = "https://x/")
+            {
+                var l = new Listing { Title = titel, Url = url };
+                return PriceIndicator.IsMedia(l) ? PriceIndicator.ReadMedia(l)?.Key : null;
+            }
+            void Zelfde(string a, string b) => Check.Dat(Sleutel(a) is { } x && x == Sleutel(b), $"zelfde: '{a}' en '{b}' ({Sleutel(a)} / {Sleutel(b)})");
+            void Ander(string a, string b) => Check.Dat(Sleutel(a) is { } x && Sleutel(b) is { } y && x != y, $"ander: '{a}' en '{b}' ({Sleutel(a)} / {Sleutel(b)})");
+            void Niets(string a) => Check.Dat(Sleutel(a) is null, $"geen album of film: '{a}' ({Sleutel(a)})");
+
+            Zelfde("CD - ABBA - Waterloo ( CD )", "ABBA - Waterloo CD");
+            Zelfde("Vinyl / LP, ABBA „Greatest Hits Vol. 2“, 1979", "Abba greatest hits vol 2 lp");
+            Zelfde("Def Leppard Hysteria (1987) CD gebraucht", "cd - Def Leppard - Hysteria");
+            Zelfde("Walt Disney Der König der Löwen VHS", "Der König der Löwen von Walt Disney auf VHS-Kassette");
+            Zelfde("ABBA - Gold (Greatest Hits) (CD, 1992)", "cd abba gold greatest hits");
+            Ander("Pink Floyd - Animals LP", "Pink Floyd - Animals CD");
+            Ander("Star Wars Episode V DVD", "Star Wars Episode V VHS");
+            Ander("Def Leppard - Animal 7 inch single", "Def Leppard - Animal LP");
+            Ander("ABBA Greatest Hits Vol. 1 LP", "ABBA Greatest Hits Vol. 2 LP");
+            Ander("Def Leppard - Hysteria LP picture disc", "Def Leppard - Hysteria LP");
+            Ander("lp nieuw - def leppard - Hysteria (nieuw)", "Def Leppard Hysteria Lp");
+            Check.Dat(Sleutel("Nirvana - Unplugged in New York CD")?.StartsWith("cd=") == true, "New York is niet nieuw");
+            Check.Dat(Sleutel("ABBA – Arrival", "https://www.x.be/v/cd-s-en-dvd-s/vinyl-pop/m2479652397-abba-arrival") == Sleutel("LP Abba Arrival"), "de rubriek in de link zegt de drager");
+            Check.Dat(Sleutel("ABBA – Arrival", "https://www.x.be/v/cd-s-en-dvd-s/overige/m2479652397-abba-arrival") is null, "zegt niets de drager, dan staat er niets");
+
+            Niets("Lote 3 CD's Frida (ABBA)");
+            Niets("Vinyl 2LP Eurovision Songfestival, 38 CDs / Alben: Lana del Rey, Elvis");
+            Niets("Metallica CD verzameling");
+            Niets("Carátula VHS Escalofrio 2002");
+            Niets("Backstreet Boys Düsseldorf Vinyl & Becher");
+            Niets("Nirvana Nevermind LP lege hoes");
+            Niets("Nirvana - Nevermind poster cd");
+
+            Check.Dat(!PriceIndicator.IsMedia(new Listing { Title = "Philips CD-304 cd speler" }) && !PriceIndicator.IsMedia(new Listing { Title = "Audio-Technica AT-LP120" }) &&
+                      !PriceIndicator.IsMedia(new Listing { Title = "Microsoft Windows 98 cd" }), "een speler, een platenspeler en Windows 98 zijn geen muziek");
+        }
+
+        Check.Groep("Vergelijken: een album op de kaart");
+        {
+            const string Plaat = "Pink Floyd - The Dark Side of the Moon LP";
+            var o = Eerste(Met(L(Plaat, 15, "ik"), "Pink Floyd The Dark Side Of The Moon (lp)", 35, 40, 45));
+            Check.Dat(o is { BargainText.Length: > 0 } && o.CompareText.Contains("(lp)") && o.CompareText.Contains("(3 andere)"), $"€ 15 tegen € 35 tot 45 is een koopje ({o?.BargainText})");
+
+            var verzonden = L(Plaat, 15, "ik");
+            verzonden.ShippingCost = 9;
+            Check.Dat(Eerste(Met(verzonden, Plaat, 35, 40, 45)) is { BargainText: "" }, "met € 9 verzending blijft er te weinig over");
+            Check.Dat(Eerste(Met(L(Plaat, 15, "ik", beschrijving: "Er staan krassen op kant 2"), Plaat, 35, 40, 45)) is { BargainText: "" }, "een plaat met krassen ook niet");
+            Check.Dat(Eerste(Met(L("Vinilo Pink Floyd Animals", 15, "ik"), "Vinile Pink Floyd - Animals", 35, 40, 45)) is { BargainText: "" }, "enkel 'vinyl' kan een singletje zijn: wel vergelijken, geen koopje");
+            Check.Dat(Eerste(Met(L(Plaat, 15, "ik"), "Pink Floyd - The Dark Side of the Moon CD", 35, 40, 45)) is null, "een elpee staat nooit naast de cd");
+
+            // "Pink Floyd LP" zegt niet welke, en rond een artiest staan er veel verschillende titels.
+            var albums = new[] { "Animals", "Meddle", "Relics", "Ummagumma" }.SelectMany(a => new[] { L($"Pink Floyd - {a} LP", 30, "x" + a), L($"Pink Floyd {a} (lp)", 32, "y" + a) });
+            var lijst = Met(L("Pink Floyd LP", 5, "ik"), "Pink Floyd lp", 40, 45, 50).Concat(albums).ToArray();
+            Check.Dat(Eerste(lijst) is null, "enkel de naam van de artiest is geen album");
+            Check.Dat(PriceIndicator.CompareList(lijst, Sites).Count == 8, "en de albums zelf worden wel vergeleken");
+        }
+    }
+
     public static async Task RunAsync()
     {
         Check.Groep("Vergelijken: hetzelfde toestel herkennen");
@@ -79,6 +144,8 @@ public static class VergelijkChecks
             Check.Dat(Eerste(Met(L("Denon AVR-1312 Receiver en Luidsprekersysteem", 325, "ik"), "Denon AVR-1312", 30, 60)) is null, "een set wordt niet vergeleken met het toestel alleen");
             Check.Dat(Eerste(Met(L("Denon SC6000 x2", 1500, "ik"), "Denon SC6000", 900, 950)) is null, "en twee stuks niet met één");
         }
+
+        Media();
 
         Check.Groep("Vergelijken: een beurt, bewaren en onthouden");
         {

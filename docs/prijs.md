@@ -146,6 +146,30 @@ er dat maar 68: meer sites en meer beurten geven dus meer vergelijkingen. "iphon
 "canon" 271, "cd speler" 95, "nintendo" 20, "versterker" 19. De eerste versie gaf bij "cd speler" 33
 valse koopjes: auto-onderdelen van één sloper. Vandaar één prijs per verkoper.
 
+### Muziek en film: zelfde titel, zelfde drager
+
+Sinds 28 december 2026 geldt die vergelijking ook voor cd's, platen, cassettes, dvd's, blu-rays en VHS
+(`Services/PriceIndicator.Media.cs`). Aanleiding: "backstreet boys" gaf geen enkele vergelijking, want een
+album heeft geen typenummer.
+
+- **De naam** (`ReadMedia`): alle woorden die iets zeggen, in welke volgorde ook. "Cd", "gebruikt" en "in
+  goede staat" vallen weg; "picture disc", "promo" en "japan" blijven, want dat is een andere uitgave.
+- **De drager moet vaststaan** (`ReadCarrier`): uit de titel, of uit de rubriek in de link
+  ("/vinyl-pop/"). Nieuw staat apart van tweedehands. Enkel "vinyl" kan een singletje zijn: wel vergelijken, geen koopje.
+- **Enkel een artiest is geen album** (`OnlyArtist`). "Pink Floyd LP" is aan de titel niet te herkennen,
+  maar in de lijst wel: er staan veel langere titels met dezelfde woorden rond. Streng, dus ook
+  "The Wall" en "ABBA Gold" krijgen soms niets.
+- **Geen vergelijking**: loten, verzamelingen, lege hoesjes, posters, tickets, boeken en kopieën.
+- **Een koopje** volgt de gewone regels, met de verzending erbij als de site die toont, en niet bij krassen.
+
+Gemeten op 12 799 echte zoekertjes (tien zoekwoorden, zeven sites): 1068 vergeleken, 586 met drie andere
+of meer, 2,5 s rekenwerk. **Eén koopje**: "The Dark Side of the Moon" van € 20 tegenover € 35 tot € 45. Met een
+grens van € 8 verschil in plaats van € 20 waren het er twaalf, zoals een lp van € 12 tegenover € 17 tot € 23;
+daar blijft na verzending niets van over. De meeste cd's kosten € 3 tot € 10, en dan kan er geen € 20 tussen zitten.
+
+**Discogs is geen prijsbron.** Hun voorwaarden (nagelezen op 28 december 2026) verbieden de prijzen van de marktplaats voor
+commercieel gebruik, en laten ze hoogstens zes uur oud tonen. Zonder persoonlijke sleutel weigert de API (401).
+
 ### Nieuw bij Tweakers: de andere kant van de prijs
 
 De prijsindicatie hierboven rekent met **vraagprijzen van tweedehandszoekertjes**. Daarnaast

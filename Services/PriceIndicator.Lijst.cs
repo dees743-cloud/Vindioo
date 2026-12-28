@@ -282,12 +282,17 @@ public static partial class PriceIndicator
 
         var gelezen = listings
             .Where(l => TeltMee(l, perSite.GetValueOrDefault(l.Source)))
-            .Select(l => (Listing: l, Model: ReadModel(l.Title)))
+            .Select(l => (Listing: l, Media: IsMedia(l)))
+            .Select(x => (x.Listing, x.Media, Model: x.Media ? ReadMedia(x.Listing) : ReadModel(x.Listing.Title)))
             .Where(x => x.Model is not null)
-            .Select(x => (x.Listing, Model: x.Model!, Prijs: new SeenPrice(x.Listing.Key, x.Model!.Key,
+            .Select(x => (x.Listing, x.Media, Model: x.Model!, Prijs: new SeenPrice(x.Listing.Key, x.Model!.Key,
                 string.Join(" ", x.Model.Words), Verkoper(x.Listing), Normaal(x.Listing.Title) + "|" + x.Listing.Price,
                 x.Listing.Price!.Value)))
             .ToList();
+
+        // "Pink Floyd LP" noemt geen album, en elke andere plaat van Pink Floyd is er een vergelijking voor.
+        var artiesten = OnlyArtist(gelezen.Where(x => x.Media).Select(x => x.Model));
+        gelezen.RemoveAll(x => x.Media && artiesten.Contains(Woordsleutel(x.Model.Words)));
 
         // Wat vorige zoekopdrachten van dezelfde toestellen zagen. Staat een zoekertje er nu nog, dan telt zijn prijs van nu.
         var nu = gelezen.Select(x => x.Prijs.Listing).ToHashSet();
@@ -315,7 +320,7 @@ public static partial class PriceIndicator
 
             if (verkopers.Count < 2) continue;
 
-            foreach (var (listing, model, prijs) in groep)
+            foreach (var (listing, media, model, prijs) in groep)
             {
                 // Dezelfde titel en prijs op een andere site is hetzelfde zoekertje. En een nummer alleen
                 // volstaat niet: ook een ander merk kan een "SC-100" maken, dus moet er nog een woord gelijk zijn.
@@ -323,7 +328,7 @@ public static partial class PriceIndicator
                     .Where(v => v.Naam != prijs.Seller && !v.Titels.Contains(prijs.Title) && model.Words.Overlaps(v.Woorden))
                     .Select(v => new PriceComparable { Listing = new Listing { Price = v.Prijs } }).ToList();
 
-                if (Reeks(andere) is { } reeks) uit[listing.Key] = Oordeel(listing, model.Display, reeks);
+                if (Reeks(andere) is { } reeks) uit[listing.Key] = Oordeel(listing, model, reeks, media);
             }
         }
 
@@ -338,12 +343,15 @@ public static partial class PriceIndicator
     /// Vanaf één andere staat er wat die kost, zodat je zelf kan vergelijken. Een koopje heet het pas
     /// vanaf drie andere, zoals bij de marktwaarde.
     /// </summary>
-    private static ListVerdict Oordeel(Listing listing, string naam, PriceRange reeks)
+    private static ListVerdict Oordeel(Listing listing, ModelName model, PriceRange reeks, bool media)
     {
+        var naam = model.Display;
+        // Een plaat kost weinig en de verzending telt dus zwaar: is die bekend, dan hoort ze bij de prijs.
+        var kost = listing.Price + (media ? listing.ShippingCost ?? 0 : 0);
         var koopje = reeks.Count >= MinimumVoorMarktwaarde && !listing.IsReserved && !Vergeven.IsMatch(listing.Title) &&
                      listing.Price <= reeks.Median * KoopjesDeel && listing.Price <= reeks.Low * DeelVanLaagste &&
-                     reeks.Median - listing.Price >= MinstensVoordeel && reeks.High <= reeks.Low * HoogsteSpreiding &&
-                     !Kapot.IsMatch(listing.Description ?? "");
+                     reeks.Median - kost >= MinstensVoordeel && reeks.High <= reeks.Low * HoogsteSpreiding &&
+                     !Kapot.IsMatch(listing.Description ?? "") && (!media || MagKoopje(listing, model));
 
         var vergelijking = reeks.Count < MinimumVoorMarktwaarde
             ? $"{naam}: {reeks.Count} andere, voor {reeks.Vork}"
