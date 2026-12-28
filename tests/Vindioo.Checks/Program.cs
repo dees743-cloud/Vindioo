@@ -46,7 +46,6 @@ await SitesChecks.RunAsync();
 await PrijsChecks.RunAsync();
 await VergelijkChecks.RunAsync();
 await WisselkoersChecks.RunAsync();
-await ScriptJsonChecks.RunAsync();
 PricewatchChecks.Run();
 await NieuwChecks.RunAsync();
 await RetroPcChecks.RunAsync();
@@ -66,5 +65,9 @@ ImportChecks.Run();
 BrowserChecks.Run();
 await BrowserChecks.RunAsync();
 await BrugChecks.RunAsync();
+// Bewust NA de brugcontroles: deze start de brug, en die blijft daarna luisteren tot het einde.
+// Stond ze ervoor, dan vond BrugChecks poort 8731 bezet: drie controles FOUT en de rest van de
+// groep stil overgeslagen. Dat zie je enkel met Vindioo dicht, dus op GitHub (28 december 2026).
+await ScriptJsonChecks.RunAsync();
 
 return Check.Einde();
