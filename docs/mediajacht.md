@@ -44,5 +44,5 @@ de vraagprijs en niet wat er echt betaald is, dus de waarde kan iets te hoog zij
 Zeven sites, "black sabbath lp" en "black sabbath", tegen 120 echte verkopen: 1910 zoekertjes, 97 met een waarde, 2 in de
 lijst, **0 koopjes**. Bekende albums zijn dus zelden te goedkoop. Verwacht enkele treffers, geen stroom.
 
-Loten: `IsVagueLot` laat van bijna 2900 zoekertjes er een honderdtal door. Enkel platen van een zolder of uit een
+Loten: `IsVagueLot` laat van bijna 2900 zoekertjes er 72 door. Enkel platen van een zolder of uit een
 erfenis, of een genre waar verzamelaars voor komen. Hoogstens twee per beurt, en enkel wat er net bijkwam.
