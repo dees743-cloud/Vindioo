@@ -33,7 +33,7 @@ public static class MediaWatch
     {
         if (sites.FirstOrDefault(s => s.SoldSearchUrlTemplate.Trim() != "") is not { } site) return "Geen enkele site toont verkoopprijzen (eBay ontbreekt).";
 
-        var naam = MediaHunt.Names.Select(n => (Naam: n, Wanneer: history.GetMarketPrices(n.SoldKey)?.CheckedAt))
+        var naam = MediaHunt.ToLearn.Select(n => (Naam: n, Wanneer: history.GetMarketPrices(n.SoldKey)?.CheckedAt))
             .Where(x => x.Wanneer is null || DateTime.Now - x.Wanneer > Houdbaar)
             .OrderBy(x => Mislukt.Contains(x.Naam.Term)).ThenBy(x => x.Wanneer ?? DateTime.MinValue)
             .Select(x => x.Naam).FirstOrDefault();
@@ -136,12 +136,18 @@ public static class MediaWatch
             var tekst = pagina.Beschrijving is { Length: > 0 } b ? b : listing.Description;
             var drager = PriceIndicator.ReadCarrier(tekst, out var zeker);
 
+            // Een titel uit de lijst: de beschrijving kan zeggen dat het de dure persing is, of net een heruitgave.
+            var alles = $"{listing.Title} {tekst}";
+            var bewezen = w.Known?.IsProven(alles) ?? true;
+            var vaag = w.Known is null ? !w.Sure && !(zeker && drager == w.Name.Carrier)
+                : w.Known.IsLater(tekst) || !w.Known.HasClue(alles);
+
             // Enkel "vinyl" in de titel: dan moet de beschrijving zeggen dat het een elpee is.
-            if (PriceIndicator.IsVersleten(tekst) || (!w.Sure && !(zeker && drager == w.Name.Carrier)))
+            if (PriceIndicator.IsVersleten(tekst) || vaag)
             {
                 // Lukte het lezen niet, dan de volgende beurt opnieuw.
                 if (pagina.Fout is not null) continue;
-                Log.Write($"mediakoopjes: '{listing.Title.Trim()}' toch niet - de beschrijving zegt beschadigd of niet welke drager");
+                Log.Write($"mediakoopjes: '{listing.Title.Trim()}' toch niet - de beschrijving zegt beschadigd, een heruitgave, of niet welke drager of persing");
                 history.AddReadPage(listing.Key, "-");
                 continue;
             }
@@ -150,6 +156,7 @@ public static class MediaWatch
                                   (kost > listing.Price ? $", met verzending ± {PriceRange.Euro(kost)}" : "") +
                                   // Kent Vindioo de verzendkost niet, dan staat dat erbij: bij een plaat is dat gauw € 7.
                                   $", winst {(listing.ShippingCost is null ? "vóór verzending " : "")}tot {PriceRange.Euro(w.Value - kost)}" +
+                                  (w.Known is null ? "" : bewezen ? $". Herken: {w.Known.Recognise}" : $". Kijk eerst na of het de dure uitgave is: {w.Known.Recognise}") +
                                   Opmerking(listing);
             gevonden.Add(listing);
         }

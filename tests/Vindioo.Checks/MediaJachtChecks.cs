@@ -77,7 +77,60 @@ public static class MediaJachtChecks
         Check.Dat(nieuwInLijst && jacht.Stays(zolder, new SiteDefinition { Name = "MediaSite", BaseUrl = "https://x.be" }, Array.Empty<string>()) && !jacht.IsWorthwhile(zolder, site),
             "een lot dat dankzij zijn beschrijving in de lijst kwam, blijft de volgende beurt staan");
 
+        Titels();
         await BeurtAsync();
+    }
+
+    /// <summary>De titels uit de lijsten. De verkopen hieronder stonden op 28 december 2026 zo op eBay.</summary>
+    private static void Titels()
+    {
+        // ---------------------------------------------------------------------------
+        Check.Groep("Muziek en film: titels uit de lijsten met waardevolle stukken");
+
+        var history = new HistoryStore();
+        var winkel = new SiteDefinition { Name = "MediaSite" };
+        MediaTitle T(string woorden) => MediaTitles.All.Single(t => t.Words == woorden);
+        MediaHunt.Appraisal? W(string titel, decimal prijs = 20, string beschrijving = "")
+        {
+            var l = L(titel, prijs);
+            l.Description = beschrijving;
+            return new MediaHunt(history).Appraise(l);
+        }
+        bool Komt(string titel, decimal prijs) => new MediaHunt(history).IsWorthwhile(L(titel, prijs), winkel);
+
+        Check.Dat(MediaTitles.All.All(t => t.Recognise != "" && t.Source != "" && t.Sold >= 60) &&
+                  MediaHunt.ToLearn.Select(n => n.Term).Distinct().Count() == MediaHunt.Names.Count + MediaTitles.All.Count,
+            $"elke titel zegt waaraan je hem herkent en waar hij vandaan komt ({MediaTitles.All.Count})");
+        Check.Dat(MediaTitles.All.All(t => new MediaHunt(history).Terms(winkel).Contains(t.SearchTerm)), "een titel wordt gezocht zonder op eBay te wachten");
+
+        Check.Dat(W("George Michael Older Vinyl LP 1996 1st Press") is { Sure: true, Value: 415, Sales: 0, Known: not null }, "zonder eigen verkopen telt wat er in de tabel staat");
+        Check.Dat(new[] { "George Michael – Older Remastered 2LP 12\" Transparent Green Vinyl", "George Michael - Older 2 LP, White, 2022", "George Michael Older cd", "George Michael Older LP nieuw",
+                          "Radiohead OK Computer OKNOTOK 1997 2017 3LP Vinyl", "Radiohead – OK Computer XL Recordings 12\" LP Vinyl 1997", "George Michael Older LP met krassen" }
+                      .All(t => W(t)?.Known is null), "een heruitgave, een andere drager, nieuw of versleten niet");
+        Check.Dat(W("George Michael Older LP", 20, "Heruitgave uit 2022.")?.Known is null, "ook niet als pas de beschrijving het zegt");
+
+        Check.Dat(W("Jamiroquai – Emergency On Planet Earth | 2LP", 49, "Originalpressung von 1993 (Sony Soho Square, 474069 1), kein Reissue.") is { Sure: true, Known: not null },
+            "'kein Reissue' is geen heruitgave (echt zoekertje van 28 december 2026)");
+        Check.Dat(Komt("George Michael Older LP", 15) && !Komt("George Michael Older LP", 45) && Komt("George Michael Older LP 1996", 45),
+            "zegt niemand welke persing het is, dan enkel tot € 15");
+        Check.Dat(T("radiohead ok computer") is var ok && ok.IsProven("NODATA 02") && ok.IsProven("eerste persing") && !ok.IsProven("LP 1997") && ok.HasClue("LP 1997") && !ok.HasClue("LP 1997 reissue"),
+            "enkel het jaar is een aanwijzing en geen bewijs");
+
+        Check.Dat(W("Neon Genesis Evangelion Platinum Complete Collection DVD") is not null && W("Neon Genesis Evangelion Platinum 03 DVD")?.Known is null &&
+                  W("Chronological Donald Vol 4 DVD") is not null && W("Chronological Donald Vol 1 DVD")?.Known is null,
+            "een box mag 'collection' heten, een los deel van weinig waarde niet");
+        Check.Dat(W("Killer Klowns From Outer Space VHS Media Home Ent. 1988") is { Sure: true } && W("VHS Killer Klowns (Klowns Asesinos)") is { Sure: false } && W("Funko Pop! VHS Covers Killer Klowns from Outer Space Rudy #15")?.Known is null, "de Engelstalige band wel, de Spaanse is niet zeker, het poppetje niet");
+        Check.Dat(new[] { "Daft Punk - Homework (ACHTUNG! NUR LP 2 (Seite 3+4) !)", "Riproduzione copertina disco Oasis Definitely Maybe LP", "Guru Guru - UFO (Vinyl LP, Ohr/ ZYX)", "My Bloody Valentine before loveless 2lp" }
+                      .All(t => W(t)?.Known is null) && PriceIndicator.CarrierOf(L("NIRVANA CD 14 titres avec livret Unplugged in New York", 5, "https://x/cd/disco-pop/nirvana"), "NIRVANA CD 14 titres avec livret Unplugged in New York") is null,
+            "een halve plaat, een nagemaakte hoes, een ander album of een cd in de rubriek 'disco' niet");
+
+        var older = T("george michael older");
+        history.SaveMarketPrices(older.Name.SoldKey, new (string Titel, decimal Prijs)[]
+        {
+            ("George Michael Older Vinyl Original 1996 1st Press LP Europe", 467), ("George Michael Older LP V2802 first pressing", 417), ("George Michael Older LP 1st press UK", 447),
+            ("George Michael Older vinyl double album near mint LP", 33), ("George Michael Older 1996 LP", 30)
+        }.Select((v, i) => new MarketPrice("o" + i, v.Prijs, DateTime.Now, v.Titel)).ToList());
+        Check.Dat(W("George Michael Older LP 1996") is { Sales: 3, Value: > 400 }, "geleerd wordt enkel uit verkopen van bewezen eerste persingen");
     }
 
     private static async Task BeurtAsync()
@@ -136,7 +189,7 @@ public static class MediaJachtChecks
         Check.Dat(reden.Contains("gaf geen verkoopprijzen") && verkochtGevraagd.Count == 1, $"geeft de site niets, dan zegt Vindioo dat ({reden})");
         weiger = false;
         verkochtGevraagd.Clear();
-        while (!verkochtGevraagd.Contains("pink floyd lp") && verkochtGevraagd.Count < MediaHunt.Names.Count) await MediaWatch.LearnAsync(history, sites);
+        while (!verkochtGevraagd.Contains("pink floyd lp") && verkochtGevraagd.Count < MediaHunt.ToLearn.Count) await MediaWatch.LearnAsync(history, sites);
         Check.Dat(verkochtGevraagd.Distinct().Count() == verkochtGevraagd.Count, $"elke beurt één andere naam; wat mislukte komt later opnieuw ({verkochtGevraagd.Count})");
 
         var runner = new SearchRunner(store, history);

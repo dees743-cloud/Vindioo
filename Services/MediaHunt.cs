@@ -23,7 +23,8 @@ public sealed record MediaName(string Name, PriceIndicator.Carrier Carrier, bool
 ///
 /// <para>Een kaart uit 1996 heeft een typenummer, een plaat niet. Welk album iets waard is, staat daarom niet in
 /// een lijst in de code. Hier staan enkel de namen; welke titels daarvan opbrengen, leert Vindioo
-/// uit wat er op eBay echt verkocht is, met één pagina per naam (<see cref="MediaWatch.LearnAsync"/>).</para>
+/// uit wat er op eBay echt verkocht is, met één pagina per naam (<see cref="MediaWatch.LearnAsync"/>).
+/// Daarnaast zijn er de titels uit lijsten met waardevolle stukken: <see cref="MediaTitles"/>.</para>
 ///
 /// <para>Er wordt pas naar een naam gezocht als haar verkopen bekend zijn: zonder prijs is er
 /// niets om mee te vergelijken, en zouden er duizenden gewone platen op het scherm staan.</para>
@@ -70,6 +71,14 @@ public sealed class MediaHunt
 
     private readonly Dictionary<MediaName, List<Sold>> _sold = new();
 
+    /// <summary>Wat een titel uit <see cref="MediaTitles"/> opbrengt, en uit hoeveel eigen verkopen dat blijkt (0: nog geen drie).</summary>
+    private readonly Dictionary<MediaTitle, (decimal Value, int Sales)> _titles = new();
+
+    /// <summary>Alles waarvan de verkopen opgezocht worden: de titels en de namen, om en om.</summary>
+    internal static readonly IReadOnlyList<MediaName> ToLearn = Names
+        .Select((n, i) => (Naam: n, Plaats: 2 * i)).Concat(MediaTitles.All.Select((t, i) => (Naam: t.Name, Plaats: 2 * i + 1)))
+        .OrderBy(x => x.Plaats).Select(x => x.Naam).ToList();
+
     /// <summary>Eén verkoop, al in woorden geknipt.</summary>
     private sealed record Sold(MarketPrice Price, IReadOnlySet<string> Words, bool IsNew);
 
@@ -80,6 +89,14 @@ public sealed class MediaHunt
             if (history.GetMarketPrices(naam.SoldKey) is { } bewaard)
                 _sold[naam] = bewaard.Prices.Where(p => Counts(naam, p.Title))
                     .Select(p => new Sold(p, PriceIndicator.MediaWords(p.Title).ToHashSet(), PriceIndicator.IsNieuweMedia(p.Title))).ToList();
+
+        foreach (var titel in MediaTitles.All)
+        {
+            // Enkel wat zeker de dure uitgave is: van een bekend album worden er veel meer heruitgaven verkocht.
+            var echt = (history.GetMarketPrices(titel.Name.SoldKey)?.Prices ?? new())
+                .Where(p => Counts(titel.Name, p.Title) && titel.IsProven(p.Title) && !PriceIndicator.IsNieuweMedia(p.Title)).ToList();
+            _titles[titel] = RetroWatch.SoldValue(echt) is { } waarde ? (waarde, echt.Count) : (titel.Sold, 0);
+        }
     }
 
     /// <summary>Van hoeveel namen de verkopen bekend zijn.</summary>
@@ -87,14 +104,16 @@ public sealed class MediaHunt
 
     /// <summary>Is dit één plaat, cd of film van deze naam, en geen stapel, poster of lege hoes?</summary>
     internal static bool Counts(MediaName naam, string titel) =>
+        MediaTitles.All.FirstOrDefault(t => ReferenceEquals(t.Name, naam)) is { } uitLijst
+            ? uitLijst.Matches(titel, PriceIndicator.ReadCarrier(titel, out _) ?? naam.Carrier) :
         PriceIndicator.IsEenTitel(titel) &&
         // Er is op de drager gezocht. Zegt de titel niets, dan klopt hij; zegt hij iets anders, dan niet.
         (PriceIndicator.ReadCarrier(titel, out _) is not { } drager || drager == naam.Carrier) &&
         (naam.Theme || naam.Words.IsSubsetOf(PriceIndicator.MediaWords(titel)));
 
-    /// <summary>De zoekwoorden voor een site: elke naam waarvan de verkopen bekend zijn, en de loten.</summary>
+    /// <summary>De zoekwoorden voor een site: de loten, de titels uit de lijsten, en elke naam waarvan de verkopen bekend zijn.</summary>
     public IReadOnlyList<string> Terms(SiteDefinition site) =>
-        LotTerms(site).Concat(Names.Where(_sold.ContainsKey).Select(n => n.Term)).Distinct().ToList();
+        LotTerms(site).Concat(MediaTitles.All.Select(t => t.SearchTerm)).Concat(Names.Where(_sold.ContainsKey).Select(n => n.Term)).Distinct().ToList();
 
     /// <summary>De zoekwoorden van deze beurt: wat het langst geleden aan de beurt was. Een trage site krijgt er minder.</summary>
     public IReadOnlyList<string> TermsForTurn(SiteDefinition site, IReadOnlyList<string> done)
@@ -117,7 +136,15 @@ public sealed class MediaHunt
     public bool IsWorthwhile(Listing listing, SiteDefinition site, bool known = false) =>
         // Een duurder lot krijgt nooit een label (MediaWatch), dus dan hoort het ook niet in de lijst.
         ((listing.Price ?? 0) <= RetroWatch.LotMaximum && IsVagueLot(listing.Title, listing.Description, known)) ||
-        (RetroValue.HasPrice(listing, site) && Appraise(listing) is { } w && RetroWatch.Cost(listing) <= w.Value * ShowShare);
+        (RetroValue.HasPrice(listing, site) && Appraise(listing) is { } w && RetroWatch.Cost(listing) <= w.Value * ShowShare &&
+         (known || !w.IsUnproven || RetroWatch.Cost(listing) <= UnprovenMaximum));
+
+    /// <summary>
+    /// Zegt de verkoper niet welke persing het is, dan komt een titel uit de lijst er tot dit bedrag toch in. Een heruitgave
+    /// brengt zelf zo'n € 20 tot 40 op (gezien op 28 december 2026), dus daaronder kost je vergissing weinig. Een melding
+    /// krijgt zoiets pas als de beschrijving een aanwijzing geeft.
+    /// </summary>
+    public const decimal UnprovenMaximum = 15;
 
     /// <summary>Tot dit deel van de verkoopprijs komt iets in de lijst; een koopje is het pas onder <see cref="RetroWatch.Share"/>.</summary>
     public const decimal ShowShare = 0.75m;
@@ -126,7 +153,27 @@ public sealed class MediaHunt
 
     /// <summary>Wat een zoekertje is, en wat dezelfde titel op eBay opbracht.</summary>
     /// <param name="Sure">Onwaar als er enkel "vinyl" staat: dan kan het nog een singletje zijn.</param>
-    public sealed record Appraisal(MediaName Name, string Title, decimal Value, int Sales, bool Sure);
+    /// <param name="Known">De titel uit <see cref="MediaTitles"/>, als het er een is.</param>
+    public sealed record Appraisal(MediaName Name, string Title, decimal Value, int Sales, bool Sure, MediaTitle? Known = null)
+    {
+        /// <summary>Een titel uit de lijst waarvan niets erop wijst dat het de dure uitgave is.</summary>
+        public bool IsUnproven => Known is not null && !Sure;
+    }
+
+    /// <summary>Is dit een titel uit de lijsten, en niet duidelijk een heruitgave?</summary>
+    private Appraisal? AppraiseTitle(Listing listing, string titel)
+    {
+        if (NotTheArtist.IsMatch(titel)) return null;
+        var drager = PriceIndicator.CarrierOf(listing, titel);
+        var tekst = $"{titel} {listing.Description}";
+
+        foreach (var (stuk, (waarde, verkopen)) in _titles)
+            // Nieuw en toch een oude persing: dat is bijna altijd een heruitgave.
+            if (stuk.Matches(titel, drager) && !(stuk.Year > 0 && (stuk.IsLater(listing.Description) || PriceIndicator.IsNieuweMedia(titel))))
+                return new(stuk.Name, $"{stuk.Words} ({PriceIndicator.Naam(stuk.Carrier)})", waarde, verkopen, stuk.HasClue(tekst), stuk);
+
+        return null;
+    }
 
     /// <summary>
     /// De waarde van een zoekertje, uit de verkopen waarvan de titel alle woorden van dit album heeft. Een titel op
@@ -136,9 +183,12 @@ public sealed class MediaHunt
     /// </summary>
     public Appraisal? Appraise(Listing listing)
     {
-        if (PriceIndicator.ReadMedia(listing) is not { } model || PriceIndicator.IsVersleten(listing)) return null;
+        if (PriceIndicator.IsVersleten(listing)) return null;
 
         var titel = RetroPc.FullTitle(listing.Title, listing.Url);
+        if (AppraiseTitle(listing, titel) is { } bekend) return bekend;
+        if (PriceIndicator.ReadMedia(listing) is not { } model) return null;
+
         var woorden = PriceIndicator.MediaWords(titel).ToHashSet();
         // Een hulde of een cover is niet van de artiest zelf.
         if (NotTheArtist.IsMatch(titel)) return null;

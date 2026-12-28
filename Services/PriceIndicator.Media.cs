@@ -211,6 +211,15 @@ public static partial class PriceIndicator
     /// <summary>Eén plaat, cd of film: geen stapel, en geen poster of lege hoes.</summary>
     internal static bool IsEenTitel(string titel) => !Stapel.IsMatch(titel) && !GeenMedia.IsMatch(titel);
 
+    private static readonly Regex LosCdWoord = M(@"\bcd\b");
+
+    /// <summary>
+    /// De drager uit de titel, en anders uit de rubriek. "LP + CD" is geen van beide, en "CD 14 titres" in de
+    /// rubriek "disco-pop" is geen plaat.
+    /// </summary>
+    internal static Carrier? CarrierOf(Listing listing, string titel) =>
+        ReadCarrier(titel, out _) ?? (LosCdWoord.IsMatch(titel) || CdWoord.IsMatch(titel) || DvdWoord.IsMatch(titel) || LpWoord.IsMatch(titel) || VhsWoord.IsMatch(titel) ? null : CarrierFromUrl(listing.Url));
+
     internal static bool IsGeenMedia(string titel) => GeenMedia.IsMatch(titel);
     internal static bool IsNieuweMedia(string titel) => Nieuw.IsMatch(titel);
     internal static bool IsVersleten(string tekst) => Versleten.IsMatch(tekst);
