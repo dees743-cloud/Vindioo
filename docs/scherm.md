@@ -241,6 +241,9 @@ Het scherm is opgebouwd zoals een app op een telefoon, met vier lagen:
      veiling" niet - die toont het merkteken. Het venster van een zoekertje haalt zijn foto's
      ook via `FotoLader`. Een kaart die hergebruikt wordt, annuleert haar vorige foto; dat geeft
      "geen foto" terug en nooit een fout (`FotoLader.PakAsync`, 28 december 2026).
+     Foto's worden uitgepakt **zonder hun kleurprofiel** (`IgnoreColorProfile`): WPF leest dat via
+     een wachtende draad, en met veel foto's tegelijk liep alles vast en bleven alle kaarten leeg.
+     Gemeten met 200 foto's tegelijk: WebP 1039 ms met profiel en 301 ms zonder, AVIF 2406 en 361.
    - **Een nieuwe keuze stopt de lopende lijst** (`BladerOpnieuw`, 5 december 2026). Een andere
      volgorde, nog eens op de site klikken of een filter wijzigen terwijl er nog kavels
      binnenkomen: de vorige beurt stopt en de nieuwe begint, zonder stopknop of wachten. Klik je
