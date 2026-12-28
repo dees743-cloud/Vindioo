@@ -619,7 +619,8 @@ public static class FotoChecks
     /// Een foto met ruis erin. Ruis en geen effen vlak, want twee effen stukken zijn byte voor
     /// byte gelijk, en dan is niet te zien of er werkelijk geknipt is.
     /// </summary>
-    internal static byte[] Foto(int breedte, int hoogte)
+    /// <param name="metProfiel">Met een ingebouwd kleurprofiel, zoals veel foto's van een telefoon.</param>
+    internal static byte[] Foto(int breedte, int hoogte, bool metProfiel = false)
     {
         var stride = breedte * 3;
         var punten = new byte[stride * hoogte];
@@ -628,7 +629,9 @@ public static class FotoChecks
         var beeld = BitmapSource.Create(breedte, hoogte, 96, 96, PixelFormats.Bgr24, null, punten, stride);
 
         var encoder = new JpegBitmapEncoder { QualityLevel = 90 };
-        encoder.Frames.Add(BitmapFrame.Create(beeld));
+        encoder.Frames.Add(metProfiel
+            ? BitmapFrame.Create(beeld, null, null, new([new ColorContext(PixelFormats.Bgr24)]))
+            : BitmapFrame.Create(beeld));
 
         using var uit = new MemoryStream();
         encoder.Save(uit);

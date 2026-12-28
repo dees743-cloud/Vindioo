@@ -393,6 +393,29 @@ public static class BladerChecks
             Check.Dat(await Vindioo.Services.FotoLader.PakAsync(FotoChecks.Foto(60, 40), 480, CancellationToken.None) is { PixelWidth: 60 },
                 "en zonder annulering komt de foto gewoon");
 
+            // Foto's met een kleurprofiel, veel meer dan er draden zijn. Tot 28 december 2026 wachtte elke
+            // draad daarbij op een tweede uit dezelfde voorraad, en bleven alle kaarten leeg.
+            var metProfiel = FotoChecks.Foto(60, 40, metProfiel: true);
+            ThreadPool.GetMaxThreads(out var draden, out var io);
+            ThreadPool.SetMaxThreads(Environment.ProcessorCount, io);
+            try
+            {
+                var veel = Enumerable.Range(0, Environment.ProcessorCount * 8)
+                    .Select(_ => Vindioo.Services.FotoLader.PakAsync(metProfiel, 480, CancellationToken.None)).ToArray();
+
+                // Een gewone draad houdt de tijd bij: de voorraad zelf kan vastzitten.
+                var klaar = false;
+                var wachter = new Thread(() => klaar = Task.WaitAll(veel, 10_000));
+                wachter.Start();
+                wachter.Join();
+                Check.Dat(klaar && veel.All(t => t.Result is { PixelWidth: 60 }),
+                    $"{veel.Length} foto's met een kleurprofiel tegelijk lopen niet vast ({veel.Count(t => t.IsCompleted)} klaar)");
+            }
+            finally
+            {
+                ThreadPool.SetMaxThreads(draden, io);
+            }
+
             using var site = new Proefsite();
             site.Fotos["/f/x.jpg"] = FotoChecks.Foto(60, 40);
             Check.Dat(await Vindioo.Services.FotoLader.LaadAsync($"http://127.0.0.1:{site.Poort}/f/x.jpg") is null && site.Koppen.Count == 0,

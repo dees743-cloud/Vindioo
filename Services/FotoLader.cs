@@ -116,6 +116,12 @@ public static class FotoLader
             var beeld = new BitmapImage();
             beeld.BeginInit();
             beeld.CacheOption = BitmapCacheOption.OnLoad;
+
+            // Zonder het ingebouwde kleurprofiel. WPF leest dat via een verzoek dat op een tweede draad
+            // uit dezelfde voorraad wacht: bij veel foto's tegelijk wachten ze allemaal op elkaar, en
+            // blijven alle kaarten leeg (28 december 2026). De prijs: een foto met een breder kleurbereik
+            // dan sRGB, zoals van een iPhone, kan iets valer ogen.
+            beeld.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
             beeld.StreamSource = new MemoryStream(bytes);
             if (breedte > 0 && echteBreedte > breedte) beeld.DecodePixelWidth = breedte;
             beeld.EndInit();
