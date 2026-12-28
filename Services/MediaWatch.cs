@@ -96,6 +96,7 @@ public static class MediaWatch
         var jacht = new MediaHunt(history);
         var bekend = history.GetBargains();
         var gelezen = history.GetReadPages();
+        var afgekeurd = history.GetRejectedBargains();
         var nieuw = outcome.ToReport.Select(l => l.Key).ToHashSet();
         SiteDefinition? Site(Listing l) => sites.FirstOrDefault(s => s.Name == l.Source);
 
@@ -104,7 +105,15 @@ public static class MediaWatch
 
         foreach (var listing in outcome.All)
         {
-            var waarde = RetroValue.HasPrice(listing, Site(listing)) ? jacht.Appraise(listing) : null;
+            // Jij zei "geen koopje", of een regel die daaruit kwam. Zie BargainLessons.
+            if (afgekeurd.Contains(listing.Key))
+            {
+                listing.BargainText = "";
+                if (bekend.ContainsKey(listing.Key)) history.RemoveBargain(listing.Key);
+                continue;
+            }
+
+            var waarde = RetroValue.HasPrice(listing, Site(listing)) ? jacht.Appraise(listing, Site(listing)) : null;
             var kost = RetroWatch.Cost(listing);
             var lot = MediaHunt.IsVagueLot(listing.Title, listing.Description, attic: bekend.ContainsKey(listing.Key));
 
@@ -135,6 +144,16 @@ public static class MediaWatch
 
             var tekst = pagina.Beschrijving is { Length: > 0 } b ? b : listing.Description;
             var drager = PriceIndicator.ReadCarrier(tekst, out var zeker);
+
+            // De beschrijving kan zeggen dat een film in een andere taal is dan de verkopen waar hij naast lag.
+            if (w.Name.Carrier is PriceIndicator.Carrier.Vhs or PriceIndicator.Carrier.Dvd &&
+                !(jacht.Appraise(listing, Site(listing), tekst) is { } opnieuw && IsBargain(kost, opnieuw.Value)))
+            {
+                if (pagina.Fout is not null) continue;
+                Log.Write($"mediakoopjes: '{listing.Title.Trim()}' toch niet - met de taal en de beschrijving erbij is het geen koopje");
+                history.AddReadPage(listing.Key, "-");
+                continue;
+            }
 
             // Een titel uit de lijst: de beschrijving kan zeggen dat het de dure persing is, of net een heruitgave.
             var alles = $"{listing.Title} {tekst}";
@@ -168,12 +187,13 @@ public static class MediaWatch
             gevonden.Add(listing);
         }
 
+        gevonden = BargainLessons.Filter(gevonden, HuntKind.Media, history, sites);
         if (gevonden.Count == 0) return true;
         Log.Write($"mediakoopjes: {string.Join("; ", gevonden.Select(l => $"'{l.Title.Trim()}' €{l.Price:0.##} ({l.BargainText})"))}");
 
         if (notify && !await Notifier.NotifyBargainsAsync(gevonden, "koopje bij muziek en film", "koopjes bij muziek en film")) return false;
 
-        foreach (var listing in gevonden) history.AddBargain(listing.Key, listing.BargainText);
+        BargainLessons.Remember(gevonden, HuntKind.Media, history);
         return true;
     }
 }

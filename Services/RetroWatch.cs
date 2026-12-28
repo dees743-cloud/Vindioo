@@ -130,14 +130,16 @@ public static class RetroWatch
         var nieuw = outcome.ToReport.Select(l => l.Key).ToHashSet();
 
         var gelezen = history.GetReadPages();
+        var afgekeurd = history.GetRejectedBargains();
         var (paginas, sets) = (0, 0);
 
         // Wat via "awe64" kwam eerst, en dan het goedkoopste: er zijn maar enkele pagina's per beurt.
         foreach (var listing in outcome.All.OrderBy(l => l.HuntTerm != RetroPc.EveryTurn[0])
                                            .ThenBy(l => l.Price ?? decimal.MaxValue).ToList())
         {
-            // Wie al een koper heeft, is geen koopje meer. Komt het weer vrij, dan telt het opnieuw.
-            if (listing.IsReserved)
+            // Wie al een koper heeft, is geen koopje meer. Komt het weer vrij, dan telt het opnieuw. En ook
+            // niet wat jij afkeurde, of een regel die daaruit kwam: zie BargainLessons.
+            if (listing.IsReserved || afgekeurd.Contains(listing.Key))
             {
                 listing.BargainText = "";
                 if (bekend.ContainsKey(listing.Key)) history.RemoveBargain(listing.Key);
@@ -234,7 +236,7 @@ public static class RetroWatch
         if (!RetroPhoto.ScreenIsBusy())
         {
             var kijken = outcome.All
-                .Where(l => !bekend.ContainsKey(l.Key) && !l.IsBargain && !l.IsReserved && RetroValue.WorthPhoto(l.Title) &&
+                .Where(l => !bekend.ContainsKey(l.Key) && !l.IsBargain && !l.IsReserved && !afgekeurd.Contains(l.Key) && RetroValue.WorthPhoto(l.Title) &&
                             gelezen.GetValueOrDefault(l.Key, "") == "" && RetroValue.RecogniseDescription(l.Description) is null &&
                             stukken.All(s => s.Listing.Key != l.Key) &&
                             (RetroValue.HasPrice(l, Site(l)) ? l.Price <= VagueMaximum
@@ -367,7 +369,7 @@ public static class RetroWatch
         // te vergelijken: het label zegt enkel dat je zelf de foto's moet bekijken. Een lot zonder prijs
         // ("€ 0", "bieden", "VB") telt mee, dat zijn net de verkopers die er geen idee van hebben.
         var loten = outcome.All
-            .Where(l => l.BargainText == "" && !l.IsReserved && !bekend.ContainsKey(l.Key) && gelezen.GetValueOrDefault(l.Key) != Denied &&
+            .Where(l => l.BargainText == "" && !l.IsReserved && !afgekeurd.Contains(l.Key) && !bekend.ContainsKey(l.Key) && gelezen.GetValueOrDefault(l.Key) != Denied &&
                         !RetroValue.IsAuction(l, Site(l)) && (l.Price ?? 0) <= LotMaximum && RetroValue.IsVagueLot(l.Title, l.Description))
             .OrderByDescending(l => nieuw.Contains(l.Key)).ThenBy(l => l.Price ?? 0).Take(LotsPerTurn).ToList();
 
@@ -399,12 +401,13 @@ public static class RetroWatch
             gevonden.Add(listing);
         }
 
+        gevonden = BargainLessons.Filter(gevonden, HuntKind.Retro, history, sites);
         if (gevonden.Count == 0) return true;
         Log.Write($"retro-koopjes: {string.Join("; ", gevonden.Select(l => $"'{l.Title.Trim()}' €{l.Price:0.##} ({l.BargainText})"))}");
 
         if (notify && !await Notifier.NotifyBargainsAsync(gevonden)) return false;
 
-        foreach (var listing in gevonden) history.AddBargain(listing.Key, listing.BargainText);
+        BargainLessons.Remember(gevonden, HuntKind.Retro, history);
         return true;
     }
 

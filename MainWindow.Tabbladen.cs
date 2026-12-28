@@ -42,10 +42,12 @@ public partial class MainWindow
         SearchPanel.Visibility = Collapse(ReferenceEquals(sender, TabSearch) || ReferenceEquals(sender, TabBrowse));
         BrowseBar.Visibility = Collapse(ReferenceEquals(sender, TabBrowse));
         FavoritesPanel.Visibility = Collapse(ReferenceEquals(sender, TabFavorites));
+        BargainsPanel.Visibility = Collapse(ReferenceEquals(sender, TabBargains));
         RecentPanel.Visibility = Collapse(ReferenceEquals(sender, TabRecent));
         SavedPanel.Visibility = Collapse(ReferenceEquals(sender, TabSaved));
 
         if (ReferenceEquals(sender, TabFavorites)) LoadFavorites();
+        if (ReferenceEquals(sender, TabBargains)) OpenBargains();
         if (ReferenceEquals(sender, TabRecent)) LoadRecent();
 
         UpdateEmptyHints();

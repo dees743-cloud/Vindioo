@@ -149,6 +149,9 @@ public class SearchScheduler
             {
                 try
                 {
+                    // Redenen die nog wachtten omdat de AI uit stond, tellen dan al mee voor deze beurt.
+                    if (!RetroPhoto.ScreenIsBusy()) await BargainLessons.RetryPendingAsync(_history, _runner.Sites);
+
                     Status?.Invoke($"'{search.Name}': prijzen vergelijken...");
                     meldingOk &= media
                         ? await MediaWatch.CheckAsync(outcome, _history, _runner.Sites, search.Schedule.NotifyOnNew)

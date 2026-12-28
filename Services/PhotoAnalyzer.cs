@@ -316,14 +316,21 @@ public class PhotoAnalyzer
     /// Eén vraag aan Ollama, met een foto erbij en een afgedwongen antwoordvorm. Wat terugkomt is
     /// JSON in een tekstveld, dus het wordt twee keer uitgepakt.
     /// </summary>
-    private static async Task<JsonNode?> VraagAsync(string vraag, BitmapSource beeld, JsonObject vorm,
-                                                    int maxTokens, CancellationToken ct)
+    private static Task<JsonNode?> VraagAsync(string vraag, BitmapSource beeld, JsonObject vorm, int maxTokens, CancellationToken ct) =>
+        VraagAsync(vraag, new JsonArray(Convert.ToBase64String(AlsJpeg(beeld))), vorm, maxTokens, ct);
+
+    /// <summary>
+    /// Een vraag zonder foto aan hetzelfde model, voor <see cref="BargainLessons"/>. Gooit een fout als Ollama niet antwoordt.
+    /// </summary>
+    internal static Task<JsonNode?> VraagTekstAsync(string vraag, JsonObject vorm, int maxTokens, CancellationToken ct = default) =>
+        VraagAsync(vraag, (JsonArray?)null, vorm, maxTokens, ct);
+
+    private static async Task<JsonNode?> VraagAsync(string vraag, JsonArray? fotos, JsonObject vorm, int maxTokens, CancellationToken ct)
     {
         var body = new JsonObject
         {
             ["model"] = AppSettings.Current.AiModel,
             ["prompt"] = vraag,
-            ["images"] = new JsonArray(Convert.ToBase64String(AlsJpeg(beeld))),
             ["stream"] = false,
             ["think"] = false,
 
@@ -333,6 +340,7 @@ public class PhotoAnalyzer
             ["format"] = vorm.DeepClone(),
             ["options"] = Instellingen(maxTokens)
         };
+        if (fotos is not null) body["images"] = fotos;
 
         using var inhoud = new StringContent(body.ToJsonString(), System.Text.Encoding.UTF8, "application/json");
         using var antwoord = await Http.PostAsync($"{Url.TrimEnd('/')}/api/generate", inhoud, ct);

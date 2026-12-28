@@ -14,7 +14,7 @@ namespace Vindioo.Services;
 /// sites, filters en schema. Dat blokje is wat de planner uitvoert wanneer de
 /// app op de achtergrond draait.
 /// </summary>
-public class HistoryStore
+public partial class HistoryStore
 {
     private readonly string _connectionString;
 
@@ -185,6 +185,8 @@ public class HistoryStore
         // een bod na een herstart ineens als vraagprijs tellen.
         AddColumn(connection, "outcome", "compare", "TEXT NOT NULL DEFAULT ''");
         AddColumn(connection, "outcome", "bargain", "TEXT NOT NULL DEFAULT ''");
+
+        MaakKoopjeslogboek(connection);
 
         // Wanneer je de zoekopdracht laatst opende; zie SavedSearch.LastViewed.
         return AddColumn(connection, "searches", "lastViewed", "TEXT");
@@ -539,6 +541,8 @@ public class HistoryStore
 
             Voer($"UPDATE OR REPLACE seen SET key = {nieuweSleutel} WHERE {hoortErbij}");
             Voer($"UPDATE OR REPLACE bargains SET key = {nieuweSleutel} WHERE {hoortErbij}");
+            Voer($"UPDATE OR REPLACE bargainlog SET key = {nieuweSleutel}, source = $nieuwNaam WHERE {hoortErbij}");
+            Voer("UPDATE lessons SET rule = json_set(rule, '$.Source', $nieuwNaam) WHERE json_extract(rule, '$.Source') = $oudNaam");
             Voer($"UPDATE OR REPLACE readpages SET key = {nieuweSleutel} WHERE {hoortErbij}");
             Voer($"UPDATE OR REPLACE favorites SET key = {nieuweSleutel}, source = $nieuwNaam WHERE {hoortErbij}");
             Voer("UPDATE outcome SET source = $nieuwNaam WHERE source = $oudNaam");

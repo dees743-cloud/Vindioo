@@ -80,7 +80,22 @@ public sealed class MediaHunt
         .OrderBy(x => x.Plaats).Select(x => x.Naam).ToList();
 
     /// <summary>Eén verkoop, al in woorden geknipt.</summary>
-    private sealed record Sold(MarketPrice Price, IReadOnlySet<string> Words, bool IsNew);
+    private sealed record Sold(MarketPrice Price, IReadOnlySet<string> Words, bool IsNew, string? Language);
+
+    /// <summary>Bij een film telt de taal mee: een Italiaanse vhs brengt iets anders op dan een Engelstalige.</summary>
+    private static bool IsFilm(PriceIndicator.Carrier drager) =>
+        drager is PriceIndicator.Carrier.Vhs or PriceIndicator.Carrier.Dvd or PriceIndicator.Carrier.BluRay;
+
+    /// <summary>
+    /// Mag deze verkoop naast dit zoekertje? Een film in een andere taal enkel naast verkopen in diezelfde taal, en een
+    /// Engelstalige nooit naast een verkoop in een andere. Weten we het niet van het zoekertje, dan telt alles, zoals vroeger.
+    /// </summary>
+    internal static bool SameLanguage(string? listing, string? sold) => listing switch
+    {
+        null => true,
+        "en" => sold is null or "en",
+        _ => sold == listing
+    };
 
     /// <summary>Leest de bewaarde verkopen in. Eén keer per beurt, want het knippen gaat over duizenden titels.</summary>
     public MediaHunt(HistoryStore history)
@@ -88,7 +103,8 @@ public sealed class MediaHunt
         foreach (var naam in Names)
             if (history.GetMarketPrices(naam.SoldKey) is { } bewaard)
                 _sold[naam] = bewaard.Prices.Where(p => Counts(naam, p.Title))
-                    .Select(p => new Sold(p, PriceIndicator.MediaWords(p.Title).ToHashSet(), PriceIndicator.IsNieuweMedia(p.Title))).ToList();
+                    .Select(p => new Sold(p, PriceIndicator.MediaWords(p.Title).ToHashSet(), PriceIndicator.IsNieuweMedia(p.Title),
+                                       IsFilm(naam.Carrier) ? ListingLanguage.Spoken(p.Title) : null)).ToList();
 
         foreach (var titel in MediaTitles.All)
         {
@@ -136,7 +152,7 @@ public sealed class MediaHunt
     public bool IsWorthwhile(Listing listing, SiteDefinition site, bool known = false) =>
         // Een duurder lot krijgt nooit een label (MediaWatch), dus dan hoort het ook niet in de lijst.
         ((listing.Price ?? 0) <= RetroWatch.LotMaximum && IsVagueLot(listing.Title, listing.Description, known)) ||
-        (RetroValue.HasPrice(listing, site) && Appraise(listing) is { } w && RetroWatch.Cost(listing) <= w.Value * ShowShare &&
+        (RetroValue.HasPrice(listing, site) && Appraise(listing, site) is { } w && RetroWatch.Cost(listing) <= w.Value * ShowShare &&
          (known || !w.IsUnproven || RetroWatch.Cost(listing) <= UnprovenMaximum));
 
     /// <summary>
@@ -161,15 +177,18 @@ public sealed class MediaHunt
     }
 
     /// <summary>Is dit een titel uit de lijsten, en niet duidelijk een heruitgave?</summary>
-    private Appraisal? AppraiseTitle(Listing listing, string titel)
+    private Appraisal? AppraiseTitle(Listing listing, string titel, string beschrijving, SiteDefinition? site)
     {
         if (NotTheArtist.IsMatch(titel)) return null;
         var drager = PriceIndicator.CarrierOf(listing, titel);
-        var tekst = $"{titel} {listing.Description}";
+        var tekst = $"{titel} {beschrijving}";
+
+        // De banden in de lijst zijn Engelstalig: hun prijs zegt niets over een Italiaanse.
+        if (drager == PriceIndicator.Carrier.Vhs && ListingLanguage.Spoken(tekst, site) is not (null or "en")) return null;
 
         foreach (var (stuk, (waarde, verkopen)) in _titles)
             // Nieuw en toch een oude persing: dat is bijna altijd een heruitgave.
-            if (stuk.Matches(titel, drager) && !(stuk.Year > 0 && (stuk.IsLater(listing.Description) || PriceIndicator.IsNieuweMedia(titel))))
+            if (stuk.Matches(titel, drager) && !(stuk.Year > 0 && (stuk.IsLater(beschrijving) || PriceIndicator.IsNieuweMedia(titel))))
                 return new(stuk.Name, $"{stuk.Words} ({PriceIndicator.Naam(stuk.Carrier)})", waarde, verkopen, stuk.HasClue(tekst), stuk);
 
         return null;
@@ -181,12 +200,15 @@ public sealed class MediaHunt
     ///
     /// <para>Bij twijfel null: geen albumtitel, een uitgave die niet te vergelijken valt, of minder dan drie verkopen.</para>
     /// </summary>
-    public Appraisal? Appraise(Listing listing)
+    /// <param name="site">Voor de taal van een film, als de tekst die niet verraadt.</param>
+    /// <param name="description">De beschrijving van de advertentiepagina, als die al gelezen is.</param>
+    public Appraisal? Appraise(Listing listing, SiteDefinition? site = null, string? description = null)
     {
-        if (PriceIndicator.IsVersleten(listing)) return null;
+        var beschrijving = description ?? listing.Description;
+        if (PriceIndicator.IsVersleten($"{listing.Title} {beschrijving}")) return null;
 
         var titel = RetroPc.FullTitle(listing.Title, listing.Url);
-        if (AppraiseTitle(listing, titel) is { } bekend) return bekend;
+        if (AppraiseTitle(listing, titel, beschrijving, site) is { } bekend) return bekend;
         if (PriceIndicator.ReadMedia(listing) is not { } model) return null;
 
         var woorden = PriceIndicator.MediaWords(titel).ToHashSet();
@@ -205,9 +227,10 @@ public sealed class MediaHunt
             if (!album.Any(w => w.Length >= 3 && w.Any(char.IsLetter) && !Weak.Contains(w)) && album.Count(Weak.Contains) < 2) continue;
 
             var nieuw = PriceIndicator.IsNieuweMedia(titel);
+            var taal = IsFilm(naam.Carrier) ? ListingLanguage.Spoken($"{titel} {beschrijving}", site) : null;
             var heruitgave = woorden.Any(Reissue.Contains);
 
-            var zelfde = verkocht.Where(v => v.IsNew == nieuw && album.IsSubsetOf(v.Words) &&
+            var zelfde = verkocht.Where(v => v.IsNew == nieuw && album.IsSubsetOf(v.Words) && SameLanguage(taal, v.Language) &&
                 // Een dure persing zegt niets over een gewone, en een oude niets over een heruitgave.
                 !v.Words.Any(w => Precious.Contains(w) && !woorden.Contains(w)) &&
                 (!heruitgave || v.Words.Any(Reissue.Contains)) &&

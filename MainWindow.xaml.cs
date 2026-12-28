@@ -154,6 +154,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             _chooser
         };
         FavoritesList.ItemsSource = _favorites;
+        BargainsList.ItemsSource = _bargains;
         RecentList.ItemsSource = _recent;
         SavedList.ItemsSource = _saved;
 
@@ -186,6 +187,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         // zoekopdracht open, dan springen ze meteen naar boven.
         _scheduler.BargainsChecked += search =>
         {
+            RefreshBargains();
             if (_activeSearch?.Id != search.Id || _bladeren || _zoektHandmatig) return;
             _resultsView.Refresh();
             ToonPagina();

@@ -50,6 +50,7 @@ PricewatchChecks.Run();
 await NieuwChecks.RunAsync();
 await RetroPcChecks.RunAsync();
 await MediaJachtChecks.RunAsync();
+await KoopjesChecks.RunAsync();
 await FotoChecks.RunAsync();
 await FavorietChecks.RunAsync();
 VeilingChecks.Run();

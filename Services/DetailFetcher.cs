@@ -497,6 +497,10 @@ public static class DetailFetcher
         }
     }
 
+    /// <summary>De beschrijving van een pagina die sinds de start al gelezen is, of leeg. Haalt niets op.</summary>
+    internal static string KnownDescription(Listing listing) =>
+        OnthoudenDetails.TryGetValue(listing.Url, out var bekend) ? bekend.Beschrijving : "";
+
     /// <summary>Welke foto de AI-controle te zien krijgt, en hoe groot die werkelijk is.</summary>
     /// <param name="Url">Het adres van de foto die bekeken wordt.</param>
     /// <param name="Beeld">

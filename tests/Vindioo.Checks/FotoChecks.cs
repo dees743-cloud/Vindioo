@@ -662,6 +662,9 @@ public sealed class NepOllama : IDisposable
     /// <summary>Bij deze vraag (vanaf 0) geen geldige JSON teruggeven, maar rommel.</summary>
     public int RommelBijVraag { get; set; } = -1;
 
+    /// <summary>Het antwoord op elke vraag, letterlijk. Leeg: zoals bij een foto.</summary>
+    public string? Tekst { get; set; }
+
     public NepOllama()
     {
         _listener.Start();
@@ -734,6 +737,7 @@ public sealed class NepOllama : IDisposable
 
                 var binnenin = nummer == RommelBijVraag
                     ? "{dit is geen json"
+                    : Tekst is not null ? Tekst
                     : laatste
                         ? new JsonObject { ["beschrijving"] = Beschrijving }.ToJsonString()
                         : new JsonObject { ["namen"] = new JsonArray(Namen.Select(n => (JsonNode)n!).ToArray()) }.ToJsonString();

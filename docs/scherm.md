@@ -159,6 +159,7 @@ Het scherm is opgebouwd zoals een app op een telefoon, met vier lagen:
 4. **Balk onderaan** met vier tabbladen: *Zoeken*, *Favorieten*, *Recent* en
    *Zoekopdrachten*. Die wisselen enkel de zichtbaarheid van vier panelen.
    Sinds 3 december 2026 staat er een vijfde tussen, *Bladeren*; zie hieronder.
+   Sinds 28 december 2026 een zesde, *Koopjes*: zie [koopjes.md](koopjes.md).
    Op *Zoekopdrachten* staat per regel het schema en wanneer hij laatst liep, met
    een knop om hem nu te laten draaien, een vuilbakje en een knop naar zijn instellingen.
    Het vuilbakje vraagt eerst of het mag, net als de Delete-toets op een geselecteerde regel.

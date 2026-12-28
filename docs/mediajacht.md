@@ -78,7 +78,8 @@ heruitgave. Daarom, voor elke titel met een jaar:
 - zegt niemand iets, dan komt het enkel in de lijst tot € 15 (`UnprovenMaximum`), en zonder melding;
 - geleerd wordt enkel uit verkopen van bewezen eerste persingen. Tot er drie zijn, telt de prijs uit de tabel.
 
-De prijzen voor vhs komen van Engelstalige banden. Een Duitse Frankenhooker ging voor € 5 weg.
+De prijzen voor vhs komen van Engelstalige banden. Een Duitse Frankenhooker ging voor € 5 weg. Een band in een andere taal krijgt die prijs
+dus niet, zie [koopjes.md](koopjes.md).
 
 **Proef op 28 december 2026**, zeven sites, 3690 zoekertjes: de eerste versie gaf 24 "koopjes", waarvan de meeste fout (heruitgaven, een
 nagemaakte hoes, een halve plaat). Met de regels hierboven blijven er 5, en na het lezen van de beschrijving 3. Vinted hield na veertien
