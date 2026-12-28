@@ -64,7 +64,12 @@ jobs:
       # script helemaal niet meer laadt. Dat gat is op 2 oktober 2026 gevonden bij het zoeken
       # naar een contextmenu dat niet verscheen - het bleek er niet aan te liggen, maar het gat
       # was er wel.
+      #
+      # shell: bash, want die stopt bij de eerste opdracht die mislukt. De gewone shell op
+      # Windows (pwsh) kijkt enkel naar de LAATSTE: een FOUT in meet-extensie-toegang bleef zo
+      # onopgemerkt terwijl de stap groen was. Gevonden op 28 december 2026.
       - name: De extensie nakijken en nameten
+        shell: bash
         run: |
           node --check extension/background.js
           node --check extension/popup.js

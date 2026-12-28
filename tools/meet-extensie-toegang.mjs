@@ -189,8 +189,11 @@ dat((laatste().error || "").includes("www.heel-iets-anders.be"),
     `een doorverwijzing naar een andere naam wordt gemeld ("${laatste().error}")`);
 dat(laatste().html === undefined, "en de pagina komt niet bij de app");
 dat(duur < 5000, `en dat binnen de seconden, niet na de 45 van waitForDom (${duur} ms)`);
-dat(onthouden.includes("www.heel-iets-anders.be"),
-    "de echte host staat onthouden, zodat de popup hem kan aanbieden");
+// Sinds 18 oktober 2026 (SEC-2) volgt de brug zo'n doorverwijzing nooit, ook niet met
+// toestemming voor de nieuwe naam. De popup hoort die toestemming dan ook niet te vragen: ze zou
+// niets oplossen, en de pagina zou zo zelf kiezen welke site je aangeboden krijgt.
+dat(onthouden.length === 0,
+    `en de popup vraagt geen toestemming voor die andere naam (${JSON.stringify(onthouden)})`);
 
 // 6. mag() zelf: een pad doet niet mee (Chrome negeert dat bij een hostrecht), een andere
 //    poort of een ander schema wel.
