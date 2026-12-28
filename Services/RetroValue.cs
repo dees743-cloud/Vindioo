@@ -53,6 +53,14 @@ public static class RetroValue
         new("GeForce 3", "geforce 3 ti", R(@"\bgeforce ?3\b")),
         new("GeForce 4 Ti", "geforce 4 ti", R(@"\bgeforce ?4 ?ti\b")),
         new("Radeon 9800", "radeon 9800 agp", R(@"\bradeon ?9800")),
+        // Nog geen echte retro, wel de topmodellen van toen (28 december 2026, zie docs/jacht.md). Geen "Top": zonder
+        // prijs of zonder vergelijking zeggen ze niets. "Titan GTX" is een skijas van Spyder, en de Titan X, Xp,
+        // Black, Z en V zijn andere kaarten.
+        new("GeForce 8800 Ultra", "8800 ultra", R(@"\b8800 ?-?ultra\b")),
+        new("GeForce 8800 GTX", "8800 gtx", R(@"\b8800 ?-?gtx\b|\bgtx ?-?8800\b(?! ?ultra)")),
+        new("GeForce GTX 295", "gtx 295", R(@"\bgtx ?-?295\b")),
+        new("GeForce GTX 690", "gtx 690", R(@"\bgtx ?-?690\b")),
+        new("GeForce GTX Titan", "gtx titan", R(@"^(?!.*\b(spyder|ski\w*|\w*jas|jack(et)?|jacke|veste?|broek|gore-?tex|maxwell|pascal|12 ?gb?)\b).*\b(gtx|geforce)[ -]?titan\b(?![ -]?(x|xp|z|v|black|rtx)\b)")),
         new("486-moederbord", "486 mainboard", R(@"^(?!.*\b(versa|laptop|notebook|thinkpad|toshiba)\b).*(\b[i8]*486\w*\b.*\b(moederbord|motherboard|mainboard|p[łl]yt[ay] g[łl][óo]wna)\b|\b(moederbord|motherboard|mainboard|p[łl]yt[ay] g[łl][óo]wna)\b.*(?<!\bnr )\b[i8]*486)")),
         new("386-moederbord", "386 mainboard", R(@"\b[i8]*386\w*\b.*\b(moederbord|motherboard|mainboard|p[łl]yt[ay] g[łl][óo]wna)\b|\b(moederbord|motherboard|mainboard|p[łl]yt[ay] g[łl][óo]wna)\b.*(?<!\bnr )\b[i8]*386"))
     };
@@ -94,7 +102,7 @@ public static class RetroValue
     /// Zie <see cref="IsAccessory"/> voor het verschil.
     /// </summary>
     private static readonly Regex Extra = R(
-        @"l[uü]fter\w*|\w*k[uü]hler\b|k[uü]hlung|\bkoeler|koeling|\bcooler\b|\bcooling\b|heat ?sink|\bfans?\b|ventilat\w+|ventilador\w*|ventol[ae]|disipador\w*|ventirad|dissipat\w+|radiateur|koelblok|" +
+        @"l[uü]fter\w*|\w*k[uü]hler\b|k[uü]hlung|\bkoeler|koeling|\bcooler\b|\bcooling\b|heat ?sink|\bfans?\b|ventilat\w+|ventilador\w*|ventol[ae]|disipador\w*|ventirad|dissipat\w+|radiateur|koelblok|water ?block|back ?plate|" +
         @"\bbrackets?\b|\bslotblech|beugel|\bmounts?\b|\bhouder|\bholder|\bshroud|" +
         @"\b(cavo|c[aâ]bles?|kabel|cabo|nappe)\b|\w+kabel\b|adapter(?! card)|adaptateur|" +
         @"\bkab(el|la|le|li)\b|\bprzew[óo]d\w*|\btasiem?k?a\b|\bradiator\w*|\bwentylator\w*|\bch[łl]odzeni\w*|\b[śs]led[źz]\b|\buchwyt\w*|\bsterownik\w*|\bp[łl]yt[ay] cd\b|\bdyskiet\w+|" +

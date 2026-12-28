@@ -143,6 +143,20 @@ public static class RetroPcChecks
             var lotFout = loten.Where(t => !RetroValue.IsVagueLot(t)).Concat(geenLot.Where(t => RetroValue.IsVagueLot(t))).ToList();
             Check.Dat(lotFout.Count == 0, $"{loten.Length} loten oude kaarten herkend, {geenLot.Length} keer iets anders niet ({string.Join(" / ", lotFout)})");
 
+            // De topmodellen onder de gamekaarten. De skijas en de Titan X, Xp en V stonden er echt bij, op 28 december 2026.
+            var topkaarten = new (string Titel, string? Naam)[]
+            {
+                ("XFX GeForce 8800 GTX 768MB GDDR3 Videokaart", "GeForce 8800 GTX"), ("NVIDIA GeForce 8800 Ultra Videokaart", "GeForce 8800 Ultra"),
+                ("Asus GTX 8800 Ultra 768MB", "GeForce 8800 Ultra"), ("Zotac GTX295 1792MB", "GeForce GTX 295"),
+                ("NVIDIA GeForce GTX 690 4GB Grafische Kaart zeer zeldzaam!!", "GeForce GTX 690"), ("Asus GeForce GTX Titan 6GB", "GeForce GTX Titan"),
+                ("NVIDIA GeForce GTX Titan X - 12 Go VRAM", null), ("GTX Titan Xp 12GB", null), ("NVIDIA TITAN V - 12GB HBM2 Videokaart", null),
+                ("Nvidia GeForce GTX Titan Black met waterblock", null), ("Spyder TITAN GTX skijas maat L", null), ("Spyder GTX Titan skijas", null),
+                ("MSI TITAN GAMING 17,3 inch GTX 1080", null), ("Gezocht: GTX 8800 Ultra, Geforce 6800 Ultra", null), ("GeForce 8800 GTS 512MB", null),
+                ("Backplate GTX Titan", null), ("Waterblock voor GTX 690", null), ("Nvidia Quadro K4200 4GB", null)
+            };
+            var topFout = topkaarten.Where(t => RetroValue.Recognise(t.Titel)?.Name != t.Naam).Select(t => t.Titel).ToList();
+            Check.Dat(topFout.Count == 0, $"de topmodellen onder de gamekaarten herkend, en hun naamgenoten niet ({string.Join(" / ", topFout)})");
+
             Check.Dat(RetroPc.TermsForTurn(S("a.be"), new[] { "486" }).Count == RetroPc.EveryTurn.Count + RetroPc.TermsPerTurn &&
                       !RetroPc.TermsForTurn(S("a.be"), new[] { "486" }).Contains("486"),
                 "een site die rechtstreeks antwoordt, krijgt er dertien per beurt, wat al gedaan is het laatst");

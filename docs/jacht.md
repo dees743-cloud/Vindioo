@@ -81,6 +81,28 @@ op Vinted), "lotto componenti pc" 4, "lote placas pc" 4. In het Nederlands is de
 videokaarten" 2, "lot pc onderdelen" en "partij pc onderdelen" elk 1. De Franse en Engelse woorden ("lot cartes
 pc", "lot composants pc", "pc cards lot") zijn niet gemeten: leboncoin en eBay gaan via de brug.
 
+## Topmodellen onder de gamekaarten
+
+Gevraagd op 28 december 2026: kaarten die later retro kunnen worden. Nagekeken op resaleprices.com
+(gemiddelde vraagprijs op eBay Amerika), Marktplaats en 2dehands. Vraagprijzen dus, want eBay gaf een foutpagina
+bij de verkochte stukken.
+
+| Kaart | Gemiddeld gevraagd | In de lijst |
+|---|---|---|
+| GeForce GTX 295 | $ 167 (3 zoekertjes) | ja |
+| GeForce GTX 690 | $ 146 (13), op Marktplaats een bod van € 156 | ja |
+| eerste GeForce GTX Titan | $ 96 (26) | ja |
+| GeForce 8800 GTX | geen gemiddelde; op Marktplaats € 80 | ja |
+| GeForce 8800 Ultra | geen gemiddelde; op eBay verkocht van $ 30 tot $ 400 | ja |
+| GeForce GTX 480 | $ 58 (15) | nee |
+| GeForce GTX 580 | $ 55 (19) | nee |
+
+De GTX 480 en 580 vallen af: een koopje moet € 30 winst laten (`MinimumGain`), en dat lukt bij € 55 bijna nooit. Ook
+de vijf andere worden pas een koopje als de jacht zelf een prijs vond, met dezelfde regels als de rest.
+
+Verwar ze niet: de Titan X, Xp, Black, Z en V zijn andere kaarten, en "Titan GTX" is een skijas van Spyder.
+De Quadro-kaarten staan er met opzet niet in.
+
 ## Verkeer
 
 Per zoekwoord hoogstens 100 zoekertjes (`PerTerm`). Elke site krijgt elke beurt "awe64", "sound
