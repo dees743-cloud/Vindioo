@@ -439,6 +439,12 @@
             <ui:Button Content="Importeren uit map" Icon="{ui:SymbolIcon FolderArrowLeft24}"
                        Appearance="Secondary" Margin="0,0,8,8" Padding="14,6"
                        Click="ImportFolderButton_Click" />
+            <!-- De tegenhanger van "Importeren uit map": een reservekopie van alles. De knop
+                 "Exporteren" op een kaart blijft voor één site, bv. om door te geven. -->
+            <ui:Button Content="Alles exporteren" Icon="{ui:SymbolIcon FolderArrowRight24}"
+                       Appearance="Secondary" Margin="0,0,8,8" Padding="14,6"
+                       ToolTip="Zet een kopie van alle opgeslagen sitebestanden in een map naar keuze"
+                       Click="ExportAllButton_Click" />
             <ui:Button Content="Logboek openen" Icon="{ui:SymbolIcon DocumentText24}"
                        Appearance="Secondary" Margin="0,0,8,8" Padding="14,6"
                        Click="OpenLogButton_Click" />
