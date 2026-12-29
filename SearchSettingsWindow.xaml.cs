@@ -281,7 +281,8 @@ public partial class SearchSettingsWindow : Wpf.Ui.Controls.FluentWindow
 
             var outcome = await runner.RunAsync(proef, markSeen: false, status: melder);
 
-            RunResult.Text = $"{outcome.All.Count} resultaten, {outcome.New.Count} daarvan nieuw." +
+            // Erbij zeggen dat het een proef was: wie hierna op Bewaren drukt, verwacht anders deze lijst.
+            RunResult.Text = $"Proef (niet bewaard): {outcome.All.Count} resultaten, {outcome.New.Count} daarvan nieuw." +
                              (outcome.Errors.Count > 0 ? $" Fout bij: {string.Join(", ", outcome.Errors)}" : "");
         }
         catch (Exception ex)

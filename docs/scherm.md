@@ -188,6 +188,9 @@ Het scherm is opgebouwd zoals een app op een telefoon, met vier lagen:
    Beide nagemeten met een testprojectje dat de vensters echt opbouwt (in een lege
    gegevensmap, het hoofdscherm buiten beeld getoond), en met de tegenproef: op de oude
    code faalden de geweigerde *Bewaren*, *Nu uitvoeren* en Enter.
+   Na *Bewaren* toont het hoofdscherm de laatste resultaten van die zoekopdracht, als ze er nog
+   niet stonden (`OpenSearchSettings`). Tot 29 december 2026 kwam enkel haar naam in de zoekbalk
+   en bleef de lijst na een herstart leeg. *Nu uitvoeren* zegt nu ook dat het een proef is.
 
 5. **Bladeren** (`MainWindow.Bladeren.cs`, 3 december 2026): zonder zoekwoord kijken wat er
    nieuw is op een site, zoals je op de site zelf door de pagina's gaat. Welke sites het

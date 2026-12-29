@@ -94,24 +94,13 @@ public partial class MainWindow
         // Er wordt niet meer op de klok gekeken: een half uur oude lijst is nog
         // altijd beter dan niets, en de statusregel zegt erbij van wanneer ze is.
         // Wie verse resultaten wil, klikt op het vergrootglas om opnieuw te zoeken.
-        var bewaard = _lastOutcomes.TryGetValue(search.Id, out var uitGeheugen) && uitGeheugen.Count > 0
-            ? uitGeheugen
-            : _history.GetOutcome(search.Id);
+        var bewaard = LaatsteUitkomst(search);
 
         if (bewaard.Count == 0)
         {
             _ = RunSearchAsync();
             return;
         }
-
-        // Wat nieuw is, opnieuw bepalen in plaats van de vlag van die beurt te geloven: die
-        // zei "nog niet bekeken" op het moment van de beurt, en misschien heb je de lijst
-        // intussen al geopend.
-        var gezien = _history.GetSeen(search.Id);
-        search.LastViewed = _history.GetLastViewed(search.Id);
-
-        foreach (var listing in bewaard)
-            listing.IsNew = search.IsUnviewed(gezien.TryGetValue(listing.Key, out var eerst) ? eerst : null);
 
         _enkelNieuw = enkelNieuw && bewaard.Any(l => l.IsNew);
 
@@ -122,6 +111,27 @@ public partial class MainWindow
         search.LastViewed = DateTimeOffset.Now;
         search.NewCount = 0;
         _history.SetViewed(search.Id, search.LastViewed.Value);
+    }
+
+    /// <summary>Wat de laatste beurt opleverde, met het NIEUW-label zoals het nu hoort te staan.</summary>
+    private List<Listing> LaatsteUitkomst(SavedSearch search)
+    {
+        var bewaard = _lastOutcomes.TryGetValue(search.Id, out var uitGeheugen) && uitGeheugen.Count > 0
+            ? uitGeheugen
+            : _history.GetOutcome(search.Id);
+
+        if (bewaard.Count == 0) return bewaard;
+
+        // Wat nieuw is, opnieuw bepalen in plaats van de vlag van die beurt te geloven: die
+        // zei "nog niet bekeken" op het moment van de beurt, en misschien heb je de lijst
+        // intussen al geopend.
+        var gezien = _history.GetSeen(search.Id);
+        search.LastViewed = _history.GetLastViewed(search.Id);
+
+        foreach (var listing in bewaard)
+            listing.IsNew = search.IsUnviewed(gezien.TryGetValue(listing.Key, out var eerst) ? eerst : null);
+
+        return bewaard;
     }
 
     /// <summary>Zet de resultaten van een eerdere beurt in de lijst.</summary>
@@ -349,6 +359,9 @@ public partial class MainWindow
     /// </summary>
     private void OpenSearchSettings(SavedSearch search)
     {
+        var vorigeTerm = search.Query;
+        var stondErAl = _heeftGezocht && _activeSearch?.Id == search.Id;
+
         var window = new SearchSettingsWindow(search, _store, _history).Boven(this);
 
         if (window.ShowDialog() != true) return;
@@ -362,6 +375,8 @@ public partial class MainWindow
         // dat in de lijst staat.
         _activeSearch = _saved.FirstOrDefault(s => s.Id == search.Id);
 
+        var getoond = "";
+
         if (_activeSearch is not null)
         {
             QueryBox.Text = _activeSearch.Query;
@@ -373,9 +388,22 @@ public partial class MainWindow
             _resultsView.Refresh();
             ToonPagina();
             UpdateEmptyHints();
+
+            // Haar naam staat nu in de zoekbalk, dus horen haar resultaten eronder. Zonder dit
+            // bleef het scherm na een herstart leeg ("Typ hierboven wat je zoekt"), terwijl er
+            // 7082 zoekertjes bewaard waren (gemeld op 29 december 2026). Niet als er iets
+            // binnenloopt of je bladert, en niet als het zoekwoord wijzigde: dan klopt die lijst niet meer.
+            if (!stondErAl && !_bladeren && !_zoektHandmatig && _plannerOpScherm is null &&
+                string.Equals(vorigeTerm, _activeSearch.Query, StringComparison.OrdinalIgnoreCase) &&
+                LaatsteUitkomst(_activeSearch) is { Count: > 0 } bewaard)
+            {
+                _enkelNieuw = false;
+                ToonBewaard(_activeSearch, bewaard);
+                getoond = " " + StatusText.Text;
+            }
         }
 
-        StatusText.Text = $"'{search.Name}' bewaard. {search.Schedule.Describe()}.";
+        StatusText.Text = $"'{search.Name}' bewaard: {search.Schedule.Describe()}.{getoond}";
     }
 
     /// <summary>
