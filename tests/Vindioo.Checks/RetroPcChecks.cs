@@ -409,6 +409,30 @@ public static class RetroPcChecks
             (RetroValue.Recognise(g.Titel) is { } p && RetroValue.IsComparable(p, g.Titel)) != g.Vergelijkbaar).ToList();
         Check.Dat(fout.Count == 0, $"{gevallen.Length} echte titels juist gelezen ({string.Join(" / ", fout.Select(f => f.Titel))})");
 
+        // Foute meldingen van 26 tot 28 december 2026. Links wat Vindioo ervan maakte.
+        string[] geenStuk =
+        {
+            "Intex wave blaster vintage inflatetable", "Yamaha protege guidon jet ski wave blaster 3", "Bestway bouee rose wave blaster", "Penn wave blaster stc hengel 6 12 lbs 7 ft",
+            "Despiece Yamaha wave blaster 2", "Avance Logic ALS100 Plus+, Wave Blaster-Anschluss, ISA 16 Bit", "Manuel utilisateur Helios 3D Voodoo Rush Edition P/N 160-247",
+            "AMI BIOS 486 DX Mainboard PC ISA BIOS AA0417591 ZZ002373", "Comando para Roland Sound Canvas SC-55", "Pines 3dfxlegacy y tarjetas 3dfx Voodoo",
+            "ESS AudioDrive ES688FC ISA Soundkarte Sound Blaster Pro AdLib"
+        };
+        var tochStuk = geenStuk.Where(t => RetroValue.Recognise(t) is not null).ToList();
+        Check.Dat(tochStuk.Count == 0, $"{geenStuk.Length} foute meldingen van december 2026 komen niet terug ({string.Join(" / ", tochStuk)})");
+        string[] welWave = { "Creative Wave Blaster CT1910 MIDI Wave-Table Board", "Creative Wave Blaster II", "Wave Blaster 2 daughterboard for Sound Blaster 16", "Yamaha DB50XG Wave Blaster MIDI" };
+        Check.Dat(welWave.All(t => RetroValue.Recognise(t) is not null), "een echte Wave Blaster blijft er een");
+
+        string[] anderModel =
+        {
+            "Tarjeta Gráfica ATI Rage LT PRO AGP 8MB", "Tarjeta Gráfica ATI Rage 128 PROII 16MB AGP", "Scheda Video AMD ATi Radeon 7200 64MB SDR AGP R100", "Creative sound blaster live value modele ct4830",
+            "Scheda Audio Creative PCI ES1371 -Chip ES1373-", "Scheda audio Labs Sound Blaster PCI CT4810", "Karta dźwiękowa retro MS-Tech Soundcard 4.1 PCI C-Media CMI8738"
+        };
+        string[] nietGezegd = { "TARJETA SONIDO SOUND BLASTER", "Carte graphique ATI AGP 64MB 1999", "Geforce agp videokaart", "Grafikkarte 486 VLB", "3dfx kaart 128 MB" };
+        Check.Dat(anderModel.All(t => RetroValue.NamesOtherModel(t) && !RetroValue.IsVague(t)) && nietGezegd.All(t => !RetroValue.NamesOtherModel(t)),
+            $"een titel met een ander model is niet vaag ({string.Join(" / ", anderModel.Where(t => !RetroValue.NamesOtherModel(t) || RetroValue.IsVague(t)).Concat(nietGezegd.Where(RetroValue.NamesOtherModel)))})");
+        var isaKaart = RetroValue.Products.Single(p => p.Name == "Sound Blaster AWE64");
+        Check.Dat(!RetroValue.Fits(isaKaart, "Tarjeta de sonido pci Creative SoundBlaster") && RetroValue.Fits(isaKaart, "Carte Son Soundblaster"), "en een PCI-kaart is geen AWE64");
+
         // Wat er enkel bij hoort, in de talen van de sites. De eerste acht meldde Vindioo op 26
         // december 2026 als koopje.
         string[] bijhorend =
@@ -482,6 +506,11 @@ public static class RetroPcChecks
         MarketPrice[] twee = { new("a", 90, DateTime.Now), new("b", 100, DateTime.Now) };
         Check.Dat(RetroWatch.Reason(awe, 10, twee, "c") == "elders vanaf € 90" && RetroWatch.Reason(awe, 45, twee, "c") is null &&
                   RetroWatch.Reason(awe, 10, null, "c") is null, "met maar twee andere prijzen telt een AWE64 van € 10, en een van € 45 niet");
+        MarketPrice[] Rond(params decimal[] p) => p.Select((x, i) => new MarketPrice("r" + i, x, DateTime.Now)).ToArray();
+        Check.Dat(RetroWatch.Reason(awe, 20, Rond(45, 47, 50), "c") is null && RetroWatch.Reason(awe, 17, Rond(45, 47, 50), "c") == "elders ± € 47" &&
+                  RetroWatch.Reason(awe, 12, Rond(40, 41), "c") is null, "ook tegen vraagprijzen moet er € 30 tussen zitten");
+        Check.Dat(RetroWatch.SoldValue(Rond(5.59m, 251.64m, 279.13m, 700.11m)) > 250 && RetroWatch.Reason(voodoo, 40, Rond(5, 250), "c") is null &&
+                  RetroWatch.Reason(voodoo, 40, Rond(5, 250, 260), "c") == "elders vanaf € 250", "één verkoop van € 5,59 tussen drie van meer dan € 250 telt niet mee");
         Check.Dat(RetroWatch.Reason(voodoo, 40, null, "c") is not null && RetroWatch.Reason(voodoo, 400, null, "c") is null,
             "een topstuk zonder één vergelijking telt enkel als het bijna niets kost");
 
@@ -504,6 +533,7 @@ public static class RetroPcChecks
             ("Alone in the Dark : La Trilogie 1+2+3 sans le 1 (Big Box PC CD-ROM 1995)", null),
             ("Lege doos Diablo big box", null),
             ("Magic Carpet Big Box PC Game Classics", null),
+            ("Alone In The Dark Limited Edition Big Box Pc Dvd", null),
             ("Opvouwbare AUER palletbox bigbox met 4 inwerpluiken + deksel", null)
         };
         var misSpel = spellen.Where(g => RetroGames.Recognise(g.Titel)?.Name != g.Spel).ToList();
@@ -630,6 +660,14 @@ public static class RetroPcChecks
         Check.Dat(gevraagd == voorVerkocht + 1, $"de verkoopprijs wordt één keer opgezocht ({gevraagd - voorVerkocht})");
         Check.Dat(history.GetBargains().ContainsKey(verkocht.Key) && !history.GetBargains().ContainsKey(goedkoop.Key),
             "en een oud koopje van € 90 verliest zijn label nu het stuk maar € 110 opbrengt");
+
+        // Wat bij de Wave Blaster bewaard is van toen jetski's nog meetelden, geldt niet meer; van de Voodoo 2 wel.
+        var golf = RetroValue.Products.Single(p => p.Name == "Creative Wave Blaster");
+        var v2 = RetroValue.Products.Single(p => p.Name == "3dfx Voodoo 2");
+        history.SaveMarketPrices("proef", new List<MarketPrice> { new("a", 90, DateTime.Now), new("b", 95, DateTime.Now) });
+        Check.Dat(RetroWatch.Saved(history, golf, "proef") is null && RetroWatch.Saved(history, v2, "proef")?.Prices.Count == 2, "oude prijzen zonder titel tellen bij de Wave Blaster niet meer mee");
+        history.SaveMarketPrices("proef", new List<MarketPrice> { new("a", 90, DateTime.Now, "Yamaha wave blaster 3"), new("b", 95, DateTime.Now, "Creative Wave Blaster II") });
+        Check.Dat(RetroWatch.Saved(history, golf, "proef")?.Prices.Single().Key == "b", "en met een titel enkel wat het stuk echt is");
         def.SoldSearchUrlTemplate = "";
 
         // Wie al een koper heeft, verliest zijn label; komt hij weer vrij, dan telt hij opnieuw.
@@ -639,6 +677,18 @@ public static class RetroPcChecks
         verkocht.IsReserved = false;
         await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
         Check.Dat(verkocht.IsBargain, "en komt het weer vrij, dan wel");
+
+        // Hetzelfde zoekertje komt terug met zijn label, maar zonder tweede melding.
+        Listing Terug(decimal? prijs, string label = "3dfx Voodoo 2: elders ± € 200") => new() { Source = "KoopjesSite", ExternalId = "30", Title = "3dfx Voodoo 2 12MB", Price = prijs, BargainText = label };
+        history.RemoveBargain(verkocht.Key);
+        Check.Dat(BargainLessons.Fresh(new[] { Terug(50) }, history).Count == 0 && history.GetBargains().ContainsKey(verkocht.Key), "wat al gemeld was, krijgt zijn label terug zonder tweede melding");
+        Check.Dat(BargainLessons.Fresh(new[] { Terug(48) }, history).Count == 0 && BargainLessons.Fresh(new[] { Terug(45) }, history).Count == 1 &&
+                  BargainLessons.Fresh(new[] { L("99", "nooit gemeld", 5) }, history).Count == 1, "wel als de prijs minstens een tiende zakte, of als het nieuw is");
+        var bieding = L("98", "3dfx Voodoo 2 bieden", null);
+        history.LogBargain(bieding, HuntKind.Retro, "3dfx Voodoo 2, zonder prijs", "");
+        bieding.Price = 40;
+        bieding.BargainText = "3dfx Voodoo 2: elders ± € 200";
+        Check.Dat(BargainLessons.Fresh(new[] { bieding }, history).Count == 1, "en als er nu wel een prijs bij staat");
 
         // Een site die niet naar België verzendt: de winst is die vóór verzending, en dat staat erbij.
         def.ShippingNote = "verzending navragen";
@@ -661,6 +711,15 @@ public static class RetroPcChecks
         Check.Dat(bezet.BargainText == "" && !history.GetBargains().ContainsKey(bezet.Key), $"ook als enkel de pagina het zegt ('{bezet.BargainText}')");
         site.Antwoord = gewoonAntwoord;
         def.DetailReservedSelector = "";
+
+        // leboncoin zet al zijn vaste zinnen in een script, ook op de pagina van een vrij zoekertje.
+        const string zin = "Un achat est en cours sur cet article";
+        const string kiezer = "body::match((" + zin + "))";
+        var vrij = "<html><body><h1>Voodoo 2</h1><script>{\"text\":\"" + zin + "\",\"status\":\"vrij\"}</script></body></html>";
+        Check.Dat(await GenericSource.ReadFieldAsync(vrij, kiezer) == "" && await GenericSource.ReadFieldAsync(vrij.Replace("<h1>", "<div><p>" + zin + "</p></div><h1>"), kiezer) == zin,
+            "een vrij zoekertje op leboncoin heet niet meer gereserveerd, een echt gereserveerd wel");
+        Check.Dat(await GenericSource.ReadFieldAsync(vrij, ".::match(status\":\"(\\w+))") == "vrij" && await GenericSource.ReadFieldAsync(vrij, "script::match(status\":\"(\\w+))") == "vrij",
+            "wie in de scripts zelf wil zoeken, kan dat nog");
 
         // Het veld zelf: tekst in HTML, en true of false in JSON.
         var gereserveerd = site.Site("BezetSite");

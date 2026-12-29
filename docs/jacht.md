@@ -139,7 +139,7 @@ beurt, elk om de twee weken, bewaard in `marketprices` onder "(verkocht)". De me
 verkopen op eBay (december 2026): Voodoo 5 € 474, Gravis € 426, MT-32 € 249, AWE64 Gold € 238,
 Voodoo 2 € 224, Voodoo 3 € 169, Vortex 2 € 169, Sound Canvas € 162, Banshee € 140, AWE32 € 113, AWE64
 € 62, Sound Blaster 16 € 50. Bij minder dan tien verkopen telt het laagste kwart (`SoldValue`), en er moet
-minstens € 30 tussen kost en opbrengst zitten (`MinimumGain`). Voor een AWE64 vroeg men elders € 90 tot 100: een "koopje" van € 45 is
+minstens € 30 tussen kost en opbrengst zitten (`MinimumGain`), sinds 29 december 2026 ook als er enkel vraagprijzen zijn. Voor een AWE64 vroeg men elders € 90 tot 100: een "koopje" van € 45 is
 er dus geen. Bij "beste voorstel geaccepteerd" toont eBay de vraagprijs, dus de echte ligt iets lager.
 
 **De prijs tot bij je thuis** (`RetroWatch.Cost`): met de verzending als de site die toont
@@ -162,6 +162,14 @@ Voor kleinanzeigen is er nog geen selector: op de 175 bewaarde kaarten stond er 
 **Een label kan ook weer weg**: kost een gemeld stuk meer dan drie kwart van wat het opbrengt, dan
 is het geen koopje meer. Met die marge, anders komt en gaat het label van beurt tot beurt.
 
+**Eén zoekertje, één melding** (`BargainLessons.Fresh`). Verliest iets zijn label en komt het terug, dan zonder tweede bericht, tenzij de
+prijs minstens een tiende zakte. Een ALS100 en een hengel kwamen op 28 december 2026 twee keer: melden rekende met de prijzen van die beurt
+erbij, nakijken enkel met de bewaarde. Nu gebruiken ze allebei dezelfde (`Hier`, `Reference`).
+
+**Prijzen die niet te geloven zijn** (`Credible`): onder een vijfde van de mediaan telt een prijs niet mee, vanaf drie prijzen. Eén Voodoo 4 van
+€ 5,59 tussen € 251, € 279 en € 700 maakte de waarde € 5,59; nu is dat € 251,64. Bij elke prijs staat voortaan de titel, zodat
+een strengere regel ook oude prijzen kan weren (`Saved`).
+
 **Verkeer.** De prijs van een stuk wordt één keer per week opgezocht, hoogstens vier stukken per
 beurt, en enkel als er een te koop staat. Vraagprijzen blijven negentig dagen meetellen, zodat
 de vergelijking voor zeldzame stukken groeit. Bij minder dan drie andere
@@ -173,6 +181,13 @@ Son Soundblaster" heette. Een site zoekt ook in de beschrijving, dus "awe64" als
 hem; daarna leest `RetroWatch` van zo'n vage titel (`RetroValue.IsVague`) tot € 60 de pagina, vier
 per beurt en elke pagina één keer (tabel `readpages`). Bij Vinted is de titel vaak enkel het merk
 ("3DFx") en staat het model in de link; `RetroPc.FullTitle` plakt die woorden erbij.
+
+**Een ander model in de titel is niet vaag** (`NamesOtherModel`, `Fits`, 29 december 2026). Een ATI Rage, een Radeon 7200 en een Sound Blaster
+Live heetten Voodoo 2 of Sound Blaster 16 omdat de verkoper die kaart in zijn tekst noemde. Een PCI-kaart wordt uit de beschrijving ook geen AWE64.
+Een ESS- of ALS-kaart die "Sound Blaster Pro" in de titel zet, is er geen (`IsLookalike`). En bij "Wave Blaster" moet iets van
+geluid of Creative staan: zes van de zeven meldingen waren jetski's, een zwemband, een hengel.
+
+Nagemeten op de 98 gemelde stukken en spellen met een prijs om mee te vergelijken tot 28 december 2026: 44 vallen nu af.
 
 **Voor iets een koopje heet, leest `RetroWatch` de beschrijving** (`RetroValue.Denies`), één pagina
 per koopje. Een "soundblaster awe64" van € 5 op Vinted was enkel de driver-cd.

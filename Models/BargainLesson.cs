@@ -41,6 +41,9 @@ public sealed class BargainLesson : ObservableObject
         set => SetProperty(ref _enabled, value);
     }
 
+    /// <summary>Bij een voorstel op één woord: het zoekertje waar het vandaan komt. Leeg zodra jij of een tweede afkeuring beslist.</summary>
+    public string ProposedFor { get; init; } = "";
+
     /// <summary>Hoeveel koopjes ze al tegenhield.</summary>
     public int Withheld { get; init; }
 

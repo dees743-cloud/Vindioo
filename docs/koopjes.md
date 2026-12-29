@@ -41,6 +41,11 @@ daar een regel van, of geen:
 **Een regel gaat enkel vanzelf aan als ze smal is**: hoogstens een kwart van de bekende koopjes (`MaximumShare`), bij een woord 3 %
 (`MaximumShareForWord`). Een hele soort of een hele site is altijd een voorstel dat je zelf aanzet.
 
+**Een regel op één woord wacht op een tweede afkeuring** (29 december 2026). De eerste keer is ze een voorstel; keur je een ánder zoekertje af en
+komt daar dezelfde regel uit, dan gaat ze aan (`ProposedFor`). Zette je ze zelf uit, dan blijft ze uit. Aanleiding: uit "grote partij
+mainframe-onderdelen" werd de regel "grote", en die hield "Grote partij van 29 videokaarten" tegen. Woorden over grootte,
+aantal, staat of ouderdom ("grote", "diverse", "variadas") staan nu ook niet meer in de keuzelijst (`TeAlgemeen`).
+
 ### Gemeten
 
 Negentien redenen bij echte zoekertjes, qwen3.5:9b, ongeveer 1 s per reden. De allereerste keer laden duurde 19,6 s.
@@ -50,7 +55,7 @@ Negentien redenen bij echte zoekertjes, qwen3.5:9b, ongeveer 1 s per reden. De a
   Vandaar de lat van 3 %, en geen kleine woorden in de keuzelijst (`Words`).
 - **Eerst laten vertalen**, dan kiezen: het vindt "manuel" bij "enkel de handleiding" en "HS" bij "defect".
 
-Stand nu, van de 19: tien regels (vier over taal, zes op een woord), drie voorstellen, zes keer "enkel voor dit zoekertje". Van die zes
+Stand op 28 december, van de 19: tien regels (vier over taal, zes op een woord), drie voorstellen, zes keer "enkel voor dit zoekertje". Van die zes
 zijn er drie terecht (te duur, nep, prijs per stuk); bij een opblaasband, een jetski en een GeForce 210 had een regel gekund. Eén regel was zwak:
 postkaarten werden herkend aan "couple". Daarom staat elke regel in de lijst en kan ze uit.
 

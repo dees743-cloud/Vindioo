@@ -77,6 +77,8 @@ public static class RetroGames
     private static readonly Regex Other = R(
         @"\b(classics?|white label|replay|budget|best ?sellers?|sold ?out|power ?plus|gt select|platinum|remaster\w*|" +
         @"(lege|empty|leere) (big ?)?(box|doos)|(only|enkel|alleen|nur) (the |de |die )?(big ?)?(box|doos)|zonder (spel|cd|disks?)|no game|ohne (spiel|cd)|" +
+        // een dvd is een heruitgave van jaren later: "Alone in the Dark Limited Edition Pc Dvd" is het spel uit 2008
+        @"dvd(-?rom)?|" +
         @"handleiding|manual|poster|sticker|reproduc\w*|repro|replica|amiga|atari|commodore|c64|mac|playstation|ps[1-5]|xbox|" +
         @"gezocht|gevraagd|zoek|suche|gesucht|recherche|cherche|wanted)\b");
 

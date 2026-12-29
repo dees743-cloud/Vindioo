@@ -105,6 +105,30 @@ public static class BargainLessons
         return over;
     }
 
+    /// <summary>Zoveel moet de prijs zakken voor hetzelfde zoekertje een tweede melding waard is.</summary>
+    internal const decimal PriceDrop = 0.9m;
+
+    /// <summary>
+    /// Houdt enkel over waar je nog niets van hoorde. Een zoekertje dat zijn label even kwijt was (gereserveerd, of de vergelijking verschoof) krijgt
+    /// het terug zonder nieuwe melding: een ALS100-kaart en een hengel kwamen op 28 december 2026 elk twee keer. Wel opnieuw: de prijs
+    /// zakte minstens een tiende, er staat nu wel een prijs, of een lot blijkt een echt koopje.
+    /// </summary>
+    public static List<Listing> Fresh(IReadOnlyList<Listing> found, HistoryStore history)
+    {
+        if (found.Count == 0) return found.ToList();
+
+        var gemeld = history.GetBargainLog().Where(r => r.WithheldBy is null).ToDictionary(r => r.Listing.Key, r => r.Listing);
+        var over = new List<Listing>();
+        foreach (var listing in found)
+        {
+            if (!gemeld.TryGetValue(listing.Key, out var vorige) ||
+                (listing.Price is { } nu && (vorige.Price is not { } toen || nu <= toen * PriceDrop)) && !listing.IsLot ||
+                vorige.IsLot && !listing.IsLot) over.Add(listing);
+            else history.AddBargain(listing.Key, listing.BargainText);
+        }
+        return over;
+    }
+
     /// <summary>Zet wat gemeld is in het logboek, en het label op de kaart.</summary>
     public static void Remember(IEnumerable<Listing> reported, HuntKind kind, HistoryStore history)
     {
@@ -377,12 +401,20 @@ public static class BargainLessons
     /// Een woord dat net zegt wat er gezocht wordt, of niets zegt. "Voodoo" uit "Pins 3dfx Voodoo" zou alle Voodoo-kaarten tegenhouden.
     /// </summary>
     private static bool IsWanted(string woord, BargainRecord r) =>
-        TeAlgemeen.Contains(PriceIndicator.Normaal(woord)) || woord.All(char.IsDigit) ||
+        IsTooGeneral(woord) || woord.All(char.IsDigit) ||
         Soorten.Any(s => s.Woord.IsMatch(woord)) ||
         HasWord(r.Listing.BargainText.Split(':')[0], woord) ||
         RetroValue.Products.Any(p => HasWord(p.Name, woord)) || MediaHunt.Names.Any(n => HasWord(n.Name, woord));
 
+    /// <summary>Een woord dat bij om het even welk zoekertje kan staan. Uit "grote partij" haalde het model "grote" (28 december 2026).</summary>
+    internal static bool IsTooGeneral(string woord) => TeAlgemeen.Contains(PriceIndicator.Normaal(woord));
+
     private static readonly HashSet<string> TeAlgemeen = new((
+        // hoe groot, hoeveel, hoe oud en hoe goed: dat zegt niets over wat het is
+        "groot grote groter klein kleine big large small huge groß große großer großes gross grosse grosser grosses klein kleiner kleines grand grande grands grandes gros petit petite petits petites grosso grossa piccolo piccola gran pequeno pequena pequenos pequenas " +
+        "divers diverse diverses verschillende allerlei various assorted mixed verschiedene verschiedenes varie vari vario varia varios varias variado variada variados variadas veel viele many muchos muchas molti molte beaucoup plusieurs " +
+        "mooi mooie goed goede nieuw nieuwe gebruikt gebruikte gut gute guter neu neue neuer gebraucht good great new used rare zeldzaam zeldzame selten bon bonne neuf neuve occasion bello bella nuovo nuova usato usata raro rara buen buena nuevo nueva usado usada usados usadas bom boa novo nova " +
+        "compleet complete complet komplett completo completa origineel originele originale stuks stuk stück stuck pieces pezzi piezas unidades marcas marken merken marques marche " +
         "lot lots lotto lote lotes konvolut partij doos collection collectie verzameling sammlung pc pcs computer computers ordinateur ordinateurs vintage retro oud oude old alt alte ancien anciens anciennes " +
         "carte cartes card cards kaart kaarten karte karten tarjeta tarjetas scheda schede placa placas karta video audio son sound graphique graphiques graphics grafikkarte grafikkarten soundkarte videokaart videokaarten geluidskaart geluidskaarten " +
         "nvidia geforce ati radeon creative blaster asus msi matrox intel amd sony philips agp pci isa pcie vga gaming hardware game games spel spellen " +
@@ -394,8 +426,13 @@ public static class BargainLessons
         if (rule is null) return "Onthouden voor dit zoekertje. Hier kan Vindioo geen regel voor andere van maken.";
 
         var tekst = Describe(rule);
-        if (history.GetLessons().FirstOrDefault(l => l.Rule.Signature == rule.Signature) is { } bestaat)
-            return bestaat.Enabled ? $"Dit wist Vindioo al: '{tekst}' wordt niet meer gemeld." : $"De regel '{tekst}' bestaat al, maar staat uit. Zie 'Geleerde regels'.";
+        var bestaat = history.GetLessons().FirstOrDefault(l => l.Rule.Signature == rule.Signature);
+
+        // Een voorstel dat op een tweede zoekertje wacht: dit is er een. Zette je het zelf uit, dan blijft het uit.
+        var bevestigd = bestaat is { Enabled: false, ProposedFor.Length: > 0 } && bestaat.ProposedFor != record.Listing.Key;
+        if (bestaat is not null && !bevestigd)
+            return bestaat.Enabled ? $"Dit wist Vindioo al: '{tekst}' wordt niet meer gemeld." : bestaat.ProposedFor != "" ? Wachtend(tekst)
+                : $"De regel '{tekst}' bestaat al, maar staat uit. Zie 'Geleerde regels'.";
 
         var bekend = history.GetBargainLog().Where(r => r.Kind == rule.Kind).ToList();
         var geraakt = bekend.Where(r => Matches(rule, r, sites)).ToList();
@@ -404,13 +441,20 @@ public static class BargainLessons
         var tegen = geraakt.FirstOrDefault(r => r.IsGood);
         var teBreed = geraakt.Count > (rule.Words.Count > 0 ? Math.Max(3, bekend.Count * MaximumShareForWord) : Math.Max(5, bekend.Count * MaximumShare)) || (rule.Language == "" && rule.Words.Count == 0);
 
-        var id = history.AddLesson(rule, tekst, reason, enabled: false);
+        // Eén afkeuring is te weinig om op één woord af te gaan: tot de tweede blijft het een voorstel.
+        var wacht = rule.Words.Count > 0 && !bevestigd && tegen is null && !teBreed;
+        var id = bestaat?.Id ?? history.AddLesson(rule, tekst, reason, enabled: false, proposedFor: wacht ? record.Listing.Key : "");
         if (tegen is not null)
             return $"Voorstel: '{tekst}' niet meer melden. Staat nog uit, want dan viel ook '{tegen.Listing.Title.Trim()}' weg, en dat noemde je een koopje. Zie 'Geleerde regels'.";
         if (teBreed)
             return $"Voorstel: '{tekst}' niet meer melden. Staat nog uit, want dat is een brede regel ({geraakt.Count} van de {bekend.Count} koopjes tot nu toe). Zet ze zelf aan bij 'Geleerde regels'.";
 
+        if (wacht) return Wachtend(tekst);
+
         var verplaatst = SetEnabled(id, true, history, sites);
         return $"Geleerd: '{tekst}' wordt niet meer gemeld." + (verplaatst == 0 ? "" : verplaatst == 1 ? " Eén ander in je lijst staat nu bij Tegengehouden." : $" {verplaatst} andere in je lijst staan nu bij Tegengehouden.");
     }
+
+    private static string Wachtend(string tekst) =>
+        $"Voorstel: '{tekst}' niet meer melden. Keur je om dezelfde reden nog een zoekertje af, dan zet Vindioo die regel aan. Zelf aanzetten kan bij 'Geleerde regels'.";
 }

@@ -55,6 +55,7 @@ public partial class HistoryStore
             );
             """;
         maak.ExecuteNonQuery();
+        AddColumn(connection, "lessons", "proposedFor", "TEXT NOT NULL DEFAULT ''");
         if (bestond) return;
 
         // De eerste keer: wat vroeger gemeld is en nog in de bewaarde resultaten staat, komt er meteen in. Van de rest
@@ -201,7 +202,7 @@ public partial class HistoryStore
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            SELECT id, rule, text, reason, enabled, (SELECT COUNT(*) FROM bargainlog WHERE withheldBy = lessons.id)
+            SELECT id, rule, text, reason, enabled, (SELECT COUNT(*) FROM bargainlog WHERE withheldBy = lessons.id), proposedFor
             FROM lessons ORDER BY id DESC
             """;
         using var reader = command.ExecuteReader();
@@ -211,20 +212,21 @@ public partial class HistoryStore
             uit.Add(new BargainLesson
             {
                 Id = reader.GetInt32(0), Rule = regel, Text = BargainLessons.Describe(regel), Reason = reader.GetString(3),
-                Enabled = reader.GetInt32(4) != 0, Withheld = reader.GetInt32(5)
+                Enabled = reader.GetInt32(4) != 0, Withheld = reader.GetInt32(5), ProposedFor = reader.GetString(6)
             });
         }
         return uit;
     }
 
-    public int AddLesson(LessonRule rule, string text, string reason, bool enabled)
+    public int AddLesson(LessonRule rule, string text, string reason, bool enabled, string proposedFor = "")
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "INSERT INTO lessons (rule, text, reason, enabled, createdAt) VALUES ($rule, $text, $reason, $enabled, $at); SELECT last_insert_rowid();";
+        command.CommandText = "INSERT INTO lessons (rule, text, reason, enabled, createdAt, proposedFor) VALUES ($rule, $text, $reason, $enabled, $at, $for); SELECT last_insert_rowid();";
         command.Parameters.AddWithValue("$rule", JsonSerializer.Serialize(rule));
         command.Parameters.AddWithValue("$text", text);
         command.Parameters.AddWithValue("$reason", reason);
+        command.Parameters.AddWithValue("$for", proposedFor);
         command.Parameters.AddWithValue("$enabled", enabled ? 1 : 0);
         command.Parameters.AddWithValue("$at", DateTime.Now.ToString("o"));
         return Convert.ToInt32(command.ExecuteScalar());
@@ -234,7 +236,7 @@ public partial class HistoryStore
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE lessons SET enabled = $enabled WHERE id = $id";
+        command.CommandText = "UPDATE lessons SET enabled = $enabled, proposedFor = '' WHERE id = $id";
         command.Parameters.AddWithValue("$enabled", enabled ? 1 : 0);
         command.Parameters.AddWithValue("$id", id);
         command.ExecuteNonQuery();

@@ -21,6 +21,14 @@ public static class RetroValue
     private static Regex R(string patroon) =>
         new(patroon, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    /// <summary>
+    /// "Wave Blaster" is ook een jetski van Yamaha, een zwemband van Bestway en een hengel van Penn: zes van de zeven meldingen tot 28
+    /// december 2026 waren fout. Er moet dus iets van geluid of van Creative bij staan. En "Wave Blaster-Anschluss" is een aansluiting.
+    /// </summary>
+    private const string WaveBlaster = @"\bwave ?blaster\b(?![ -]?(header|connector|aansluiting|anschlu\w*|port|stecker))";
+
+    private const string SoundWord = @"(creative|midi|wave ?table|sound ?blaster|(sound|daughter) ?(card|board)|\w*geluidskaart\w*|soundkarte\w*|carte son|scheda audio|tarjeta de sonido|placa de som|isa|general midi)";
+
     /// <summary>De gewilde stukken, het waardevolste eerst: zo wordt ook de prijs eerst opgezocht.</summary>
     public static readonly IReadOnlyList<RetroProduct> Products = new RetroProduct[]
     {
@@ -47,7 +55,7 @@ public static class RetroValue
         new("Sound Blaster 1.x of 2.0", "sound blaster 2.0", R(@"\bsound ?blaster ?(1\.[05]|2\.0)\b|\bct-?13[25]0b?\b")),
         new("Sound Blaster Pro", "sound blaster pro isa", R(@"\bct-?(1330a?|1600|2600)\b|\bsound ?blaster ?pro\b(?!.*\b(gaming|extern\w*|usb|sb\d{4}|ae-?\d|h\d)\b)")),
         new("Sound Blaster 16", "sound blaster 16 isa", R(@"\bsound ?blaster ?-?16\b(?!.*\bpci\b)|\bct-?(17[4-7]0|22\d0|2770|2[89]\d0|41\d0)\b")),
-        new("Creative Wave Blaster", "wave blaster", R(@"\bwave ?blaster\b(?! ?(header|connector|aansluiting|anschlu\w*|port))|\bct-?19[01]0\b")),
+        new("Creative Wave Blaster", "wave blaster", R(WaveBlaster + @"(?<=\b" + SoundWord + @"\b.*)|" + WaveBlaster + @"(?=.*\b" + SoundWord + @"\b)|\bct-?19[01]0\b")),
         new("Sound Blaster Audigy 2 ZS", "audigy 2 zs", R(@"\baudigy ?2 ?zs\b(?!.*\b(extern\w*|hub|notebook|pcmcia)\b)")),
         new("GeForce 256", "geforce 256", R(@"\bgeforce ?256\b(?! ?mb)")),
         new("GeForce 3", "geforce 3 ti", R(@"\bgeforce ?3\b")),
@@ -83,7 +91,7 @@ public static class RetroValue
         // enkel de schijf, ook als er "Graphics Card" in de titel staat
         @"\b(dis[ck]s?|cds?|software|drivers?|floppy|floppies|disquettes?|disketten?) (only|alleen|seule?s?|leer)\b|\b(only|nur|enkel|alleen|seulement) (the |de |die |le )?(dis[ck]s?|cds?|software|drivers?|treiber)\b|" +
         // hetzelfde in het Italiaans, Spaans en Portugees
-        @"\bmanual(es)?\b|manuais|istruzioni|instrucciones|pubblicit[aà]|publicidad|pegatina|adesiv[oi]|autocolante|portachiavi|llavero|porta-?chaves|" +
+        @"\bmanual(es)?\b|\bmanuels?\b|manuais|istruzioni|instrucciones|pubblicit[aà]|publicidad|pegatina|adesiv[oi]|autocolante|portachiavi|llavero|porta-?chaves|" +
         // en in het Pools (Allegro Lokalnie, 27 december 2026): een bruggetje, extra geheugen, papier, een lege doos
         @"\bmost(ek|k\w+)\b|\b(rozszerzenie|rozbudowa|modu[łl]) pami[ęe]ci\b|\binstrukcj\w*|\bnaklejk\w*|\bplakat\w*|\breklam\w*|\bbrelo\w*|\bpodk[łl]adk\w*|\breplika\b|\bzamiennik\w*|" +
         @"\b(puste|samo|tylko) (pude[łl]ko|opakowanie)\b|\bpude[łl]ko (po|bez)\b|\bbez karty\b|\bfigurk\w*|" +
@@ -95,6 +103,9 @@ public static class RetroValue
         @"\b(zonder|ohne|sans|without) (de |die |the |la )?(kaart|karte|carte|card)\b|" +
         // namaak van nu, en een andere kaart die goed bij een Voodoo "past" (Head stopt voor "met")
         @"\bprotector\b|\bdiy\b|\bpico-?gus\b|\bchips? for\b|\bvoodoo ?\d ram\b|\b(kompatibel|compatible|passend|to pair|paired)\s*$|" +
+        // een los BIOS-chipje, een afstandsbediening, speldjes, en een kaart die voor de onderdelen uiteengehaald is (28 december 2026)
+        @"^((ami|award|phoenix|mr) ?)?bios\b|\bbios[ -]?(chip|eprom|rom)\b|\b(tele)?comando\b.*\b(para|per)\b|\b(remote control|afstandsbediening|fernbedienung|t[ée]l[ée]commande)\b.*\b(for|voor|f[uü]r|pour)\b|" +
+        @"\bpines\b|\bdespiece\b|" +
         @"\bgeforce.*\bvoodoo|laptop (moederbord|motherboard|mainboard)");
 
     /// <summary>
@@ -170,8 +181,38 @@ public static class RetroValue
 
         if (IsAccessory(title)) return null;
 
-        return Products.FirstOrDefault(p => p.Pattern.IsMatch(title));
+        return Products.FirstOrDefault(p => p.Pattern.IsMatch(title)) is { } stuk && !IsLookalike(stuk, title) ? stuk : null;
     }
+
+    /// <summary>
+    /// Een geluidschip van een ander merk. "ESS ES688 ISA Soundkarte Sound Blaster Pro" werkt zoals een Sound Blaster Pro, maar brengt
+    /// lang niet zoveel op (gemeld op 28 december 2026).
+    /// </summary>
+    private static readonly Regex OtherSoundChip = R(
+        @"\b(ess|es-?1?[6-9]\d\d\w*|audiodrive|als-?\d{3}\w*|avance|c-?media|cmi-?\d{4}\w*|opti|ymf-?\d{3}\w*|opl3-?sa\w*|aztech|crystal|cs-?42\d\d\w*)\b");
+
+    private static bool IsLookalike(RetroProduct product, string title) =>
+        product.Name.StartsWith("Sound Blaster") && OtherSoundChip.IsMatch(title) && !Regex.IsMatch(title, @"\b(creative|ct-?\d{4})\b", RegexOptions.IgnoreCase);
+
+    /// <summary>Namen van kaarten die niet in de lijst staan. "GeForce" of "ATI" alleen zegt nog niet welke het is.</summary>
+    private static readonly Regex OtherName = R(
+        @"\b(rage|radeon ?\d|mach ?(32|64)|riva|tnt ?2?|vanta|geforce ?\d|quadro|matrox|mystique|millennium|virge|savage|trident|cirrus|tseng|permedia|audigy|x-?fi|ensoniq|blaster live|sb ?live)\b|\blive!");
+
+    /// <summary>Een typenummer: drie cijfers of meer, maar geen jaartal, geen hoeveelheid geheugen en geen 386 of 486.</summary>
+    private static readonly Regex OtherNumber = R(@"(?<!\d)(?!(19|20)\d\d(?!\d)|[2-5]86(?!\d))\d{3,}(?!\d| ?(mb|mo|kb|mhz)\b)");
+
+    /// <summary>
+    /// Zegt de titel zelf al welke kaart het is, en staat die niet in de lijst? Dan mag de beschrijving daar niets anders van maken. Een ATI
+    /// Rage en een Radeon 7200 werden zo gemeld als Voodoo 2, omdat de verkoper die kaart in zijn tekst noemde (28 december 2026).
+    /// </summary>
+    public static bool NamesOtherModel(string title) =>
+        !Products.Any(p => p.Pattern.IsMatch(title)) && (OtherName.IsMatch(title) || OtherNumber.IsMatch(title) || OtherSoundChip.IsMatch(title));
+
+    /// <summary>Kan dit het stuk uit de beschrijving zijn? Een PCI-kaart is geen AWE64 of Sound Blaster 16, want dat zijn ISA-kaarten.</summary>
+    public static bool Fits(RetroProduct product, string title) =>
+        !NamesOtherModel(title) &&
+        !(product.Name.StartsWith("Sound Blaster") && !product.Name.Contains("Audigy") &&
+          Regex.IsMatch(title, @"\bpci\b", RegexOptions.IgnoreCase) && !Regex.IsMatch(title, @"\bisa\b", RegexOptions.IgnoreCase));
 
     /// <summary>Een titel die zegt dat het een kaart is, maar niet welke.</summary>
     private static readonly Regex SomeCard = R(
@@ -187,7 +228,7 @@ public static class RetroValue
     /// </summary>
     public static bool IsVague(string title) =>
         SomeCard.IsMatch(title) && !Accessory.IsMatch(title) && !Wanted.IsMatch(title) && !Broken.IsMatch(title) && !IsAccessory(title) &&
-        !Products.Any(p => p.Pattern.IsMatch(title));
+        !NamesOtherModel(title) && !Products.Any(p => p.Pattern.IsMatch(title));
 
     /// <summary>
     /// Welk stuk er volgens de beschrijving te koop staat. Noemt ze er drie of meer, dan is het een

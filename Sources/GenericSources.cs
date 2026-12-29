@@ -1226,7 +1226,7 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
     private static string Ruw(AngleSharp.Dom.IElement target, string? attribute)
     {
         var value = attribute is null
-            ? target.TextContent
+            ? target.LocalName == "body" ? ZichtbareTekst(target) : target.TextContent
             : target.GetAttribute(attribute) ?? "";
 
         // Bij lazy loading staat de foto soms in data-src en soms al in src.
@@ -1242,6 +1242,27 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
         }
 
         return value;
+    }
+
+    /// <summary>
+    /// De tekst van de hele pagina zonder wat er in scripts staat. leboncoin zet al zijn vaste zinnen in een script, ook "Un achat
+    /// est en cours sur cet article": met <c>body::match(...)</c> heette daardoor elk zoekertje gereserveerd (28 december 2026).
+    /// Wie net wel in de scripts wil zoeken, schrijft <c>.</c> (de hele pagina) of <c>script</c>.
+    /// </summary>
+    private static string ZichtbareTekst(AngleSharp.Dom.INode node)
+    {
+        var uit = new System.Text.StringBuilder();
+        void Loop(AngleSharp.Dom.INode n)
+        {
+            foreach (var kind in n.ChildNodes)
+            {
+                if (kind is AngleSharp.Dom.IText tekst) uit.Append(tekst.Data);
+                else if (kind is AngleSharp.Dom.IElement { LocalName: not ("script" or "style" or "template" or "noscript") }) Loop(kind);
+            }
+        }
+
+        Loop(node);
+        return uit.ToString();
     }
 
     // ---------- JSON ----------

@@ -163,7 +163,19 @@ public static class KoopjesChecks
 
         ollama.Tekst = Antwoord("soort_niet_gewenst", "karaoke");
         r = await KeurAfAsync(h, karaoke, "karaoke wil ik niet");
-        Check.Dat(h.GetLessons()[0] is { Enabled: true, Rule: { Sort: "dvd", Words: ["karaoke"] } } && Rij(h, karaoke2).WithheldBy is not null, "een woord uit je reden dat ook in het zoekertje staat");
+        Check.Dat(h.GetLessons()[0] is { Enabled: false, Rule: { Sort: "dvd", Words: ["karaoke"] } } && r.Reply.StartsWith("Voorstel") && Rij(h, karaoke2).WithheldBy is null, "een regel op één woord is na één afkeuring nog een voorstel");
+        r = await KeurAfAsync(h, karaoke, "karaoke wil ik echt niet");
+        Check.Dat(!h.GetLessons()[0].Enabled, "hetzelfde zoekertje nog eens afkeuren telt niet als een tweede");
+        var karaoke3 = L("Dvd karaoke jaren 80");
+        BargainLessons.Remember(new[] { karaoke3 }, HuntKind.Media, h);
+        r = await KeurAfAsync(h, karaoke3, "weer karaoke");
+        Check.Dat(h.GetLessons().Count(x => x.Rule.Words.Contains("karaoke")) == 1 && h.GetLessons()[0].Enabled && r.Reply.StartsWith("Geleerd") && Rij(h, karaoke2).WithheldBy is not null,
+            $"bij een tweede zoekertje gaat ze aan ('{r.Reply}')");
+        BargainLessons.SetEnabled(h.GetLessons()[0].Id, false, h);
+        var karaoke4 = L("Karaoke dvd box");
+        BargainLessons.Remember(new[] { karaoke4 }, HuntKind.Media, h);
+        r = await KeurAfAsync(h, karaoke4, "karaoke");
+        Check.Dat(!h.GetLessons()[0].Enabled, "zette je ze zelf uit, dan blijft ze uit");
 
         ollama.Tekst = Antwoord("soort_niet_gewenst");
         r = await KeurAfAsync(h, engels, "vhs interesseert me niet");
@@ -189,6 +201,11 @@ public static class KoopjesChecks
         var retro = L("Bestway bouee rose wave blaster", label: "Creative Wave Blaster: elders ± € 158");
         BargainLessons.Remember(new[] { retro }, HuntKind.Retro, h);
         Check.Dat(BargainLessons.Words(Rij(h, retro)) is var woorden && woorden.Contains("bouee") && !woorden.Contains("wave") && !woorden.Contains("blaster"), "op wat er net gezocht wordt, kan geen regel komen");
+
+        var mainframe = L("grote partij vintage computer & mainframe onderdelen 60s/70s");
+        BargainLessons.Remember(new[] { mainframe, L("Variadas. placas graficas agp varias marcas") }, HuntKind.Retro, h);
+        Check.Dat(new[] { "grote", "Variadas", "diverse", "große", "pequeña" }.All(BargainLessons.IsTooGeneral) && !BargainLessons.Words(Rij(h, mainframe)).Contains("grote") &&
+                  BargainLessons.Words(Rij(h, mainframe)).Contains("mainframe"), "'grote' en 'variadas' worden nooit een regel, 'mainframe' kan wel");
 
         ollama.Tekst = Antwoord("verzending");
         await KeurAfAsync(h, slecht, "verzendt niet");

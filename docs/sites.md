@@ -605,6 +605,8 @@ Gemeten op 27 december 2026. Alle drie: `ShippingNote`, want verzending naar Bel
 - **Subito** antwoordt de app met 403 "Access Denied" (Akamai), terwijl dezelfde pagina met `curl` wel kwam. Dat
   omzeilen we niet: de site gaat via de brug, in je eigen Chrome. De selectors zijn nagekeken op bewaarde pagina's,
   **de weg via de brug zelf nog niet**. Een prijsfilter kent de site enkel binnen een rubriek in het pad.
+- **`body::match(...)` leest de zichtbare tekst**, zonder scripts (29 december 2026). leboncoin zet al zijn vaste zinnen in een script, dus met de scripts erbij
+  heette elk zoekertje gereserveerd: 43 van de 43 op 28 december. Wie net in de scripts moet zoeken, schrijft `.` of `script`.
 - **Willhaben** zet een Z achter een plaatselijke tijd (11:24 was echt 11:24 in Wenen). `::match(^([^Z]+))` knipt ze eraf.
 - **OLX** weigert zijn zoek-API (`/api/v1/offers`) met 403, maar de gewone zoekpagina niet. Die is wel 2 tot 4 MB groot.
   Zonder `created_at:desc` staat het nieuwste niet vooraan.

@@ -187,7 +187,7 @@ public static class MediaWatch
             gevonden.Add(listing);
         }
 
-        gevonden = BargainLessons.Filter(gevonden, HuntKind.Media, history, sites);
+        gevonden = BargainLessons.Fresh(BargainLessons.Filter(gevonden, HuntKind.Media, history, sites), history);
         if (gevonden.Count == 0) return true;
         Log.Write($"mediakoopjes: {string.Join("; ", gevonden.Select(l => $"'{l.Title.Trim()}' €{l.Price:0.##} ({l.BargainText})"))}");
 
