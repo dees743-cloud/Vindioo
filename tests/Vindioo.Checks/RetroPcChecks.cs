@@ -138,7 +138,10 @@ public static class RetroPcChecks
             {
                 "Lote 8 Memorias RAM SIMM 72 pines", "Lote 5 Tarjetas de Red Antiguas", "Lot PCI netwerkkaarten TP-Link Netgear", "Lote de 27 Tarjetas PCMCIA Variadas",
                 "Konvolut:10x ATX PC-Netzteile / Retro Hardware", "Grafikkarten Konvolut \"defekt \"", "8 Stück Alte PCie Grafikkarten Konvolut", "Partij laptop videokaarten NVIDIA ATI",
-                "Lote de Juegos PC Retro (2004-2006)", "GEZOCHT: Partij / Losse Videokaarten", "Oude ISA geluidskaart", "Lotto riviste giochi per il mio computer"
+                "Lote de Juegos PC Retro (2004-2006)", "GEZOCHT: Partij / Losse Videokaarten", "Oude ISA geluidskaart", "Lotto riviste giochi per il mio computer",
+                // Gemeld op 28 en 29 december 2026.
+                "Lote 8 Tarjetas Telefónicas Alemanas Vintage (1991-1993) - Deutsche Telekom", "E19-LOTE 4 TARJETAS COMERCIALES ANTIGUAS SIN CIRCULAR,CUIOSAS.HISTORIA POSTAL",
+                "Lot de 7 anciennes cartes postales, couple, amour, PC Paris, Sapho, JDA", "Lotto: 3 masterizzatori/lettori  e lettore schede", "Lot oude ansichtkaarten"
             };
             var lotFout = loten.Where(t => !RetroValue.IsVagueLot(t)).Concat(geenLot.Where(t => RetroValue.IsVagueLot(t))).ToList();
             Check.Dat(lotFout.Count == 0, $"{loten.Length} loten oude kaarten herkend, {geenLot.Length} keer iets anders niet ({string.Join(" / ", lotFout)})");
@@ -591,6 +594,7 @@ public static class RetroPcChecks
         (instellingen.Tray, instellingen.Telegram, instellingen.Email) = (true, false, false);
         var berichten = new List<string>();
 
+        RetroValue.UseStartValues = false;
         try
         {
             // Eerst een kanaal dat faalt: dan geldt er niets als gemeld.
@@ -626,6 +630,7 @@ public static class RetroPcChecks
         finally
         {
             Notifier.ShowTrayBalloon = null;
+            RetroValue.UseStartValues = true;
             (instellingen.Tray, instellingen.Telegram, instellingen.Email) = (tray, telegram, email);
         }
 
@@ -653,7 +658,7 @@ public static class RetroPcChecks
         uitkomst.All.AddRange(new[] { verkocht, duurVerzonden, ongetest });
         var voorVerkocht = gevraagd;
         await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);
-        Check.Dat(verkocht.BargainText == "3dfx Voodoo 2: verkocht voor ± € 110, winst tot € 60", $"een echte verkoopprijs gaat voor de vraagprijzen ('{verkocht.BargainText}')");
+        Check.Dat(verkocht.BargainText == "3dfx Voodoo 2: verkocht voor ± € 110, winst vóór verzending tot € 60", $"een echte verkoopprijs gaat voor de vraagprijzen ('{verkocht.BargainText}')");
         Check.Dat(duurVerzonden.BargainText == "", "met dure verzending is het geen koopje");
         Check.Dat(ongetest.BargainText == "3dfx Voodoo 2: verkocht voor ± € 110, met verzending ± € 40, winst tot € 70, ongetest", $"en 'untested' staat erbij ('{ongetest.BargainText}')");
         await RetroWatch.CheckAsync(z, uitkomst, history, sites, false);

@@ -69,3 +69,30 @@ nagesynchroniseerd. Bij platen en cd's telt enkel wat er staat, want Black Sabba
 
 Dit telt ook mee in de prijs (`MediaHunt.SameLanguage`): een film ligt enkel naast verkopen in zijn eigen taal, en een vhs die niet
 Engelstalig is krijgt de prijs uit de titellijst niet.
+
+## Sinds je vorige bezoek, en alles op de kaart
+
+Het tabblad draagt een groen getal: hoeveel er gemeld is en nog geen oordeel kreeg sinds je er laatst keek
+(`AppSettings.BargainsViewedAt`, `CountBargainsSince`). Open je het tabblad en is er iets nieuws, dan staat de periode vanzelf op
+"Sinds je vorige bezoek". Op de kaart zelf zitten "Openen op de site" en de ster. Een klik op de melding op je pc opent dit
+tabblad (`Notifier.LastBalloonWasBargains`).
+
+## Gekocht en verkocht
+
+Bij een koopje vul je in wat je betaalde en waarvoor je het verkocht (`boughtPrice`, `soldPrice` en `soldAt` in `bargainlog`). De
+kaart toont de winst, en rechtsboven staat het totaal van wat in de lijst staat. Bij de retro-jacht telt je eigen verkoop daarna mee
+als verkoopprijs van dat stuk (`GetOwnSales`, `RetroWatch.Proceeds`). `LogBargain` komt niet aan die bedragen, dus ze blijven staan
+als het zoekertje opnieuw gemeld wordt.
+
+## Oordelen vanuit Telegram
+
+Staan foto's bij Telegram aan, dan krijgen de eerste zes koopjes elk een eigen bericht met foto en de knoppen "Koopje" en "Geen
+koopje"; de rest komt samen in een lijst. Een antwoord op zo'n bericht is je reden, en die gaat dezelfde weg als op het tabblad.
+
+- **Vindioo vraagt het zelf aan Telegram** (`getUpdates`), bij elke tik van de planner en enkel als er de laatste 30 dagen een bericht
+  met knoppen vertrok. Telegram houdt een druk op de knop hoogstens 24 uur vast: staat Vindioo langer uit, dan is hij verloren.
+- **Enkel uit jouw eigen chat.** Een bot is voor iedereen te vinden; wat uit een andere chat komt, telt niet.
+- **Eén Vindioo per bot.** Vragen een pc en een laptop allebei updates van dezelfde bot, dan krijgt maar één van de twee ze.
+- Welk bericht bij welk zoekertje hoort, staat in de tabel `telegrammessages`.
+
+De controles spelen dit na met een Telegram op 127.0.0.1 (`VerbeteringChecks`). Naar een echte bot is het nog niet geproefd.

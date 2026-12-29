@@ -29,6 +29,9 @@ public sealed class TrayIcon : IDisposable
     /// <summary>Wordt aangeroepen wanneer de gebruiker in het menu "Eerstvolgende zoekopdracht nu uitvoeren" kiest.</summary>
     public Action? SearchNowRequested { get; set; }
 
+    /// <summary>Er is op een melding over koopjes geklikt.</summary>
+    public Action? BargainsRequested { get; set; }
+
     public TrayIcon(Window window)
     {
         _window = window;
@@ -41,7 +44,11 @@ public sealed class TrayIcon : IDisposable
         };
 
         _icon.DoubleClick += (_, _) => Show();
-        _icon.BalloonTipClicked += (_, _) => Show();
+        _icon.BalloonTipClicked += (_, _) =>
+        {
+            Show();
+            if (Notifier.LastBalloonWasBargains) BargainsRequested?.Invoke();
+        };
 
         var menu = new ContextMenuStrip { RenderMode = ToolStripRenderMode.System };
 

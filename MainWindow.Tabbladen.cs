@@ -388,6 +388,8 @@ public partial class MainWindow
         // Hetzelfde zoekertje kan in beide lijsten staan; die andere moet volgen.
         foreach (var other in _results.Where(r => r.Key == listing.Key))
             other.IsFavorite = listing.IsFavorite;
+        foreach (var record in _bargains.Where(r => r.Listing.Key == listing.Key))
+            record.Listing.IsFavorite = listing.IsFavorite;
 
         UpdateEmptyHints();
     }

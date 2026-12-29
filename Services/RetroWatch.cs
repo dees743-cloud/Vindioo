@@ -328,7 +328,7 @@ public static class RetroWatch
                 else verkochtOpgezocht = SoldLookupsPerTurn;
             }
 
-            var opbrengst = SoldValue(Saved(history, product, SoldKey(product))?.Prices);
+            var opbrengst = Proceeds(product, history);
 
             foreach (var listing in kandidaten)
             {
@@ -346,7 +346,7 @@ public static class RetroWatch
                                           (kost > listing.Price ? $", met verzending ± {PriceRange.Euro(kost)}" : "") +
                                           // "Tot": wat verkopen zelf kost, verschilt per site en zit er niet in.
                                           // Verzendt de site niet hierheen, dan weten we die kost niet: zeg het erbij.
-                                          (opbrengst is { } w ? $", winst {(Site(listing)?.ShippingNote is { Length: > 0 } ? "vóór verzending " : "")}tot {PriceRange.Euro(w - kost)}" : "");
+                                          (opbrengst is { } w ? $", winst {(listing.ShippingCost is null ? "vóór verzending " : "")}tot {PriceRange.Euro(w - kost)}" : "");
                 }
                 // Een topstuk zonder prijs: enkel als het er net bijkwam, anders krijg je de
                 // hele voorraad "bieden" in één keer.
@@ -427,7 +427,7 @@ public static class RetroWatch
         if (gevonden.Count == 0) return true;
         Log.Write($"retro-koopjes: {string.Join("; ", gevonden.Select(l => $"'{l.Title.Trim()}' €{l.Price:0.##} ({l.BargainText})"))}");
 
-        if (notify && !await Notifier.NotifyBargainsAsync(gevonden)) return false;
+        if (notify && !await Notifier.NotifyBargainsAsync(gevonden, history: history)) return false;
 
         BargainLessons.Remember(gevonden, HuntKind.Retro, history);
         return true;
@@ -452,8 +452,18 @@ public static class RetroWatch
     /// <summary>De waarde van een stuk uit wat al bewaard is: de verkoopprijs, en anders de vraagprijs.</summary>
     /// <param name="hier">Wat er deze beurt te koop staat.</param>
     private static decimal? Reference(RetroProduct product, HistoryStore history, IReadOnlyList<MarketPrice> hier, string eigen) =>
-        SoldValue(Saved(history, product, SoldKey(product))?.Prices) ??
+        Proceeds(product, history) ??
         Median(Together(hier, Saved(history, product, product.Name)?.Prices), eigen)?.Median;
+
+    /// <summary>
+    /// Wat een stuk opbrengt: uit de verkopen op eBay en die van jezelf, en zolang die er te weinig zijn uit de
+    /// startprijs (<see cref="RetroValue.StartValue"/>).
+    /// </summary>
+    internal static decimal? Proceeds(RetroProduct product, HistoryStore history)
+    {
+        var eigen = history.GetOwnSales(HuntKind.Retro).Where(p => p.Price >= 3 && RetroValue.IsComparable(product, p.Title));
+        return SoldValue((Saved(history, product, SoldKey(product))?.Prices ?? new()).Concat(eigen).ToList()) ?? RetroValue.StartValue(product);
+    }
 
     /// <summary>De prijzen van nu en de bewaarde samen, elk zoekertje één keer.</summary>
     private static List<MarketPrice> Together(IEnumerable<MarketPrice> hier, IEnumerable<MarketPrice>? bewaard) =>

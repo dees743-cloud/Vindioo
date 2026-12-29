@@ -237,3 +237,13 @@ Zo zie je welke versie draait: bovenaan `background.js` staat een `console.log` 
 een versienummer. Staat die regel niet in de console van de service worker, dan
 draait Chrome nog de oude. Het huidige stempel is **versie 6** (de kopregel
 `X-Vindioo-Brug`, zodat enkel de extensie een verkeerde koppelcode kan melden).
+
+## Wat er bijkwam op 29 december 2026
+
+- **Het logboek schuift door.** Boven 2 MB wordt het `vindioo-log.1.txt`, en het vorige `.2`. Vroeger werd het gewist. Elke dag begint
+  met een kop met de datum, want de regels zelf dragen enkel het uur.
+- **Wat stil uitvalt, staat rechts onderaan** met een geel driehoekje (`Troubles`): een meldingskanaal dat faalt terwijl een ander wel
+  lukt, Ollama dat uit staat, een mislukte reservekopie. Het verdwijnt zodra het weer lukt.
+- **De versie toont welke bouw het is**: nummer, commit en bouwdatum, en bij zweven de map. Er stonden twee versies op de pc die allebei
+  0.24.0 heetten.
+- **De controles in delen**: `--deel 1/6` tot `--deel 6/6` naast elkaar. Alles samen duurt zo een minuut in plaats van ruim drie.

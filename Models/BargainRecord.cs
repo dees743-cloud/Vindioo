@@ -31,6 +31,7 @@ public sealed class BargainRecord : ObservableObject
             OnPropertyChanged(nameof(IsGood));
             OnPropertyChanged(nameof(IsBad));
             OnPropertyChanged(nameof(IsJudged));
+            OnPropertyChanged(nameof(ShowsTrade));
         }
     }
 
@@ -67,6 +68,63 @@ public sealed class BargainRecord : ObservableObject
 
     /// <summary>Wacht de reden nog op de AI? Die stond dan uit.</summary>
     public bool IsPending { get; set; }
+
+    // ---------- gekocht en verkocht ----------
+
+    private decimal? _boughtPrice, _soldPrice;
+
+    /// <summary>Wat je ervoor betaalde, met alles erbij. Null: niet gekocht.</summary>
+    public decimal? BoughtPrice
+    {
+        get => _boughtPrice;
+        set { if (SetProperty(ref _boughtPrice, value)) Verhandeld(); }
+    }
+
+    /// <summary>Wat je ervoor kreeg.</summary>
+    public decimal? SoldPrice
+    {
+        get => _soldPrice;
+        set { if (SetProperty(ref _soldPrice, value)) Verhandeld(); }
+    }
+
+    private static readonly System.Globalization.CultureInfo Belgisch = System.Globalization.CultureInfo.GetCultureInfo("nl-BE");
+    public string BoughtText => _boughtPrice?.ToString("0.##", Belgisch) ?? "";
+    public string SoldText => _soldPrice?.ToString("0.##", Belgisch) ?? "";
+
+    /// <summary>
+    /// Een bedrag zoals je het typt: "12,50", "12.50", "€ 1.250" of "1.250,00". Leeg is geen bedrag.
+    /// </summary>
+    /// <returns>False als er iets anders staat dan een bedrag.</returns>
+    public static bool TryAmount(string text, out decimal? amount)
+    {
+        amount = null;
+        var t = text.Replace("€", "").Replace(" ", "").Replace("\u00A0", "");
+        if (t.Length == 0) return true;
+
+        // Een punt met precies drie cijfers erachter scheidt duizendtallen.
+        if (System.Text.RegularExpressions.Regex.IsMatch(t, @"^[0-9]{1,3}(\.[0-9]{3})+(,[0-9]{1,2})?$")) t = t.Replace(".", "");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(t, @"^[0-9]{1,6}([.,][0-9]{1,2})?$")) return false;
+
+        amount = decimal.Parse(t.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
+        return true;
+    }
+
+    private void Verhandeld()
+    {
+        OnPropertyChanged(nameof(BoughtText));
+        OnPropertyChanged(nameof(SoldText));
+        OnPropertyChanged(nameof(Profit));
+        OnPropertyChanged(nameof(TradeText));
+        OnPropertyChanged(nameof(ShowsTrade));
+    }
+
+    /// <summary>Je echte winst, zodra allebei gekend zijn.</summary>
+    public decimal? Profit => _soldPrice - _boughtPrice;
+
+    public string TradeText => Profit is { } p ? p >= 0 ? $"Winst € {p:0.##}" : $"Verlies € {-p:0.##}" : _boughtPrice is not null ? "Nog niet verkocht" : "";
+
+    /// <summary>De velden horen bij wat jij een koopje vond, of al kocht.</summary>
+    public bool ShowsTrade => IsGood || _boughtPrice is not null || _soldPrice is not null;
 
     public string WhenLabel => FoundAt.Date == DateTime.Today ? $"vandaag {FoundAt:HH:mm}"
         : FoundAt.Date == DateTime.Today.AddDays(-1) ? $"gisteren {FoundAt:HH:mm}" : $"{FoundAt:dd/MM/yyyy HH:mm}";

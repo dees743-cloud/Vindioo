@@ -80,6 +80,9 @@ public static class AppPaths
     /// </summary>
     public static string RepairFolder => Path.Combine(Folder, "herstel");
 
+    /// <summary>De dagelijkse kopieën van de databank; zie <see cref="DatabaseBackup"/>.</summary>
+    public static string BackupFolder => Path.Combine(Folder, "reservekopie");
+
     // Bij deze twee kan het hernoemen in de map mislukt zijn terwijl de map zelf wel
     // verhuisde. Dan de oude naam blijven gebruiken, anders begint de app met een
     // lege databank naast de volle.

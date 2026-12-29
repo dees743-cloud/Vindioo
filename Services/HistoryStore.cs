@@ -23,7 +23,23 @@ public partial class HistoryStore
         Directory.CreateDirectory(AppPaths.Folder);
         _connectionString = $"Data Source={AppPaths.DatabaseFile}";
 
-        if (Initialize()) StartpuntBekeken();
+        bool nieuweKolom;
+        try
+        {
+            nieuweKolom = Initialize();
+        }
+        catch (SqliteException ex) when (DatabaseBackup.IsDamage(ex))
+        {
+            // Beschadigd: vroeger startte Vindioo dan niet meer.
+            Log.Write($"de databank is beschadigd - {ex.Message}");
+            if (DatabaseBackup.Restore(AppPaths.DatabaseFile, AppPaths.BackupFolder, DateTime.Now) is not { } dag) throw;
+
+            Log.Write($"de reservekopie van {dag} is teruggezet; het stukke bestand staat ernaast");
+            Troubles.Set("databank", $"Je databank was beschadigd. De kopie van {dag} is teruggezet; wat er daarna bijkwam, is weg.");
+            nieuweKolom = Initialize();
+        }
+
+        if (nieuweKolom) StartpuntBekeken();
     }
 
     /// <summary>

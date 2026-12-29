@@ -34,6 +34,9 @@ public static class Notifier
     /// </summary>
     public static Action<string, string>? ShowTrayBalloon { get; set; }
 
+    /// <summary>Ging de laatste ballon over koopjes? Een klik erop opent dan dat tabblad.</summary>
+    public static bool LastBalloonWasBargains { get; private set; }
+
     /// <summary>
     /// Meldt de nieuwe resultaten van één zoekopdracht via alle kanalen die
     /// aanstaan. Een kanaal dat mislukt houdt de rest niet tegen: de melding is
@@ -60,8 +63,9 @@ public static class Notifier
     /// Retro-pc-spullen die ver onder de marktprijs zitten, met erbij wat ze elders kosten. Zie
     /// <see cref="RetroWatch"/>.
     /// </summary>
+    /// <param name="history">Om te onthouden welk Telegram-bericht bij welk zoekertje hoort (<see cref="TelegramVerdicts"/>).</param>
     public static async Task<bool> NotifyBargainsAsync(IReadOnlyList<Listing> koopjes,
-        string enkel = "retro-koopje", string meervoud = "retro-koopjes")
+        string enkel = "retro-koopje", string meervoud = "retro-koopjes", HistoryStore? history = null)
     {
         if (koopjes.Count == 0) return true;
 
@@ -85,11 +89,8 @@ public static class Notifier
         return await Verstuur($"{koopjes.Count} {meervoud}", settings,
             () => ShowTray(titel, string.Join(Environment.NewLine, koopjes.Take(3)
                 .Select(l => $"{Kort(l.Title.Trim())} — {Prijs(l)} ({l.BargainText})")
-                .Concat(koopjes.Count > 3 ? new[] { $"en nog {koopjes.Count - 3}..." } : Array.Empty<string>()))),
-            () => SendTelegramAsync(settings, titel, string.Join("\n", koopjes.Take(Hoogstens)
-                .Select(l => $"• <a href=\"{Escape(l.Url)}\">{Escape(Kort(l.Title.Trim(), 100))}</a> — <b>{Escape(Prijs(l))}</b>\n" +
-                             $"{Escape(l.BargainText)} · {Escape(l.Source)}")
-                .Append(Escape(meer)))),
+                .Concat(koopjes.Count > 3 ? new[] { $"en nog {koopjes.Count - 3}..." } : Array.Empty<string>())), koopjes: true),
+            () => SendTelegramBargainsAsync(settings, titel, koopjes.Take(Hoogstens).ToList(), Prijs, meer, history),
             () => SendEmailAsync(settings, titel, "<ul>" + string.Concat(koopjes.Take(Hoogstens)
                 .Select(l => $"<li><a href=\"{Escape(l.Url)}\">{Escape(l.Title.Trim())}</a> — <b>{Escape(Prijs(l))}</b>, " +
                              $"{Escape(l.BargainText)} <span style=\"color:#888\">({Escape(l.Source)})</span></li>")) +
@@ -117,10 +118,14 @@ public static class Notifier
             {
                 await stuur();
                 gelukt.Add(kanaal);
+                Troubles.Set("melding " + kanaal, null);
             }
             catch (Exception ex)
             {
                 Log.Write($"melding ({kanaal}) mislukte - {ex.Message}");
+
+                // Op het scherm, want lukt een ander kanaal wel, dan merk je hier niets van.
+                Troubles.Set("melding " + kanaal, $"De laatste melding via {kanaal} is niet vertrokken: {Kort(ex.Message, 120)}");
             }
         }
 
@@ -146,8 +151,9 @@ public static class Notifier
     }
 
     /// <summary>De ballon; zonder pictogram in het systeemvak (venster nog niet geladen) telt die als mislukt.</summary>
-    private static Task ShowTray(string titel, string tekst)
+    private static Task ShowTray(string titel, string tekst, bool koopjes = false)
     {
+        LastBalloonWasBargains = koopjes;
         if (ShowTrayBalloon is null) throw new InvalidOperationException("er is geen pictogram in het systeemvak");
         ShowTrayBalloon(titel, tekst);
         return Task.CompletedTask;
@@ -548,6 +554,66 @@ public static class Notifier
         if (rest.Count > 0) await SendTelegramAsync(settings, "", TelegramTekst(rest));
     }
 
+    /// <summary>Zoveel koopjes krijgen een eigen bericht met foto en knoppen; de rest komt samen in een lijst.</summary>
+    internal const int BargainPhotos = 6;
+
+    /// <summary>
+    /// Koopjes op je telefoon: elk met zijn foto en de knoppen "Koopje" en "Geen koopje". Net bij een lot beslist de foto. Weigert
+    /// Telegram de foto, dan gaat hetzelfde bericht als tekst, met dezelfde knoppen. Staan foto's uit, dan blijft het één lijst.
+    /// </summary>
+    private static async Task SendTelegramBargainsAsync(NotifySettings settings, string titel, IReadOnlyList<Listing> koopjes,
+        Func<Listing, string> prijs, string meer, HistoryStore? history)
+    {
+        string Regel(Listing l, int maximum = 100) =>
+            $"<a href=\"{Escape(l.Url)}\">{Escape(Kort(l.Title.Trim(), maximum))}</a> — <b>{Escape(prijs(l))}</b>\n{Escape(l.BargainText)} · {Escape(l.Source)}";
+
+        var los = settings.TelegramPhotos ? koopjes.Take(BargainPhotos).ToList() : new();
+        var lijst = koopjes.Skip(los.Count).Select(l => "• " + Regel(l)).Append(Escape(meer)).Where(r => r.Length > 0).ToList();
+
+        // De titel eerst: lukt die niet, dan is er niets vertrokken en komt alles de volgende beurt opnieuw.
+        await SendTelegramAsync(settings, titel, los.Count == 0 ? string.Join("\n", lijst) : "");
+
+        foreach (var listing in los)
+        {
+            var tekst = PastOpTelegram(Regel(listing, TitelMaximum), TelegramBijschriftMaximum);
+            JsonElement? bericht = null;
+
+            if (listing.LargeImage.Length > 0)
+            {
+                try
+                {
+                    bericht = await TelegramAanroepAsync(settings, "sendPhoto", new
+                    {
+                        chat_id = settings.TelegramChatId, photo = listing.LargeImage, caption = tekst, parse_mode = "HTML",
+                        reply_markup = TelegramVerdicts.Buttons()
+                    });
+                }
+                catch (Exception ex)
+                {
+                    Log.Write($"melding (Telegram): foto van '{listing.Title}' ging niet mee - {ex.Message}");
+                }
+            }
+
+            try
+            {
+                bericht ??= await TelegramAanroepAsync(settings, "sendMessage", new
+                {
+                    chat_id = settings.TelegramChatId, text = tekst, parse_mode = "HTML", disable_web_page_preview = true,
+                    reply_markup = TelegramVerdicts.Buttons()
+                });
+                if (bericht.Value.TryGetProperty("message_id", out var id)) history?.AddTelegramMessage(id.GetInt64(), listing.Key);
+            }
+            catch (Exception ex)
+            {
+                // Eén bericht dat niet lukt, mag niet alles opnieuw laten versturen: dan komt het bij de lijst.
+                Log.Write($"melding (Telegram): '{listing.Title}' ging niet apart mee - {ex.Message}");
+                lijst.Insert(0, "• " + Regel(listing));
+            }
+        }
+
+        if (los.Count > 0 && lijst.Count > 0) await SendTelegramAsync(settings, "", string.Join("\n", lijst));
+    }
+
     /// <summary>
     /// Het bijschrift onder een foto (zie <see cref="TelegramBijschriftMaximum"/>). Enkel de
     /// titel kan echt lang zijn, dus die wordt ingekort, als tekst en voor ze HTML wordt. Tot 22
@@ -574,19 +640,27 @@ public static class Notifier
         return PastOpTelegram($"<b>{Escape(titel)}</b>{onder}", TelegramBijschriftMaximum);
     }
 
-    /// <summary>Eén aanroep naar de bot-API, met een leesbare fout als het misgaat.</summary>
-    private static async Task TelegramAanroepAsync(NotifySettings settings, string methode, object payload)
+    /// <summary>Enkel voor de controles: een nagebootste Telegram op deze pc.</summary>
+    internal static string TelegramAdres { get; set; } = "https://api.telegram.org";
+
+    /// <summary>Eén aanroep naar de bot-API, met een leesbare fout als het misgaat. Geeft terug wat er in <c>result</c> staat.</summary>
+    internal static async Task<JsonElement> TelegramAanroepAsync(NotifySettings settings, string methode, object payload,
+                                                                 CancellationToken ct = default)
     {
         if (settings.TelegramToken.Length == 0 || settings.TelegramChatId.Length == 0)
             throw new InvalidOperationException("Telegram is niet volledig ingesteld.");
 
-        var url = $"https://api.telegram.org/bot{settings.TelegramToken}/{methode}";
+        var url = $"{TelegramAdres}/bot{settings.TelegramToken}/{methode}";
 
-        using var response = await Http.PostAsJsonAsync(url, payload);
+        using var response = await Http.PostAsJsonAsync(url, payload, ct);
+        var fout = await response.Content.ReadAsStringAsync(ct);
 
-        if (response.IsSuccessStatusCode) return;
+        if (response.IsSuccessStatusCode)
+        {
+            using var doc = JsonDocument.Parse(fout);
+            return doc.RootElement.TryGetProperty("result", out var result) ? result.Clone() : default;
+        }
 
-        var fout = await response.Content.ReadAsStringAsync();
         throw new InvalidOperationException($"Telegram gaf {(int)response.StatusCode}: {fout}");
     }
 
@@ -597,7 +671,9 @@ public static class Notifier
     /// </summary>
     public static async Task<string?> FindTelegramChatIdAsync(string token)
     {
-        var url = $"https://api.telegram.org/bot{token}/getUpdates";
+        // De soorten erbij: Telegram onthoudt wat er de vorige keer gevraagd werd, en TelegramVerdicts vraagt minder.
+        var url = $"{TelegramAdres}/bot{token}/getUpdates?allowed_updates=" +
+                  Uri.EscapeDataString("[\"message\",\"channel_post\",\"edited_message\",\"callback_query\"]");
 
         using var response = await Http.GetAsync(url);
         var json = await response.Content.ReadAsStringAsync();

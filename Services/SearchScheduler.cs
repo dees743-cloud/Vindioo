@@ -278,6 +278,12 @@ public class SearchScheduler
             Log.Write($"planner: de veilingwaarschuwing liep vast - {ex.Message}");
         }
 
+        MaakReservekopie(nu);
+
+        // Je oordelen uit Telegram. Ook terwijl er gezocht wordt, want dit raakt geen enkele site.
+        // Niet afwachten: een reden lezen laat de AI op deze pc soms een halve minuut werken.
+        _ = TelegramVerdicts.TickAsync(_history, _runner.Sites);
+
         // De prijswacht WEL achter de rem hieronder, en dat is het verschil met hierboven: deze
         // doet verzoeken. Hem naast een lopende zoekopdracht laten werken zou dezelfde site
         // tegelijk van twee kanten aanspreken, en dat is precies het patroon waar een site op
@@ -297,7 +303,8 @@ public class SearchScheduler
             !s.IsRunning &&
             s.Schedule.Mode != ScheduleMode.Off &&
             s.Schedule.WithinWindow(nu) &&
-            s.Schedule.NextRun(s.LastRun, nu) is { } moment && moment <= nu);
+            s.Schedule.NextRun(s.LastRun, nu) is { } moment && moment <= nu &&
+            !(s.IsHunt && TeKortNaAndereJacht(s, _searches, nu)));
 
         if (aanDeBeurt is null) return;
 
@@ -312,6 +319,43 @@ public class SearchScheduler
             _busy = false;
         }
     }
+
+    /// <summary>Zo lang zit er tussen het einde van de ene jacht en het begin van de andere.</summary>
+    internal static readonly TimeSpan BetweenHunts = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// Twee jachten vlak na elkaar vragen dezelfde sites een kwartier lang tientallen keren iets, en Vinted weigerde toen een keer
+    /// (28 december 2026). De planner laat er daarom een kwartier tussen. Zelf starten mag altijd.
+    /// </summary>
+    internal static bool TeKortNaAndereJacht(SavedSearch search, IEnumerable<SavedSearch> alle, DateTime nu) =>
+        alle.Any(a => a.Id != search.Id && a.IsHunt && a.LastRun is { } klaar && klaar <= nu && nu - klaar < BetweenHunts);
+
+    private DateTime _kopieGeprobeerd;
+
+    /// <summary>De kopie van vandaag, op een achtergronddraad. Mislukt het, dan hoogstens elk uur opnieuw.</summary>
+    private void MaakReservekopie(DateTime nu)
+    {
+        if (_kopieGeprobeerd.Date == nu.Date && (_kopieGelukt || nu - _kopieGeprobeerd < TimeSpan.FromHours(1))) return;
+        _kopieGeprobeerd = nu;
+        _kopieGelukt = false;
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                if (DatabaseBackup.MakeIfDue(AppPaths.DatabaseFile, AppPaths.BackupFolder, nu)) Log.Write("reservekopie van de databank gemaakt");
+                _kopieGelukt = true;
+                Troubles.Set("reservekopie", null);
+            }
+            catch (Exception ex)
+            {
+                Log.Write($"de reservekopie van de databank mislukte - {ex.Message}");
+                Troubles.Set("reservekopie", $"De dagelijkse reservekopie van je gegevens mislukte: {ex.Message}");
+            }
+        });
+    }
+
+    private volatile bool _kopieGelukt;
 
     /// <summary>
     /// Wanneer de eerstvolgende zoekopdracht aan de beurt is, of null wanneer er

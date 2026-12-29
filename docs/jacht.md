@@ -249,3 +249,18 @@ een jacht staat de controle op "verdacht leeg" uit: 0 voor "3dfx" na 40 voor
 
 Een site die niet op datum sorteert, kan bij een breed woord een nieuw zoekertje voorbij de
 eerste 100 zetten. Nieuwste eerst vragen hoort in het sitebestand.
+
+## Startprijzen, woorden die iets opleverden, en rust
+
+- **Startprijzen.** Er wordt één stuk per beurt opgezocht bij de verkopen, dus de meeste stukken hadden nog geen verkoopprijs. Tot er
+  drie zijn, geldt de mediaan van de 738 eBay-verkopen hierboven (`RetroValue.StartValue`, twaalf stukken). Echte verkopen winnen
+  altijd, en die van jezelf tellen mee.
+- **"Winst vóór verzending tot"** staat er zodra de verzendkost niet gekend is. Vroeger stond er dan "winst tot", alsof verzending
+  gratis was. Er wordt geen bedrag verzonnen.
+- **Een zoekwoord dat al een koopje opleverde** (en dat jij niet afkeurde) krijgt één plaats per beurt, op voorwaarde dat het niet in
+  de laatste drie beurten zat. Er komt geen verzoek bij: het neemt de plaats van een ander woord in. Loten tellen niet mee, want die
+  geeft elk breed woord.
+- **Een kwartier tussen twee jachten** (`SearchScheduler.BetweenHunts`). Vlak na elkaar kregen dezelfde sites een half uur lang vragen,
+  en toen weigerde Vinted (28 december 2026). Zelf starten mag altijd.
+- **Kaarten die geen computerkaarten zijn**: telefoonkaarten, prentkaarten en visitekaartjes werden gemeld als lot oude kaarten. Van de
+  44 gemelde loten waren er zo drie, en een vierde was een lot cd-branders.

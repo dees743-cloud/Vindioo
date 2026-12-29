@@ -60,7 +60,7 @@ Twee valkuilen die daarbij horen:
   er gebeurde in `MigrationNote`, en `App` schrijft dat weg.
 - Opstarten met Windows bewaart het **volledige pad** van de exe. Na het hernoemen wees
   dat naar `zoekhulp.exe`, die niet meer bestaat, en dan start Windows stilletjes niets.
-  `Autostart.RefreshPath` zet het bij elke start gelijk.
+  `Autostart.RefreshPath` zet het gelijk zodra de oude exe weg is.
 
 ## De versie
 
@@ -560,10 +560,8 @@ Wat daarbij hoort:
 - **Dezelfde gegevens als vanuit Visual Studio**: `%APPDATA%\Vindioo`, met dezelfde sites,
   favorieten en zoekopdrachten. En er draait er maar één tegelijk: sluit de ene voor je de
   andere start.
-- **Opstarten met Windows volgt de exe die het laatst draaide.** `Autostart.RefreshPath` zet het
-  pad bij elke start gelijk. Start je vanuit Visual Studio, dan wijst het naar
-  `bin\Debug\...\Vindioo.exe`; start je daarna de gepubliceerde, dan naar die. Wie wil dat
-  Windows de gepubliceerde start, start die dus één keer na het werken in Visual Studio.
+- **Opstarten met Windows blijft bij de exe waarmee je het aanzette**, zolang die bestaat (sinds
+  29 december 2026). Wil je een andere, zet het dan daar uit en weer aan.
 - **Proefstarten vanuit de Claude-app** gebeurt met `VINDIOO_DATA` naar een lege map (zie "Fouten
   opsporen" over de omgeleide gegevensmap). Het register hoeft daarbij niet bewaakt te worden:
   ook dat is vanuit de Claude-app omgeleid, dus de proef kan het echte "opstarten met Windows"
@@ -677,3 +675,13 @@ Wat daarbij hoort:
 - **De brug zegt waarom ze niet werkt** (verkeerde koppelcode, extensie uit, geen Chrome),
   zowel in de app als in de popup van de extensie, en slaat de brugsites dan meteen over
 - Maar **één Vindioo tegelijk**; een tweede start haalt het open venster naar voren
+
+## De reservekopie van de databank
+
+`DatabaseBackup` maakt elke dag een kopie in `reservekopie\vindioo-JJJJ-MM-DD.db`, en houdt er zeven. Met de reservekopie van SQLite
+zelf, zodat een halve schrijfbeurt niet mee kan, en elke kopie wordt nagekeken voor ze een oude verdringt. Is de databank bij het
+starten beschadigd (SQLite-fout 11 of 26), dan zet Vindioo de jongste goede kopie terug en zegt het van welke dag ze is; het stukke
+bestand blijft ernaast staan. De sitebestanden en `instellingen.json` zitten er niet in: daarvoor is er "Alles exporteren".
+
+`Autostart.RefreshPath` neemt de opstart met Windows enkel nog over als de exe die er stond niet meer bestaat. Vroeger won wie het
+laatst gestart was, dus ook een oude versie uit Downloads.

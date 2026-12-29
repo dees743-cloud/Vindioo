@@ -419,6 +419,8 @@ public class SearchRunner
             // geleverd wat de moeite is, zodat een site die halverwege weigert niet alles
             // meeneemt. Geeft alles terug wat er binnenkwam, ook de ruis: de veldcontrole en het
             // ijkpunt meten de site, en niet het oordeel.
+            var leverdeOp = search.IsHunt && media is null ? _history.GetProductiveTerms() : null;
+
             async Task<List<Listing>> JaagAsync(ISearchSource bron, SiteDefinition def, SearchFilters filters,
                                                 Action<IReadOnlyList<Listing>> lever)
             {
@@ -429,7 +431,7 @@ public class SearchRunner
 
                 lock (jachtGelukt) jachtGelukt[def.Name] = gelukt;
 
-                foreach (var woord in media?.TermsForTurn(def, gedaan) ?? RetroPc.TermsForTurn(def, gedaan))
+                foreach (var woord in media?.TermsForTurn(def, gedaan) ?? RetroPc.TermsForTurn(def, gedaan, leverdeOp))
                 {
                     ct.ThrowIfCancellationRequested();
                     status?.Report($"{def.Name}: {woord}...");

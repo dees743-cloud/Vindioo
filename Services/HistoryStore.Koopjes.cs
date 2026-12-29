@@ -56,6 +56,16 @@ public partial class HistoryStore
             """;
         maak.ExecuteNonQuery();
         AddColumn(connection, "lessons", "proposedFor", "TEXT NOT NULL DEFAULT ''");
+
+        // Wat je er zelf voor betaalde en voor kreeg.
+        AddColumn(connection, "bargainlog", "boughtPrice", "REAL");
+        AddColumn(connection, "bargainlog", "soldPrice", "REAL");
+        AddColumn(connection, "bargainlog", "soldAt", "TEXT");
+
+        // Welk bericht in Telegram bij welk zoekertje hoort; zie TelegramVerdicts.
+        using var berichten = connection.CreateCommand();
+        berichten.CommandText = "CREATE TABLE IF NOT EXISTS telegrammessages (id INTEGER PRIMARY KEY, key TEXT NOT NULL, sentAt TEXT NOT NULL)";
+        berichten.ExecuteNonQuery();
         if (bestond) return;
 
         // De eerste keer: wat vroeger gemeld is en nog in de bewaarde resultaten staat, komt er meteen in. Van de rest
@@ -121,7 +131,7 @@ public partial class HistoryStore
         // Het "o"-formaat sorteert als tekst op tijd, zolang er enkel op het deel zonder tijdzone vergeleken wordt.
         command.CommandText = """
             SELECT kind, source, externalId, title, price, priceLabel, location, url, image, largeImage, shipping,
-                   note, description, foundAt, verdict, reason, reply, pending, withheldBy
+                   note, description, foundAt, verdict, reason, reply, pending, withheldBy, boughtPrice, soldPrice
             FROM bargainlog
             WHERE ($from = '' OR substr(foundAt, 1, 19) >= $from) AND ($to = '' OR substr(foundAt, 1, 19) < $to)
             ORDER BY substr(foundAt, 1, 27) DESC, rowid
@@ -158,7 +168,9 @@ public partial class HistoryStore
                 SavedReason = reader.GetString(15),
                 Reply = reader.GetString(16),
                 IsPending = reader.GetInt32(17) != 0,
-                WithheldBy = reader.IsDBNull(18) ? null : reader.GetInt32(18)
+                WithheldBy = reader.IsDBNull(18) ? null : reader.GetInt32(18),
+                BoughtPrice = reader.IsDBNull(19) ? null : (decimal)reader.GetDouble(19),
+                SoldPrice = reader.IsDBNull(20) ? null : (decimal)reader.GetDouble(20)
             });
         }
 
@@ -180,6 +192,97 @@ public partial class HistoryStore
         command.Parameters.AddWithValue("$by", (object?)record.WithheldBy ?? DBNull.Value);
         command.Parameters.AddWithValue("$key", record.Listing.Key);
         command.ExecuteNonQuery();
+    }
+
+    /// <summary>Bewaart wat je betaalde en waarvoor je het verkocht. Het tijdstip van de verkoop is dat van de eerste keer.</summary>
+    public void SaveTrade(BargainRecord record)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE bargainlog SET boughtPrice = $bought, soldPrice = $sold,
+                soldAt = CASE WHEN $sold IS NULL THEN NULL ELSE COALESCE(soldAt, $at) END WHERE key = $key
+            """;
+        command.Parameters.AddWithValue("$bought", (object?)record.BoughtPrice ?? DBNull.Value);
+        command.Parameters.AddWithValue("$sold", (object?)record.SoldPrice ?? DBNull.Value);
+        command.Parameters.AddWithValue("$at", DateTime.Now.ToString("o"));
+        command.Parameters.AddWithValue("$key", record.Listing.Key);
+        command.ExecuteNonQuery();
+    }
+
+    /// <summary>Je eigen verkopen van een jacht: de beste prijsbron die er is, want dit kreeg je er echt voor.</summary>
+    public List<MarketPrice> GetOwnSales(HuntKind kind)
+    {
+        var uit = new List<MarketPrice>();
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT key, soldPrice, soldAt, title FROM bargainlog WHERE soldPrice IS NOT NULL AND soldAt IS NOT NULL AND kind = $kind";
+        command.Parameters.AddWithValue("$kind", (int)kind);
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            uit.Add(new("eigen:" + reader.GetString(0), (decimal)reader.GetDouble(1),
+                        DateTime.Parse(reader.GetString(2), null, System.Globalization.DateTimeStyles.RoundtripKind), reader.GetString(3)));
+        return uit;
+    }
+
+    /// <summary>Hoeveel er gemeld is sinds een tijdstip, en nog geen oordeel kreeg.</summary>
+    public int CountBargainsSince(DateTime since)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM bargainlog WHERE withheldBy IS NULL AND verdict = 0 AND substr(foundAt, 1, 19) >= $since";
+        command.Parameters.AddWithValue("$since", since.ToString("s"));
+        return Convert.ToInt32(command.ExecuteScalar());
+    }
+
+    /// <summary>De zoekwoorden die ooit een koopje opleverden dat jij niet afkeurde. Loten niet: die geeft elk breed woord.</summary>
+    public HashSet<string> GetProductiveTerms()
+    {
+        var uit = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = $"""
+            SELECT DISTINCT o.huntTerm FROM outcome o JOIN bargainlog b ON b.key = o.source || ':' || o.externalId
+            WHERE o.huntTerm <> '' AND b.verdict <> 2 AND b.withheldBy IS NULL AND b.note NOT LIKE '{Listing.LotLabel}%'
+            """;
+        using var reader = command.ExecuteReader();
+        while (reader.Read()) uit.Add(reader.GetString(0));
+        return uit;
+    }
+
+    // ---------- berichten in Telegram ----------
+
+    /// <summary>Zo lang werken de knoppen onder een bericht.</summary>
+    private static readonly TimeSpan KnoppenGeldig = TimeSpan.FromDays(30);
+
+    public void AddTelegramMessage(long id, string key)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM telegrammessages WHERE sentAt < $oud; INSERT OR REPLACE INTO telegrammessages (id, key, sentAt) VALUES ($id, $key, $at)";
+        command.Parameters.AddWithValue("$oud", (DateTime.UtcNow - KnoppenGeldig).ToString("o"));
+        command.Parameters.AddWithValue("$id", id);
+        command.Parameters.AddWithValue("$key", key);
+        command.Parameters.AddWithValue("$at", DateTime.UtcNow.ToString("o"));
+        command.ExecuteNonQuery();
+    }
+
+    public bool HasTelegramMessages()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT EXISTS (SELECT 1 FROM telegrammessages WHERE sentAt >= $vanaf)";
+        command.Parameters.AddWithValue("$vanaf", (DateTime.UtcNow - KnoppenGeldig).ToString("o"));
+        return Convert.ToInt32(command.ExecuteScalar()) > 0;
+    }
+
+    public string? GetTelegramKey(long id)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT key FROM telegrammessages WHERE id = $id";
+        command.Parameters.AddWithValue("$id", id);
+        return command.ExecuteScalar() as string;
     }
 
     /// <summary>Wat niet opnieuw gemeld mag worden: door jou afgekeurd, of door een regel tegengehouden.</summary>

@@ -288,13 +288,27 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             StatusText.Text = "Let op: " + ChromeLauncher.Describe(BridgeStatus.PortInUse);
 
         VersieTekst.Text = Versie.Volledig;
+        VersieTekst.ToolTip = "Gestart vanuit " + Versie.Map;
+
+        // Wat er op de achtergrond uitvalt, hoort op het scherm. Een melding kan van een andere draad komen.
+        Troubles.Changed += () => Dispatcher.InvokeAsync(ToonHaperingen);
+        ToonHaperingen();
 
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
 
         // Wie het venster opent, heeft de melding gezien: de tekst bij het pictogram in het
         // systeemvak ("3 nieuw bij ...") bleef anders staan tot de app herstartte.
-        Activated += (_, _) => _tray?.SetTooltip("Vindioo");
+        Activated += (_, _) =>
+        {
+            _tray?.SetTooltip("Vindioo");
+
+            // Stond Koopjes open terwijl je weg was, dan kijk je er nu pas naar.
+            if (TabBargains.IsChecked == true && BargainsBadge.Visibility == Visibility.Visible) RefreshBargains();
+        };
+
+        TelegramVerdicts.Changed += () => Dispatcher.InvokeAsync(RefreshBargains);
+        UpdateBargainsBadge();
 
         PreviewKeyDown += MainWindow_PreviewKeyDown;
 
@@ -370,7 +384,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         if (AchtergrondGestart) return;
         AchtergrondGestart = true;
 
-        _tray = new TrayIcon(this) { SearchNowRequested = TraySearchNow };
+        _tray = new TrayIcon(this) { SearchNowRequested = TraySearchNow, BargainsRequested = ShowBargainsTab };
 
         _scheduler.Start();
         UpdateSchedulerHint();
@@ -625,6 +639,15 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         _resultsView.Refresh();
         ToonPagina();
         UpdateEmptyHints();
+    }
+
+    /// <summary>Onderaan naast de statusregel: wat er stil uitviel (<see cref="Troubles"/>). Zweven toont alles.</summary>
+    private void ToonHaperingen()
+    {
+        var alles = Troubles.Current;
+        TroublePanel.Visibility = alles.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        TroubleText.Text = alles.Count == 0 ? "" : alles.Count == 1 ? alles[0] : $"{alles.Count} dingen lukken niet";
+        TroublePanel.ToolTip = alles.Count == 0 ? null : string.Join(Environment.NewLine, alles);
     }
 
     /// <summary>De regel onder "Zoekopdrachten" die zegt wat de planner van plan is.</summary>

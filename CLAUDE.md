@@ -85,6 +85,8 @@ Services/
   BargainLessons.cs  maakt van je reden bij "geen koopje" een regel; ListingLanguage.cs: de taal van een film
   SearchScheduler.cs kijkt elke halve minuut wie aan de beurt is
   Notifier.cs        melding via het systeemvak, Telegram of e-mail
+  DatabaseBackup.cs  elke dag een kopie van de databank, en terugzetten als ze stuk is
+  TelegramVerdicts.cs  "Koopje" en "Geen koopje" vanuit Telegram; Troubles.cs: wat stil uitviel
   TrayIcon.cs        het pictogram naast de klok (het enige stuk WinForms)
   Autostart.cs       mee opstarten met Windows, via HKCU
   AppPaths.cs        waar de gegevens staan, en de verhuis uit de oude map

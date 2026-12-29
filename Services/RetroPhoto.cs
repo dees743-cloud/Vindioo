@@ -44,7 +44,12 @@ public static class RetroPhoto
             if (await FotoLader.BytesAsync(adres) is not { } bytes) continue;
 
             var gelezen = await model.LeesAsync(bytes, grondig: false, ct: ct);
-            if (gelezen.Fout is not null) return null;
+            if (gelezen.Fout is not null)
+            {
+                Troubles.Set("foto-AI", $"De AI op je pc (Ollama) las de foto's niet: {gelezen.Fout}");
+                return null;
+            }
+            Troubles.Set("foto-AI", null);
 
             namen.AddRange(gelezen.Gelezen);
             if (RetroValue.RecognisePhoto(namen) is not null) break;

@@ -125,12 +125,25 @@ public static class RetroPc
     /// trage site krijgt er minder.
     /// </summary>
     /// <param name="done">Wat al gelukt is, met het langst geledene vooraan.</param>
-    public static IReadOnlyList<string> TermsForTurn(SiteDefinition site, IReadOnlyList<string> done)
+    /// <param name="productive">
+    /// Woorden die al iets opleverden. Eén plaats per beurt gaat naar zo'n woord, anders komt het op een trage site maar om de 2,5
+    /// tot 5 dagen aan bod. Er komt geen verzoek bij: het neemt de plaats van een ander woord in.
+    /// </param>
+    public static IReadOnlyList<string> TermsForTurn(SiteDefinition site, IReadOnlyList<string> done, IReadOnlySet<string>? productive = null)
     {
         var alles = Terms(site);
         // IndexOf geeft -1 voor een woord dat nog nooit aan de beurt was: dat komt dus eerst.
         var volgorde = done.ToList();
-        return EveryTurn.Concat(alles.Except(EveryTurn).OrderBy(t => volgorde.IndexOf(t)).Take(Rotates(site) ? TermsPerSlowTurn : TermsPerTurn)).ToList();
+        var plaatsen = Rotates(site) ? TermsPerSlowTurn : TermsPerTurn;
+        var rij = alles.Except(EveryTurn).OrderBy(t => volgorde.IndexOf(t)).ToList();
+        var beurt = rij.Take(plaatsen).ToList();
+
+        // Niet wat er al tussen zit, en niet wat de laatste paar beurten al aan bod kwam.
+        var recent = done.TakeLast(plaatsen * 3 + EveryTurn.Count).ToHashSet();
+        if (productive is not null && !beurt.Any(productive.Contains) &&
+            rij.FirstOrDefault(t => productive.Contains(t) && !recent.Contains(t)) is { } goed) beurt[^1] = goed;
+
+        return EveryTurn.Concat(beurt).ToList();
     }
 
     /// <summary>

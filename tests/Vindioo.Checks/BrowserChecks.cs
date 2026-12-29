@@ -49,7 +49,7 @@ public static class BrowserChecks
             Check.Dat(System.Text.RegularExpressions.Regex.IsMatch(nummer, @"^\d+\.\d+\.\d+$"),
                 $"drie getallen, zonder commit-hash erachter ({nummer})");
             Check.Dat(nummer != "?", "er komt een nummer uit, geen vraagteken");
-            Check.Dat(Versie.Volledig == "Vindioo " + nummer, $"met de naam ervoor ({Versie.Volledig})");
+            Check.Dat(Versie.Volledig.StartsWith("Vindioo " + nummer), $"met de naam ervoor, en erachter welke bouw het is ({Versie.Volledig})");
         }
     }
 

@@ -15,8 +15,17 @@ public static class Log
     /// <summary>Het logbestand; ligt naast de andere gebruikersgegevens.</summary>
     public static string FilePath { get; } = AppPaths.LogFile;
 
-    /// <summary>Boven deze grootte begint het logboek opnieuw.</summary>
+    /// <summary>Boven deze grootte begint er een nieuw bestand.</summary>
     private const long MaxBytes = 2 * 1024 * 1024;
+
+    /// <summary>
+    /// Zoveel oude bestanden blijven staan (<c>vindioo-log.1.txt</c> is het jongste). Tot 29 december 2026 werd het logboek boven
+    /// 2 MB helemaal gewist, en dan was net weg wat je wilde nakijken.
+    /// </summary>
+    internal const int OldFiles = 2;
+
+    /// <summary>De dag van de vorige regel. De regels zelf dragen enkel het uur, dus elke dag krijgt een kop.</summary>
+    private static DateTime _dag;
 
     public static void Write(string message)
     {
@@ -26,17 +35,31 @@ public static class Log
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
 
-                var file = new FileInfo(FilePath);
-                if (file.Exists && file.Length > MaxBytes) File.Delete(FilePath);
+                var nu = DateTime.Now;
+                if (Rotate(FilePath, MaxBytes)) _dag = default;
 
-                File.AppendAllText(FilePath,
-                    $"{DateTime.Now:HH:mm:ss.fff}  {message}{Environment.NewLine}");
+                var kop = _dag == nu.Date ? "" : $"========== {nu:yyyy-MM-dd} =========={Environment.NewLine}";
+                File.AppendAllText(FilePath, $"{kop}{nu:HH:mm:ss.fff}  {message}{Environment.NewLine}");
+                _dag = nu.Date;
             }
         }
         catch
         {
             // Loggen mag de app nooit tegenhouden.
         }
+    }
+
+    /// <summary>Schuift een te groot logboek door naar .1, en .1 naar .2; het oudste verdwijnt.</summary>
+    internal static bool Rotate(string path, long maximum)
+    {
+        var file = new FileInfo(path);
+        if (!file.Exists || file.Length <= maximum) return false;
+
+        string Oud(int n) => Path.ChangeExtension(path, $".{n}{Path.GetExtension(path)}");
+        for (var n = OldFiles; n > 1; n--)
+            if (File.Exists(Oud(n - 1))) File.Move(Oud(n - 1), Oud(n), overwrite: true);
+        File.Move(path, Oud(1), overwrite: true);
+        return true;
     }
 
     /// <summary>

@@ -4,6 +4,7 @@
 //
 //     dotnet run --project tests\Vindioo.Checks
 //     dotnet run --project tests\Vindioo.Checks -- --snel      (zonder de trage controles)
+//     dotnet run --project tests\Vindioo.Checks -- --deel 1/4  (enkel dat deel, om er vier naast elkaar te draaien)
 //
 // Waarom geen xUnit: dat pakket staat niet in de lokale NuGet-cache, en dit hier heeft
 // niets nodig wat de app zelf niet al gebruikt. Elke controle drukt OK of FOUT af; de
@@ -24,7 +25,7 @@ using System.IO;
 using Vindioo.Checks;
 using Vindioo.Services;
 
-var data = Path.Combine(Path.GetTempPath(), "vindioo-checks", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
+var data = Path.Combine(Path.GetTempPath(), "vindioo-checks", $"{DateTime.Now:yyyyMMdd-HHmmss-fff}-{Environment.ProcessId}");
 Directory.CreateDirectory(data);
 Environment.SetEnvironmentVariable("VINDIOO_DATA", data);
 // En ook niet aan de grafische kaart: een proef zegt zelf wat er op de foto staat.
@@ -39,37 +40,50 @@ if (!string.Equals(AppPaths.Folder, data, StringComparison.OrdinalIgnoreCase))
 Check.Snel = args.Contains("--snel");
 Console.WriteLine($"Gegevensmap: {data}");
 
-await PlannerChecks.RunAsync();
-await PaginaChecks.RunAsync();
-await StilFalenChecks.RunAsync();
-await SitesChecks.RunAsync();
-await PrijsChecks.RunAsync();
-await VergelijkChecks.RunAsync();
-await WisselkoersChecks.RunAsync();
-PricewatchChecks.Run();
-await NieuwChecks.RunAsync();
-await RetroPcChecks.RunAsync();
-await MediaJachtChecks.RunAsync();
-await KoopjesChecks.RunAsync();
-await FotoChecks.RunAsync();
-await FavorietChecks.RunAsync();
-VeilingChecks.Run();
-await VeilingChecks.RunAsync();
-await PrijswachtChecks.RunAsync();
-await RechtsklikChecks.RunAsync();
-await PrijslezerChecks.RunAsync();
-HerstelChecks.Run();
-await VeldChecks.RunAsync();
-RasterChecks.Run();
-await BladerChecks.RunAsync();
-DocsChecks.Run();
-ImportChecks.Run();
-BrowserChecks.Run();
-await BrowserChecks.RunAsync();
-await BrugChecks.RunAsync();
-// Bewust NA de brugcontroles: deze start de brug, en die blijft daarna luisteren tot het einde.
-// Stond ze ervoor, dan vond BrugChecks poort 8731 bezet: drie controles FOUT en de rest van de
-// groep stil overgeslagen. Dat zie je enkel met Vindioo dicht, dus op GitHub (28 december 2026).
-await ScriptJsonChecks.RunAsync();
+// Met --deel 1/4 draait enkel dat vierde: vier vensters naast elkaar zijn samen veel sneller klaar. Elk deel heeft zijn eigen
+// gegevensmap. De twee die poort 8731 nodig hebben, staan bewust in dezelfde stap.
+var stappen = new Func<Task>[]
+{
+    PlannerChecks.RunAsync,
+    PaginaChecks.RunAsync,
+    StilFalenChecks.RunAsync,
+    SitesChecks.RunAsync,
+    PrijsChecks.RunAsync,
+    VergelijkChecks.RunAsync,
+    WisselkoersChecks.RunAsync,
+    () => { PricewatchChecks.Run(); return Task.CompletedTask; },
+    NieuwChecks.RunAsync,
+    RetroPcChecks.RunAsync,
+    MediaJachtChecks.RunAsync,
+    KoopjesChecks.RunAsync,
+    VerbeteringChecks.RunAsync,
+    FotoChecks.RunAsync,
+    FavorietChecks.RunAsync,
+    () => { VeilingChecks.Run(); return Task.CompletedTask; },
+    VeilingChecks.RunAsync,
+    PrijswachtChecks.RunAsync,
+    RechtsklikChecks.RunAsync,
+    PrijslezerChecks.RunAsync,
+    () => { HerstelChecks.Run(); return Task.CompletedTask; },
+    VeldChecks.RunAsync,
+    () => { RasterChecks.Run(); return Task.CompletedTask; },
+    BladerChecks.RunAsync,
+    () => { DocsChecks.Run(); return Task.CompletedTask; },
+    () => { ImportChecks.Run(); return Task.CompletedTask; },
+    () => { BrowserChecks.Run(); return Task.CompletedTask; },
+    BrowserChecks.RunAsync,
+    async () =>
+    {
+        await BrugChecks.RunAsync();
+        // Bewust NA de brugcontroles: deze start de brug, en die blijft daarna luisteren tot het einde.
+        // Stond ze ervoor, dan vond BrugChecks poort 8731 bezet: drie controles FOUT en de rest van de
+        // groep stil overgeslagen. Dat zie je enkel met Vindioo dicht, dus op GitHub (28 december 2026).
+        await ScriptJsonChecks.RunAsync();
+    }
+};
+
+var deel = args.SkipWhile(a => a != "--deel").Skip(1).FirstOrDefault()?.Split('/').Select(int.Parse).ToArray() ?? new[] { 1, 1 };
+for (var i = 0; i < stappen.Length; i++)
+    if (i % deel[1] == deel[0] - 1) await stappen[i]();
 
 return Check.Einde();

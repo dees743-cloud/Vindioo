@@ -191,7 +191,7 @@ public static class MediaWatch
         if (gevonden.Count == 0) return true;
         Log.Write($"mediakoopjes: {string.Join("; ", gevonden.Select(l => $"'{l.Title.Trim()}' €{l.Price:0.##} ({l.BargainText})"))}");
 
-        if (notify && !await Notifier.NotifyBargainsAsync(gevonden, "koopje bij muziek en film", "koopjes bij muziek en film")) return false;
+        if (notify && !await Notifier.NotifyBargainsAsync(gevonden, "koopje bij muziek en film", "koopjes bij muziek en film", history)) return false;
 
         BargainLessons.Remember(gevonden, HuntKind.Media, history);
         return true;

@@ -155,6 +155,9 @@ public class AppSettings
     /// </summary>
     public int PageSize { get; set; } = 100;
 
+    /// <summary>Wanneer je het tabblad Koopjes laatst opende, voor "Sinds je vorige bezoek" en het getal op het tabblad.</summary>
+    public DateTime? BargainsViewedAt { get; set; }
+
     // ---------- AI-controle op een foto ----------
 
     /// <summary>

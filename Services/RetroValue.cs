@@ -29,6 +29,22 @@ public static class RetroValue
 
     private const string SoundWord = @"(creative|midi|wave ?table|sound ?blaster|(sound|daughter) ?(card|board)|\w*geluidskaart\w*|soundkarte\w*|carte son|scheda audio|tarjeta de sonido|placa de som|isa|general midi)";
 
+    /// <summary>
+    /// De mediaan van wat er in december 2026 op eBay verkocht was (738 verkopen samen, zie docs/jacht.md). Er wordt maar één stuk
+    /// per beurt opgezocht, en op 28 december hadden er nog maar 6 een verkoopprijs. Tot die er is, telt deze.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, decimal> StartValues = new Dictionary<string, decimal>
+    {
+        ["3dfx Voodoo 5"] = 474, ["Gravis Ultrasound"] = 426, ["Roland MT-32"] = 249, ["Sound Blaster AWE64 Gold"] = 238,
+        ["3dfx Voodoo 2"] = 224, ["3dfx Voodoo 3"] = 169, ["Aureal Vortex 2"] = 169, ["Roland Sound Canvas"] = 162,
+        ["3dfx Voodoo Banshee"] = 140, ["Sound Blaster AWE32"] = 113, ["Sound Blaster AWE64"] = 62, ["Sound Blaster 16"] = 50
+    };
+
+    /// <summary>Enkel voor de controles, die nagaan wat er gebeurt met een stuk waar nog niets over gekend is.</summary>
+    internal static bool UseStartValues { get; set; } = true;
+
+    public static decimal? StartValue(RetroProduct product) => UseStartValues && StartValues.TryGetValue(product.Name, out var prijs) ? prijs : null;
+
     /// <summary>De gewilde stukken, het waardevolste eerst: zo wordt ook de prijs eerst opgezocht.</summary>
     public static readonly IReadOnlyList<RetroProduct> Products = new RetroProduct[]
     {
@@ -319,7 +335,10 @@ public static class RetroValue
         @"\w*geheugen\w*|\bmemor\w*|m[eé]moire|speicher\w*|\b(s|d)imm\w*|\bs?d?ram\b|barrettes?|\w*netwerk\w*|netzwerk\w*|r[eé]seau|network|\bethernet|\blan\b|\bwifi|\bred\b|\brede\b|\brete\b|" +
         @"\bcpu'?s?\b|processor\w*|prozessor\w*|procesador\w*|processador\w*|\w*kabels?\b|\bc[aâ]bles?|\bcavi\b|ventilat\w*|l[uü]fter|ventol[ae]|\bfans?\b|\bhdd|harde schij\w*|festplatte\w*|discos? duros?|" +
         @"pcmcia|lector(es)?\b|\w*netzteil\w*|voeding\w*|alimentat\w*|alimentation|\bfuentes?\b|laufwerk\w*|\bsata\b|\busb\b|hard disk|modems?\b|m[oó]dem|controller|paralel\w*|parallel\w*|defekt|" +
-        @"phenom|fotograf\w*|\bpci-?e(xpress)?\b(?!.*\b(agp|isa)\b)(?<!\b(agp|isa)\b.*)|laptop|notebook|port[aá]til\w*|\bcd|\bdvd|floppy|dis[kc]ett\w*|disquet\w*|\bgames?\b|spiele|jeux|juegos|giochi|tastatur\w*|toetsenbord\w*|teclado\w*|\bhp\b|\bdell\b|server");
+        @"phenom|fotograf\w*|\bpci-?e(xpress)?\b(?!.*\b(agp|isa)\b)(?<!\b(agp|isa)\b.*)|laptop|notebook|port[aá]til\w*|\bcd|\bdvd|floppy|dis[kc]ett\w*|disquet\w*|\bgames?\b|spiele|jeux|juegos|giochi|tastatur\w*|toetsenbord\w*|teclado\w*|\bhp\b|\bdell\b|server|masterizzat\w*|" +
+        // Kaarten die geen computerkaarten zijn: "Lote 8 Tarjetas Telefónicas Alemanas" en "anciennes cartes postales ... PC Paris", 29 december 2026.
+        @"\bposta(l|le|les|li)\b|\w*(postkarten|ansichts?ka[ar]\w*|telefoonka\w*|telefonka\w*|speelka\w*|spielka\w*|landka\w*|wenska\w*)|telef[oó]nic\w*|telefonich\w*|t[eé]l[eé]phonique\w*|" +
+        @"t[eé]l[eé]cartes?|comerciales|pok[eé]mon|yu-?gi-?oh|panini|\btrading cards");
 
     private static readonly Regex OldStuff = R(
         @"\b(oude?|ouwe|vintage|r[eé]tro\w*|anciens?|anciennes?|vieux|vieilles?|alte[rsn]?|antigu?[oa]s?|vecchi[oae]?|viej[oa]s?|isa|agp|vlb|[234]86|pentium|ms-?dos|windows (3\.1|9[58]))\b|\b(jaren|ann[eé]es|anni|a[nñ]os|anos) ['‘’]?[89]0");

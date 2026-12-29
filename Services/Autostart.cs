@@ -62,6 +62,11 @@ public static class Autostart
             using var key = Registry.CurrentUser.OpenSubKey(Sleutel);
             if (key?.GetValue(Naam) is not string huidig) return;             // staat uit
             if (huidig.Contains(exe, StringComparison.OrdinalIgnoreCase)) return;  // klopt al
+
+            // Staat de andere Vindioo er nog, dan blijft die staan. Vroeger nam de laatst gestarte het over: één keer een oude
+            // versie uit Downloads openen, en Windows startte voortaan die.
+            var ander = huidig.Split('"', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? "";
+            if (File.Exists(ander) && !Path.GetFileName(ander).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase)) return;
         }
         catch
         {
