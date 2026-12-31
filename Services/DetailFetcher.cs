@@ -853,7 +853,8 @@ public static class DetailFetcher
     /// <summary>
     /// Een datum zoals een Europese site ze schrijft. De vaste vormen staan voorop, want
     /// <see cref="DateTime.TryParse(string, out DateTime)"/> leest "29/09/2026" op een
-    /// Engelstalige Windows als een dag die niet bestaat, en geeft dan niets terug.
+    /// Engelstalige Windows als een dag die niet bestaat, en geeft dan niets terug. Erger is
+    /// "03.12.2026" (kleinanzeigen): dat werd overal 12 maart in plaats van 3 december.
     /// </summary>
     internal static DateTime? LeesDatum(string tekst)
     {
@@ -863,7 +864,7 @@ public static class DetailFetcher
         {
             "dd/MM/yyyy HH:mm", "d/M/yyyy H:mm", "dd/MM/yyyy", "d/M/yyyy",
             "dd-MM-yyyy HH:mm", "d-M-yyyy H:mm", "dd-MM-yyyy", "d-M-yyyy",
-            "dd.MM.yyyy HH:mm", "d.M.yyyy H:mm"
+            "dd.MM.yyyy HH:mm", "d.M.yyyy H:mm", "dd.MM.yyyy", "d.M.yyyy"
         };
 
         if (DateTime.TryParseExact(tekst, vormen, CultureInfo.InvariantCulture,

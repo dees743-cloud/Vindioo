@@ -562,7 +562,7 @@ public static class RetroPcChecks
             ("vor 2 Monaten", nu.AddMonths(-2)), ("vor einem Monat", nu.AddMonths(-1)), ("10 maanden geleden", nu.AddMonths(-10)),
             ("6 weken geleden", nu.AddDays(-42)), ("plus de 30 jours", nu.AddDays(-30)), ("an hour ago", nu.AddHours(-1)),
             ("33 min. geleden", nu.AddMinutes(-33)), ("Vandaag 14:25", nu.Date), ("avant-hier", nu.Date.AddDays(-2)), ("Hier, 09:12", nu.Date.AddDays(-1)),
-            ("2020-11-28", new DateTime(2020, 11, 28)), ("23.08.2022", new DateTime(2022, 8, 23)),
+            ("2020-11-28", new DateTime(2020, 11, 28)), ("23.08.2022", new DateTime(2022, 8, 23)), ("03.12.2026", new DateTime(2026, 12, 3)),
             ("3 annonces", null), ("99999 ans", null), ("5000 jaar geleden", null), ("Topzoekertje", null), ("", null), (null!, null)
         };
         var mis = teksten.Where(x => ZoekertjeOuderdom.Datum(x.Tekst, nu) != x.Datum).ToList();
