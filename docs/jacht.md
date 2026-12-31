@@ -159,6 +159,14 @@ koopje verliest zijn label. Komt het weer vrij, dan telt het opnieuw. Aanleiding
 leboncoin, een AWE64 Gold van € 10 en een Voodoo 2 van € 90, hadden allebei al een koper ("Achat en cours").
 Voor kleinanzeigen is er nog geen selector: op de 175 bewaarde kaarten stond er nergens "Reserviert".
 
+**Ouder dan negen maanden telt niet** (`RetroWatch.Verjaart`, 274 dagen, 31 december 2026). Een site haalt een oud
+zoekertje niet weg, dus een kaart die al lang verkocht is blijft staan met haar oude prijs. Aanleiding: op leboncoin een
+Diamond 3Dfx van € 25 (van 15 mei 2023) en een Voodoo 2 van € 100 (van 28 november 2020). Leboncoin toont de datum niet in
+de lijst, enkel op de pagina van het zoekertje; daarom kijkt `TeOud` nog eens zodra die pagina vlak voor het melden toch al
+gelezen is, zonder extra verkeer. `ZoekertjeOuderdom` leest ook "een jaar geleden". Een veiling en een onbekende datum
+blijven meetellen. Geldt enkel voor de retro-jacht, niet voor "Muziek en film". Een koopje dat al gemeld was, verliest zijn
+label enkel als de lijst zelf een datum geeft.
+
 **Een label kan ook weer weg**: kost een gemeld stuk meer dan drie kwart van wat het opbrengt, dan
 is het geen koopje meer. Met die marge, anders komt en gaat het label van beurt tot beurt.
 

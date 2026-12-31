@@ -915,8 +915,9 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             var largeImage = MakeAbsolute(Pick(node, _def.LargeImageSelector));
             if (!string.IsNullOrEmpty(largeImage)) listing.LargeImageUrl = largeImage;
 
-            if (DateTime.TryParse(Pick(node, _def.DateSelector), out var date))
-                listing.Date = date;
+            var datumTekst = Pick(node, _def.DateSelector);
+            if (DateTime.TryParse(datumTekst, out var date)) listing.Date = date;
+            else if (Services.ZoekertjeOuderdom.Lees(datumTekst, DateTime.Now) is { } geschat) listing.Date = geschat;
 
             // De link is uniek genoeg om dubbels te herkennen, of het id eruit (IdPattern).
             listing.ExternalId = Identiteit(listing);
@@ -1370,8 +1371,9 @@ public class GenericSource : ISearchSource, IBrowsableSource, IUntitledReporter
             var largeImage = MakeAbsolute(Read(item, _def.LargeImageSelector));
             if (!string.IsNullOrEmpty(largeImage)) listing.LargeImageUrl = largeImage;
 
-            if (DateTime.TryParse(Read(item, _def.DateSelector), out var date))
-                listing.Date = date;
+            var datumTekst = Read(item, _def.DateSelector);
+            if (DateTime.TryParse(datumTekst, out var date)) listing.Date = date;
+            else if (Services.ZoekertjeOuderdom.Lees(datumTekst, DateTime.Now) is { } geschat) listing.Date = geschat;
 
             listing.ExternalId = Identiteit(listing);
 

@@ -285,6 +285,7 @@ public static class RetroPcChecks
         await TrageSiteAsync();
         Stukken();
         await KoopjesAsync();
+        await OuderdomAsync();
     }
 
     private static async Task TrageSiteAsync()
@@ -547,6 +548,69 @@ public static class RetroPcChecks
         var bod = new Listing { Source = "X", Title = "voodoo 2", Price = 5, TimeLeft = "Nog 2 uur" };
         Check.Dat(!RetroValue.HasPrice(bod, null) && !RetroValue.HasPrice(new Listing { Price = 1 }, null) &&
                   RetroValue.HasPrice(new Listing { Price = 5 }, null), "een lopend bod en € 1 zijn geen vraagprijs");
+    }
+
+    /// <summary>Een zoekertje dat al jaren staat, is geen koopje: zie RetroWatch.Verjaart.</summary>
+    private static async Task OuderdomAsync()
+    {
+        Check.Groep("Retro-koopje: een zoekertje dat er al jaren staat");
+
+        var nu = new DateTime(2026, 12, 31, 18, 0, 0);
+        var teksten = new (string Tekst, DateTime? Datum)[]
+        {
+            ("il y a 3 ans à 13:06", nu.AddYears(-3)), ("il y a un an", nu.AddYears(-1)), ("een jaar geleden", nu.AddYears(-1)),
+            ("vor 2 Monaten", nu.AddMonths(-2)), ("vor einem Monat", nu.AddMonths(-1)), ("10 maanden geleden", nu.AddMonths(-10)),
+            ("6 weken geleden", nu.AddDays(-42)), ("plus de 30 jours", nu.AddDays(-30)), ("an hour ago", nu.AddHours(-1)),
+            ("33 min. geleden", nu.AddMinutes(-33)), ("Vandaag 14:25", nu.Date), ("avant-hier", nu.Date.AddDays(-2)), ("Hier, 09:12", nu.Date.AddDays(-1)),
+            ("2020-11-28", new DateTime(2020, 11, 28)), ("23.08.2022", new DateTime(2022, 8, 23)),
+            ("3 annonces", null), ("99999 ans", null), ("5000 jaar geleden", null), ("Topzoekertje", null), ("", null), (null!, null)
+        };
+        var mis = teksten.Where(x => ZoekertjeOuderdom.Datum(x.Tekst, nu) != x.Datum).ToList();
+        Check.Dat(mis.Count == 0, $"{teksten.Length} datumteksten juist gelezen ({string.Join(" / ", mis.Select(x => $"{x.Tekst} -> {ZoekertjeOuderdom.Datum(x.Tekst, nu)}"))})");
+
+        var gewoon = new SiteDefinition { Name = "X" };
+        Listing Van(DateTime? d) => new() { Source = "X", Title = "voodoo 2", Date = d };
+        Check.Dat(RetroWatch.Verouderd(Van(nu.AddDays(-275)), gewoon, nu) && !RetroWatch.Verouderd(Van(nu.AddDays(-273)), gewoon, nu) &&
+                  !RetroWatch.Verouderd(Van(null), gewoon, nu) && !RetroWatch.Verouderd(Van(nu.AddYears(-3)), new SiteDefinition { Name = "X", IsAuction = true }, nu),
+            "ouder dan negen maanden telt niet meer; een onbekende datum en een veiling wel");
+
+        // Zoals leboncoin: geen datum in de lijst, wel op de pagina van het zoekertje.
+        using var site = new Proefsite();
+        var gelezen = 0;
+        site.Antwoord = pad =>
+        {
+            if (pad.Contains("/oud") || pad.Contains("/vers")) Interlocked.Increment(ref gelezen);
+            return "<html><body><i class='sinds'>" + (pad.Contains("/oud") ? "2020-11-28" : DateTime.Now.AddDays(-5).ToString("yyyy-MM-dd")) +
+                   "</i><footer>" + new string('x', 70_000) + "</footer></body></html>";
+        };
+
+        var def = site.Site("OudeSite");
+        def.DetailPostedSelector = "i.sinds";
+        var sites = new[] { def };
+        var history = new HistoryStore();
+        var z = RetroPc.CreateSearch(sites);
+        Listing L(string id, string titel, decimal prijs) =>
+            new() { Source = def.Name, ExternalId = id, Title = titel, Price = prijs, Url = def.BaseUrl.TrimEnd('/') + "/" + id };
+
+        var lijstOud = L("lijst", "3dfx Voodoo 2 PCI", 20);
+        lijstOud.Date = DateTime.Now.AddYears(-3);
+        SearchOutcome Beurt()
+        {
+            var o = new SearchOutcome();
+            o.All.AddRange(new[] { L("oud", "3dfx Voodoo 2 12MB", 20), L("oudset", "3 oude laptops", 40), L("oudlot", "Lot de 2 cartes AGP", 15), L("vers", "3dfx Voodoo 2 8MB", 20), lijstOud });
+            return o;
+        }
+
+        var beurt = Beurt();
+        await RetroWatch.CheckAsync(z, beurt, history, sites, false);
+        string Label(string id) => beurt.All.Single(l => l.ExternalId == id).BargainText;
+        Check.Dat(Label("vers").StartsWith("3dfx Voodoo 2"), $"een vers zoekertje blijft een koopje ('{Label("vers")}')");
+        Check.Dat(new[] { "oud", "oudset", "oudlot", "lijst" }.All(i => Label(i) == ""),
+            $"een kaart, een set, een lot en een datum in de lijst van jaren oud niet ('{Label("oud")}', '{Label("oudset")}', '{Label("oudlot")}', '{Label("lijst")}')");
+
+        var eerst = gelezen;
+        await RetroWatch.CheckAsync(z, Beurt(), history, sites, false);
+        Check.Dat(eerst >= 4 && gelezen == eerst, $"en die pagina's worden maar één keer gelezen ({eerst}, daarna {gelezen - eerst})");
     }
 
     private static async Task KoopjesAsync()

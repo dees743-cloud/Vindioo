@@ -128,6 +128,48 @@ public static class RetroWatch
     private static readonly TimeSpan Onthouden = TimeSpan.FromDays(90);
 
     /// <summary>
+    /// Zo oud mag een zoekertje zijn voor het nog als koopje telt. Negen maanden, de keuze van de
+    /// eigenaar (31 december 2026).
+    ///
+    /// <para>Waarom: tweedehandssites halen oude zoekertjes niet offline. Staat er iets al jaren,
+    /// dan is het vrijwel altijd allang verkocht en bleef enkel de advertentie staan - mét de oude
+    /// prijs, die er in de cijfers uitziet als een koopje. Nagemeten op leboncoin: een Diamond
+    /// 3Dfx voor € 25 (van 15 mei 2023) en een Voodoo 2 voor € 100 (van 28 november 2020).</para>
+    ///
+    /// <para>Leboncoin en andere sites tonen de datum niet in de zoekresultaten, enkel op de pagina
+    /// van het zoekertje zelf. Daarom wordt er twee keer gekeken: meteen, en nog eens zodra die
+    /// pagina toch al gelezen is, vlak voor het melden. Zie <see cref="TeOud"/>.</para>
+    ///
+    /// <para>Geldt NIET voor een veiling: een lot heeft een sluitingsdatum, daar zegt ouderdom
+    /// niets. En niet als de datum onbekend is - dan verandert er niets aan het oude gedrag.</para>
+    ///
+    /// <para>NOG TE DOEN: de eigenaar wil er ook "verkoper meer dan 30 dagen inactief" bij, zodat
+    /// een oud zoekertje van een actieve verkoper wel blijft. Die laatste activiteit wordt vandaag
+    /// nergens uitgelezen; daar is een nieuw veld in <see cref="SiteDefinition"/> en in
+    /// <see cref="Listing"/> voor nodig. Tot dan beslist de ouderdom alleen.</para>
+    /// </summary>
+    public static readonly TimeSpan Verjaart = TimeSpan.FromDays(274);
+
+    /// <summary>Staat dit zoekertje er te lang om nog te geloven? Zie <see cref="Verjaart"/>.</summary>
+    internal static bool Verouderd(Listing listing, SiteDefinition? def, DateTime nu) =>
+        listing.Date is { } gezet && !PriceIndicator.IsVeiling(listing, def) && nu - gezet > Verjaart;
+
+    /// <summary>
+    /// Zegt de net gelezen pagina dat het zoekertje te oud is? Dan ook onthouden, zodat dezelfde
+    /// pagina niet elke beurt opnieuw opgehaald wordt.
+    /// </summary>
+    private static bool TeOud(Listing listing, SiteDefinition? def, DetailFetcher.ListingDetails pagina, HistoryStore history)
+    {
+        listing.Date ??= ZoekertjeOuderdom.Datum(pagina.Sinds, DateTime.Now);
+        if (!Verouderd(listing, def, DateTime.Now)) return false;
+
+        Log.Write($"retro-koopjes: '{listing.Title.Trim()}' overgeslagen - zoekertje staat er sinds {listing.Date:d}");
+        history.AddReadPage(listing.Key, Denied);
+        listing.BargainText = "";
+        return true;
+    }
+
+    /// <summary>
     /// Kijkt de uitkomst na en meldt wat opvalt. Geeft terug of de melding vertrok (ook true als
     /// er niets te melden was). Wat niet vertrok, komt de volgende beurt opnieuw.
     /// </summary>
@@ -165,6 +207,17 @@ public static class RetroWatch
             // niet wat jij afkeurde, of een regel die daaruit kwam: zie BargainLessons.
             if (listing.IsReserved || afgekeurd.Contains(listing.Key))
             {
+                listing.BargainText = "";
+                if (bekend.ContainsKey(listing.Key)) history.RemoveBargain(listing.Key);
+                continue;
+            }
+
+            // Een zoekertje dat er al maanden staat, is zelden nog te koop: de verkoper is vertrokken
+            // en de advertentie bleef staan, met haar oude prijs. Zie Verjaart.
+            if (Verouderd(listing, Site(listing), DateTime.Now))
+            {
+                if (!listing.IsBargain && !bekend.ContainsKey(listing.Key))
+                    Log.Write($"retro-koopjes: '{listing.Title.Trim()}' overgeslagen - zoekertje staat er sinds {listing.Date:d}");
                 listing.BargainText = "";
                 if (bekend.ContainsKey(listing.Key)) history.RemoveBargain(listing.Key);
                 continue;
@@ -244,7 +297,7 @@ public static class RetroWatch
                 sets++;
 
                 var pagina = await DetailFetcher.DetailsAsync(listing, sites, ct);
-                if (pagina.Bezet) continue;
+                if (pagina.Bezet || TeOud(listing, Site(listing), pagina, history)) continue;
                 if (RetroValue.DeniesSet(listing.Title, pagina.Beschrijving is { Length: > 0 } tekst ? tekst : listing.Description))
                 {
                     Log.Write($"retro-koopjes: '{listing.Title.Trim()}' toch niet - de beschrijving zegt stuk of modern");
@@ -372,6 +425,8 @@ public static class RetroWatch
                     continue;
                 }
 
+                if (TeOud(listing, Site(listing), details, history)) continue;
+
                 if (RetroValue.Denies(product, details.Beschrijving is { Length: > 0 } b ? b : listing.Description))
                 {
                     Log.Write($"retro-koopjes: '{listing.Title.Trim()}' toch niet - de beschrijving zegt iets anders");
@@ -399,7 +454,7 @@ public static class RetroWatch
         {
             var pagina = await DetailFetcher.DetailsAsync(listing, sites, ct);
             // Lukt het lezen niet, dan telt de titel: liever een lot te veel dan een gemist.
-            if (pagina.Bezet) continue;
+            if (pagina.Bezet || TeOud(listing, Site(listing), pagina, history)) continue;
 
             var tekst = pagina.Beschrijving is { Length: > 0 } b ? b : listing.Description;
             if (!RetroValue.IsVagueLot(listing.Title, tekst, oud: true))
